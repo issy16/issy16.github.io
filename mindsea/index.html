@@ -6,6 +6,7 @@
 <meta name="description" content="Mindsea: a dark, deep-sea mind map maker. Branch out ideas, link opposites, and sink deeper as you zoom in.">
 <title>Mindsea</title>
 <meta name="claude:viewport-fit-sides" content="cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://wrjmzbpbfstrxcveqked.supabase.co wss://wrjmzbpbfstrxcveqked.supabase.co; object-src 'none'; base-uri 'none'; form-action 'self'">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Silkscreen:wght@400;700&display=swap">
@@ -183,7 +184,7 @@ body.dragging, body.dragging .node { cursor: grabbing; }
   box-shadow: 4px 4px 0 rgba(255, 92, 151, .22);
 }
 .dock .panel-label span:last-child { max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; font-family: var(--mono); letter-spacing: 0; }
-.dock-row { display: flex; gap: 6px; align-items: center; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--pink-2) transparent; padding-bottom: 3px; }
+.dock-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding-bottom: 3px; }
 .sep { width: 1.5px; align-self: stretch; background: var(--line-soft); flex: none; margin: 0 2px; }
 .swatches { display: flex; gap: 5px; flex: none; }
 .sw {
@@ -313,7 +314,9 @@ body.diving #grid { opacity: .25; }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
 @media (max-width: 640px) {
-  .gauge { height: min(34vh, 240px); width: 22px; }
+  .gauge { display: none; }
+  .dock { width: calc(100% - 16px); max-width: none; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .dock .panel-label span:last-child { max-width: 60vw; }
   .brand .mapname { display: none; }
   .key kbd { display: none; }
   .menu .key { padding: 5px 8px; font-size: 11px; }
@@ -352,7 +355,6 @@ body.diving #grid { opacity: .25; }
       <button class="key" id="bFit" type="button">Fit <kbd>0</kbd></button>
       <button class="key on" id="bAuto" type="button" aria-pressed="true">Auto <kbd>A</kbd></button>
       <button class="key dl" id="bExport" type="button" aria-haspopup="menu" aria-expanded="false">Save as ▾</button>
-      <button class="key" id="bLog" type="button">Logbook</button>
       <button class="key" id="bDive" type="button" aria-pressed="false">Dive <kbd>D</kbd></button>
       <button class="key" id="bHelp" type="button" aria-label="Keyboard shortcuts">?</button>
     </nav>
@@ -367,22 +369,20 @@ body.diving #grid { opacity: .25; }
   <div class="panel-label"><span class="hot">Node</span><span id="dockName">Click a node to select it</span></div>
   <div class="dock-row">
     <button class="key on" id="bChild" type="button">+ Branch <kbd>Tab</kbd></button>
-    <button class="key" id="bSib" type="button">+ Sibling <kbd>Enter</kbd></button>
-    <button class="key" id="bParent" type="button">+ Parent <kbd>Shift Tab</kbd></button>
-    <button class="key" id="bFree" type="button">+ Free idea <kbd>N</kbd></button>
-    <button class="key" id="bLink" type="button">Link <kbd>L</kbd></button>
-    <button class="key" id="bBox" type="button" aria-pressed="false">Select area <kbd>S</kbd></button>
-    <button class="key" id="bEdit" type="button">Edit <kbd>Space</kbd></button>
-    <button class="key" id="bFold" type="button">Fold <kbd>F</kbd></button>
-    <button class="key" id="bUnfoldAll" type="button">Unfold all <kbd>U</kbd></button>
-    <button class="key" id="bFoldAll" type="button">Fold all <kbd>⇧U</kbd></button>
-    <span class="sep"></span>
-    <div class="swatches" id="swatches" role="group" aria-label="Branch color"></div>
-    <button class="key" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false">More <kbd>C</kbd></button>
+    <button class="key needsel" id="bSib" type="button">+ Sibling <kbd>Enter</kbd></button>
+    <button class="key needsel" id="bParent" type="button">+ Parent <kbd>Shift Tab</kbd></button>
+    <button class="key nosel" id="bFree" type="button">+ Free idea <kbd>N</kbd></button>
+    <button class="key needsel" id="bEdit" type="button">Edit <kbd>Space</kbd></button>
+    <button class="key needsel" id="bLink" type="button">Link <kbd>L</kbd></button>
+    <button class="key needsel" id="bFold" type="button">Fold <kbd>F</kbd></button>
+    <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area <kbd>S</kbd></button>
+    <span class="sep needsel"></span>
+    <div class="swatches needsel" id="swatches" role="group" aria-label="Branch color"></div>
+    <button class="key needsel" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false">More <kbd>C</kbd></button>
     <span class="sep"></span>
     <button class="key" id="bUndo" type="button" aria-label="Undo">Undo</button>
     <button class="key" id="bRedo" type="button" aria-label="Redo">Redo</button>
-    <button class="key danger" id="bDel" type="button">Delete <kbd>Del</kbd></button>
+    <button class="key danger needsel" id="bDel" type="button">Delete <kbd>Del</kbd></button>
   </div>
 </section>
 
@@ -407,6 +407,8 @@ body.diving #grid { opacity: .25; }
   <button class="tm" type="button" role="menuitem" data-mode="cleanup"><b>Clean up <kbd>T</kbd></b><small>Snap to the grid and fix overlaps. Keeps your layout.</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="arrange"><b>Arrange <kbd>Shift T</kbd></b><small>Lay it out fresh, branches fanning in a gentle curve.</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="sort"><b>Sort A–Z</b><small>Order each branch by name, then arrange.</small></button>
+  <button class="tm" type="button" role="menuitem" data-mode="unfold"><b>Unfold all <kbd>U</kbd></b><small>Open every folded branch.</small></button>
+  <button class="tm" type="button" role="menuitem" data-mode="foldall"><b>Fold all <kbd>Shift U</kbd></b><small>Fold every main branch so only the top level shows.</small></button>
 </div>
 
 <div class="colormenu panel" id="colorMenu" hidden role="dialog" aria-label="Colors">
@@ -433,14 +435,15 @@ body.diving #grid { opacity: .25; }
   <ul class="maplist" id="mapList"></ul>
   <div class="row">
     <button class="key on" id="bNewMap" type="button">+ New map</button>
+    <button class="key" id="bLog" type="button">Import / copy</button>
     <button class="key" id="bCloseDrawer" type="button">Close</button>
   </div>
 </aside>
 
 <div class="modal" id="logModal" hidden>
   <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="logTitle">
-    <h2 id="logTitle">Logbook</h2>
-    <p>Your maps save automatically in this browser. To keep a file on your device, use Save as in the top bar. Here you can bring a map back in from a file or pasted text, or copy one out as text.</p>
+    <h2 id="logTitle">Import &amp; copy</h2>
+    <p>Your maps save automatically in this browser. To keep a file on your device, use Save as in the top bar. Here you can open a map from a file or pasted text, or copy this one out as text.</p>
     <p class="subhead">Copy or paste</p>
     <div class="row">
       <button class="key" id="bCopyJson" type="button">Copy JSON</button>
@@ -450,7 +453,7 @@ body.diving #grid { opacity: .25; }
     <textarea id="logText" spellcheck="false" placeholder="Paste a JSON backup or an outline here, e.g.&#10;Trip to Lisbon&#10;  Food&#10;    Pastel de nata&#10;  Places&#10;    Alfama"></textarea>
     <div class="row">
       <button class="key on" id="bLoadText" type="button">Open text as new map</button>
-      <label class="key" for="fileIn">Open file</label>
+      <label class="key" for="fileIn" tabindex="0" id="fileLabel">Open file</label>
       <input type="file" id="fileIn" accept=".json,.txt,.md,application/json,text/plain,text/markdown" hidden>
     </div>
     <button class="key mclose" type="button" data-close>Close</button>
@@ -634,7 +637,7 @@ body.diving #grid { opacity: .25; }
   function writeStore() {
     store.auto = auto;
     try { localStorage.setItem(KEY, JSON.stringify(store)); storageOK = true; } catch (e) { storageOK = false; }
-    setSave(storageOK ? 'Saved' : 'Not saved: browser storage is off. Copy from the Logbook to keep it.', !storageOK);
+    setSave(storageOK ? 'Saved' : 'Not saved: browser storage is off. Use Save as to keep a copy.', !storageOK);
     $('#mapName').textContent = mapLabel(store.current);
   }
   function scheduleSave() { clearTimeout(saveT); setSave('Saving…'); saveT = setTimeout(persistNow, 350); }
@@ -1161,7 +1164,7 @@ body.diving #grid { opacity: .25; }
       if (l && !cancel && text !== labelOld) { if (!labelIsNew) snap(); l.label = text; }
       lv.txt.blur();
     }
-    labelIsNew = false; sync();
+    labelIsNew = false; sync(); applyDeferred();
   }
   function removeLink(lid) {
     if (!lid) return;
@@ -1207,6 +1210,7 @@ body.diving #grid { opacity: .25; }
     v.txt.blur();
     sync();
     if (diving === id) $('#diveName').textContent = plain(n.text) || 'untitled';
+    applyDeferred();
   }
 
   /* ---------- camera ---------- */
@@ -1232,8 +1236,10 @@ body.diving #grid { opacity: .25; }
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
     for (const id of visibleSet()) { const n = N(id), z = size(id); x0 = Math.min(x0, n.x - z.w / 2); x1 = Math.max(x1, n.x + z.w / 2); y0 = Math.min(y0, n.y - z.h / 2); y1 = Math.max(y1, n.y + z.h / 2); }
     const top = chromeTop() + 20, aw = innerWidth - (innerWidth > 640 ? 120 : 40), ah = Math.max(160, innerHeight - top - chromeBottom() - 20);
-    const s = clamp(Math.min(aw / (x1 - x0 || 1), ah / (y1 - y0 || 1)), .3, 1.25);
-    const goal = { s, x: innerWidth / 2 - (x0 + x1) / 2 * s, y: top + ah / 2 - (y0 + y1) / 2 * s };
+    const want = Math.min(aw / (x1 - x0 || 1), ah / (y1 - y0 || 1)), minS = innerWidth <= 640 ? .55 : .3;
+    const s = clamp(want, minS, 1.25);
+    const r = N(doc.root), cxw = want < minS ? r.x : (x0 + x1) / 2, cyw = want < minS ? r.y : (y0 + y1) / 2;
+    const goal = { s, x: innerWidth / 2 - cxw * s, y: top + ah / 2 - cyw * s };
     if (instant || reduce) { Object.assign(cam, goal); camGoal = null; } else camGoal = goal;
   }
   function centerOn(id, s = cam.s) {
@@ -1520,7 +1526,7 @@ body.diving #grid { opacity: .25; }
     if (gesture.type === 'drag') {
       if (!gesture.moved) { clearTimeout(gesture.lp); if (gesture.linkTo) { endLinking(); gesture.linkTo = null; } if (gesture.defer && !gesture.group) select(gesture.id); gesture.moved = true; snap(); dragActive = true; document.body.classList.add('dragging'); }
       for (const [k, x, y] of gesture.starts) { N(k).x = x + dx / cam.s; N(k).y = y + dy / cam.s; }
-      if (!gesture.group) { gesture.drop = hitNode(toWorld(e.clientX, e.clientY), gesture.sub); setDrop(gesture.drop); }
+      if (!gesture.group && gesture.id !== doc.root) { gesture.drop = hitNode(toWorld(e.clientX, e.clientY), gesture.sub); setDrop(gesture.drop); }
     } else if (gesture.type === 'box') {
       gesture.moved = true;
       const x0 = Math.min(gesture.sx, e.clientX), y0 = Math.min(gesture.sy, e.clientY), x1 = Math.max(gesture.sx, e.clientX), y1 = Math.max(gesture.sy, e.clientY);
@@ -1616,9 +1622,20 @@ body.diving #grid { opacity: .25; }
       if ($('#exportMenu').hidden) openExportMenu();
       return;
     }
-    if (tgt.closest && tgt.closest('input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]')) return;
     const openModal = document.querySelector('.modal:not([hidden])');
-    if (openModal) { if (e.key === 'Escape') closeModals(); return; }
+    if (openModal) {
+      if (e.key === 'Escape') { e.preventDefault(); closeModals(); return; }
+      if (e.key === 'Tab') {
+        const f = [...openModal.querySelectorAll('button, input, textarea, [tabindex]')].filter(el => !el.disabled && !el.hidden && el.offsetParent !== null);
+        if (f.length) {
+          const i = f.indexOf(document.activeElement);
+          if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
+          else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+        }
+      }
+      return;
+    }
+    if (tgt.closest && tgt.closest('input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]')) return;
     const menu = ['#exportMenu', '#tidyMenu'].map(q => $(q)).find(m => !m.hidden);
     if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
@@ -1659,6 +1676,8 @@ body.diving #grid { opacity: .25; }
   /* ---------- chrome ---------- */
   function updateDock() {
     const has = !!sel && !!doc.nodes[sel];
+    document.querySelectorAll('.dock .needsel').forEach(el => { el.hidden = !has; });
+    document.querySelectorAll('.dock .nosel').forEach(el => { el.hidden = has; });
     $('#dockName').textContent = has ? (plain(N(sel).text) || 'untitled') : 'Click an idea to select it';
     ['#bSib', '#bEdit', '#bFold', '#bDel', '#bLink'].forEach(s => $(s).disabled = !has);
     const sl = selLink && linkById(selLink);
@@ -1717,7 +1736,7 @@ body.diving #grid { opacity: .25; }
   }
 
   let toastT;
-  function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+  function toast(msg) { const t = $('#toast'), dk = $('.dock'); t.style.bottom = document.body.classList.contains('diving') ? '' : (innerHeight - dk.getBoundingClientRect().top + 12) + 'px'; t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
 
   function makeSwatch(name, c, box) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.dataset.c = c;
@@ -1779,8 +1798,6 @@ body.diving #grid { opacity: .25; }
   $('#bSib').addEventListener('click', () => addSibling(sel));
   $('#bParent').addEventListener('click', () => addParent(sel));
   $('#bFree').addEventListener('click', addFreeCenter);
-  $('#bUnfoldAll').addEventListener('click', unfoldAll);
-  $('#bFoldAll').addEventListener('click', foldAll);
   $('#bBox').addEventListener('click', () => setBoxMode(!boxMode));
   $('#bLink').addEventListener('click', () => linkFrom ? (endLinking(), toast('Linking cancelled')) : startLinking(sel));
   document.querySelectorAll('#linkBar [data-dir]').forEach(b => b.addEventListener('click', () => setLinkDir(b.dataset.dir)));
@@ -1793,14 +1810,14 @@ body.diving #grid { opacity: .25; }
   $('#bUndo').addEventListener('click', doUndo);
   $('#bRedo').addEventListener('click', doRedo);
   $('#bTidy').addEventListener('click', e => { e.stopPropagation(); $('#tidyMenu').hidden ? openTidyMenu() : closeTidyMenu(); });
-  document.querySelectorAll('#tidyMenu .tm').forEach(b => b.addEventListener('click', () => tidyNow(b.dataset.mode)));
+  document.querySelectorAll('#tidyMenu .tm').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === 'unfold') { closeTidyMenu(); unfoldAll(); } else if (m === 'foldall') { closeTidyMenu(); foldAll(); } else tidyNow(m); }));
   document.addEventListener('pointerdown', e => { if (!$('#tidyMenu').hidden && !e.target.closest('#tidyMenu, #bTidy')) closeTidyMenu(); }, true);
   $('#bFit').addEventListener('click', () => fit());
   $('#bAuto').addEventListener('click', toggleAuto);
   $('#bDive').addEventListener('click', () => toggleDive());
   $('#bSurface').addEventListener('click', () => toggleDive(false));
   $('#bHelp').addEventListener('click', () => openModalEl('#helpModal'));
-  $('#bLog').addEventListener('click', () => openModalEl('#logModal'));
+  $('#bLog').addEventListener('click', () => { closeDrawer(); openModalEl('#logModal'); });
   $('#bMaps').addEventListener('click', () => $('#drawer').hidden ? openDrawer() : closeDrawer());
   $('#bCloseDrawer').addEventListener('click', closeDrawer);
   $('#bNewMap').addEventListener('click', newMap);
@@ -1928,6 +1945,7 @@ body.diving #grid { opacity: .25; }
       markDirty(id, true); first = first || id; n++;
     }
     if (!n) return toast('No Mindsea maps found in that backup');
+    markDirty(first);   // schedules one upload for all of them
     openMap(first); closeModals();
     toast(n === 1 ? `Opened “${store.maps[first].name}”` : `Brought back ${n} maps. Find them all under Maps.`);
   }
@@ -1960,7 +1978,7 @@ body.diving #grid { opacity: .25; }
         const c = e && e.code;
         if (c === 'declined') toast('Save cancelled');
         else if (c === 'rate_limited') toast('A save is already waiting for you. Try again in a moment.');
-        else toast('Saving files is not available here. Use Copy JSON in the Logbook instead.');
+        else toast('Saving files is not available here. Use Maps › Import / copy › Copy JSON instead.');
       }
       return;
     }
@@ -1969,7 +1987,7 @@ body.diving #grid { opacity: .25; }
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
       toast('Saved to your device'); return;
     }
-    toast(dlReady ? 'Saving files is not available here. Use Copy JSON in the Logbook instead.' : 'Still getting ready. Try again in a second.');
+    toast(dlReady ? 'Saving files is not available here. Use Maps › Import / copy › Copy JSON instead.' : 'Still getting ready. Try again in a second.');
   }
   // Maps can share a name; the newer ones show (2), (3)… so they can be told apart.
   function mapLabels() {
@@ -2139,6 +2157,7 @@ body.diving #grid { opacity: .25; }
     closeModals(); toast(`Opened “${store.maps[id].name}” with ${Object.keys(d.nodes).length} ideas`);
   }
   $('#bLoadText').addEventListener('click', () => importText($('#logText').value));
+  $('#fileLabel').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileIn').click(); } });
   $('#fileIn').addEventListener('change', e => {
     const f = e.target.files && e.target.files[0]; if (!f) return;
     const r = new FileReader(); r.onload = () => importText(String(r.result || '')); r.onerror = () => toast('Could not read that file');
@@ -2157,7 +2176,10 @@ body.diving #grid { opacity: .25; }
   const SB_URL = 'https://wrjmzbpbfstrxcveqked.supabase.co';
   const SB_KEY = 'sb_publishable_asHonNuHGicSdvhYBITVJw_X2c8lc1X';   // public by design; the database rules do the protecting
   const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
-  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, again: false, pushT: null, lastPull: 0, starting: false };
+  // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
+  const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
+  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, starting: false, deferred: null, warnedForeign: false };
+  function applyDeferred() { if (cloud.deferred && !editing && !labelEditing) { const r = cloud.deferred; cloud.deferred = null; queueApply(r); } }
   const REDIRECT = () => location.origin + location.pathname;
 
   function markDirty(id, quiet) {
@@ -2189,7 +2211,7 @@ body.diving #grid { opacity: .25; }
     const f = $('#syncModal .sstep:not([hidden]) input[type=email]'); if (f) setTimeout(() => f.focus(), 30);
   }
   function busy(on, text) { document.querySelectorAll('#syncModal button, #syncModal input').forEach(el => { if (!el.hasAttribute('data-close')) el.disabled = on; }); if (text !== undefined) syncMsg(text); }
-  function loadScript(src) { return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.async = true; sc.onload = res; sc.onerror = () => rej(new Error('load failed')); document.head.appendChild(sc); }); }
+  function loadScript(src, integrity) { return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.async = true; if (integrity) { sc.integrity = integrity; sc.crossOrigin = 'anonymous'; } sc.onload = res; sc.onerror = () => rej(new Error('load failed')); document.head.appendChild(sc); }); }
 
   addEventListener('pageshow', e => { if (e.persisted) busy(false, ''); });   // back button from Google
   // a failed sign-in comes back with the reason in the address: turn it into a plain message
@@ -2201,13 +2223,13 @@ body.diving #grid { opacity: .25; }
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
     if (/otp_expired/.test(code) || /expired|invalid/i.test(desc)) return 'This sign-in link has expired or was already used. Request a new one below.';
     if (code === 'access_denied') return 'Sign-in was cancelled or not allowed. Try again.';
-    return `Sign-in didn’t work${desc ? ': ' + desc : ''}. Try again.`;
+    return 'Sign-in didn’t work. Try again.';   // never echo text from the address bar: anyone can craft that link
   }
   async function initCloud() {
     if (inArtifact || !/^https?:$/.test(location.protocol)) { $('#bSync').hidden = true; return; }
     setCloud('off');
     const authErr = readAuthError();
-    try { await loadScript(SB_LIB); } catch (e) { setCloud('error', 'Couldn’t load sync. Check your connection and reload.'); return; }
+    try { await loadScript(SB_LIB, SB_SRI); } catch (e) { setCloud('error', 'Couldn’t load sync. Check your connection and reload.'); return; }
     cloud.sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     cloud.sb.auth.onAuthStateChange((event, session) => { setTimeout(() => onSession(session, event), 0); });
     try { const { data } = await cloud.sb.auth.getSession(); await onSession(data && data.session, 'INITIAL'); } catch (e) {}
@@ -2245,18 +2267,19 @@ body.diving #grid { opacity: .25; }
   // newest change wins, map by map
   async function applyRemote(row) {
     if (!row || !row.id || !cloud.user) return;
+    if (row.id === store.current && (editing || labelEditing)) { cloud.deferred = row; return 'kept'; }   // applied once the edit ends
     if (row.id === store.current && saveT) persistNow();
     const local = store.maps[row.id];
     const lu = local ? (local.updated || 0) : (store.tomb[row.id] || 0), ru = Number(row.updated_ms) || 0;
     if (ru <= lu) { if (ru < lu) markDirty(row.id, true); return 'kept'; }
     if (row.deleted) { delete store.syncDirty[row.id]; store.tomb[row.id] = ru; if (local) dropLocal(row.id, true); return 'deleted'; }
     if (!row.data || !row.data.map) {   // large rows can arrive without their body over the live channel
-      const { data, error } = await cloud.sb.from('maps').select('id,name,data,updated_ms,deleted').eq('id', row.id).maybeSingle();
+      const { data, error } = await cloud.sb.from('maps').select('id,name,data,updated_ms,deleted').eq('user_id', cloud.user.id).eq('id', row.id).maybeSingle();
       if (error || !data) return; row = data;
     }
-    const map = row.data && row.data.map;
-    if (!map || !map.nodes || !map.nodes[map.root]) return;
-    store.maps[row.id] = Object.assign(local || {}, { name: row.name || 'Untitled map', created: row.data.created || ru, updated: ru, data: map });
+    const map = cleanDoc(row.data && row.data.map);
+    if (!map) return;
+    store.maps[row.id] = Object.assign(local || {}, { name: String(row.name || 'Untitled map').slice(0, 120), created: row.data.created || ru, updated: ru, data: map, owner: cloud.user.id });
     delete store.maps[row.id].sample;
     lastSaved[row.id] = JSON.stringify(map);
     delete store.syncDirty[row.id]; delete store.tomb[row.id];
@@ -2288,25 +2311,37 @@ body.diving #grid { opacity: .25; }
   async function pullAll() {
     if (!cloud.user || !cloud.sb) return;
     setCloud('syncing');
-    const { data: rows, error } = await cloud.sb.from('maps').select('id,name,data,updated_ms,deleted');
+    const { data: rows, error } = await cloud.sb.from('maps').select('id,name,data,updated_ms,deleted').eq('user_id', cloud.user.id);
     if (error || !Array.isArray(rows)) { setCloud('offline'); return; }
-    const seen = new Set(); let gotMaps = false;
-    for (const row of rows) { seen.add(row.id); const r = await applyRemote(row); if (!row.deleted && (r === 'updated' || r === 'kept')) gotMaps = true; }
+    const seen = new Set(); let gotMaps = false, foreign = 0;
+    for (const row of rows) {
+      seen.add(row.id); const r = await applyRemote(row);
+      if (store.maps[row.id]) store.maps[row.id].owner = cloud.user.id;   // it's on this account's server, so it belongs here
+      if (!row.deleted && (r === 'updated' || r === 'kept')) gotMaps = true;
+    }
     // an untouched sample map on a new device isn't worth uploading if the account already has maps
     for (const id of Object.keys(store.maps)) {
       if (seen.has(id)) continue;
-      if (store.maps[id].sample && gotMaps) dropLocal(id); else markDirty(id, true);
+      const m = store.maps[id];
+      if (m.owner && m.owner !== cloud.user.id) { foreign++; continue; }
+      if (m.sample && gotMaps) dropLocal(id); else markDirty(id, true);
     }
     for (const id of Object.keys(store.tomb)) if (!seen.has(id) && !store.maps[id]) markDirty(id, true);
     cloud.lastPull = Date.now(); writeStore();
     if (!$('#drawer').hidden) renderDrawer();
+    if (foreign && !cloud.warnedForeign) { cloud.warnedForeign = true; toast(`${foreign} ${foreign === 1 ? 'map belongs' : 'maps belong'} to another account and won’t be synced here.`); }
     await pushDirty();
   }
-  async function pushDirty() {
-    if (!cloud.user || !cloud.sb) return;
-    if (cloud.pushing) { cloud.again = true; return; }
+  // resolves once every queued change has been tried; callers that must know can await it
+  function pushDirty() {
+    if (!cloud.user || !cloud.sb) return Promise.resolve();
+    if (cloud.pushing) { cloud.again = true; return cloud.pushP; }
     if (saveT) persistNow();
     cloud.pushing = true;
+    cloud.pushP = pushLoop(cloud.user.id);
+    return cloud.pushP;
+  }
+  async function pushLoop(uidNow) {
     try {
       do {
         cloud.again = false;
@@ -2316,15 +2351,18 @@ body.diving #grid { opacity: .25; }
           const rows = [];
           for (const id of ids.slice(i, i + 8)) {
             const m = store.maps[id];
-            if (m) rows.push({ id, user_id: cloud.user.id, name: m.name || '', deleted: false, updated_ms: m.updated || Date.now(), data: { created: m.created || null, map: m.data } });
-            else if (store.tomb[id]) rows.push({ id, user_id: cloud.user.id, name: '', deleted: true, updated_ms: store.tomb[id], data: {} });
+            if (m && m.owner && m.owner !== uidNow) continue;   // another account's map: never upload it here
+            if (m) rows.push({ id, user_id: uidNow, name: m.name || '', deleted: false, updated_ms: m.updated || Date.now(), data: { created: m.created || null, map: m.data } });
+            else if (store.tomb[id]) rows.push({ id, user_id: uidNow, name: '', deleted: true, updated_ms: store.tomb[id], data: {} });
             else delete store.syncDirty[id];
           }
           if (!rows.length) continue;
           const { error } = await cloud.sb.from('maps').upsert(rows, { onConflict: 'user_id,id' });
           if (error) throw error;
+          if (!cloud.user || cloud.user.id !== uidNow) return;   // signed out mid-upload
           for (const row of rows) {   // only clear it if nothing changed while it was uploading
             const m = store.maps[row.id], now = m ? m.updated : store.tomb[row.id];
+            if (m) m.owner = uidNow;
             if (now === row.updated_ms) delete store.syncDirty[row.id];
           }
         }
@@ -2332,6 +2370,7 @@ body.diving #grid { opacity: .25; }
       } while (cloud.again);
       setCloud('synced');
     } catch (e) {
+      if (!cloud.user) return;
       setCloud('offline');
       clearTimeout(cloud.pushT); cloud.pushT = setTimeout(pushDirty, 30000);
     } finally { cloud.pushing = false; }
@@ -2360,6 +2399,11 @@ body.diving #grid { opacity: .25; }
     const clear = $('#signOutClear').checked;
     persistNow(); busy(true, 'Signing out…');
     await pushDirty();
+    const unsynced = Object.keys(store.syncDirty).filter(id => store.maps[id] && (!store.maps[id].owner || store.maps[id].owner === cloud.user.id)).length;
+    if (clear && unsynced) {
+      busy(false); syncMsg(`${unsynced} ${unsynced === 1 ? 'map hasn’t' : 'maps haven’t'} reached the server yet, so removing them would lose them. Reconnect and try again, or untick the box to keep them here.`, true);
+      return;
+    }
     teardown();
     try { await cloud.sb.auth.signOut(); } catch (e) {}
     cloud.user = null;
@@ -2393,7 +2437,7 @@ body.diving #grid { opacity: .25; }
   for (const k in views) { views[k].x = N(k).x; views[k].y = N(k).y; }
   $('#mapName').textContent = mapLabel(startId);
   persistNow({ baseline: true });
-  if (!storageOK) setSave('Not saved: browser storage is off. Copy from the Logbook to keep it.', true);
+  if (!storageOK) setSave('Not saved: browser storage is off. Use Save as to keep a copy.', true);
   if (!reduce) { const goal = Object.assign({}, cam); cam.s *= .7; cam.x = innerWidth / 2 - (innerWidth / 2 - goal.x) * .7; cam.y = innerHeight / 2 - (innerHeight / 2 - goal.y) * .7; camGoal = goal; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sync({ nosave: true }); if (!saveT) persistNow({ baseline: true }); if (!touched) fit(); });
   addEventListener('resize', resize);
