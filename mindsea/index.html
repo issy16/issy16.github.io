@@ -2453,7 +2453,7 @@ body.diving #grid { opacity: .25; }
   $('#bGoogle').addEventListener('click', async () => {
     if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
     persistNow(); busy(true, 'Opening Google…');
-    const { error } = await cloud.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT() } });
+    const { error } = await cloud.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT(), queryParams: { prompt: 'select_account' } } });   // let people pick a different Google account after signing out
     if (error) { busy(false); syncMsg(error.message, true); }
     else setTimeout(() => busy(false, ''), 8000);   // in case the browser comes back here without signing in
   });
