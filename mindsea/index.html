@@ -2385,6 +2385,9 @@ body.diving #grid { opacity: .25; }
   function tourShow(i) {
     clearTimeout(tourT);
     tourStep = i; const box = $('#tour');
+    // cards before the maps card hide while the drawer is open, so a drawer left open (Back from the maps card, or a
+    // replay after it) would leave the card unclickable: close it
+    if (i < TOUR.findIndex(t => t.on === 'maps') && !$('#drawer').hidden) closeDrawer();
     tourFill(i);
     const fresh = box.hidden;
     box.hidden = false;
