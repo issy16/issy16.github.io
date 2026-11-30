@@ -574,27 +574,6 @@ body.diving #grid { opacity: .25; }
   function makeDoc(text) { const id = uid(); return { root: id, nodes: { [id]: { id, text, parent: null, kids: [], x: 0, y: 0 } } }; }
   function addRaw(d, pid, text, extra) { const id = uid(); d.nodes[id] = Object.assign({ id, text, parent: pid, kids: [], x: 0, y: 0 }, extra || {}); d.nodes[pid].kids.push(id); return id; }
 
-  function sampleDoc() {
-    const d = makeDoc('Sea of my mind');
-    const groups = [
-      ['Things I\'m building', 0, 1, ['Pixel resume site', 'This mind map', 'A tiny synth']],
-      ['Open questions', 3, -1, ['What makes work feel like play?', 'Where do ideas go at night?']],
-      ['Learning', 2, 1, ['Sound design', 'Typography', 'Data viz']],
-      ['People', 4, -1, ['Mentors', 'Collaborators']],
-      ['Rest', 1, -1, ['Long walks', 'Ocean playlists']],
-    ];
-    const ids = {};
-    for (const [t, c, side, kids] of groups) {
-      const g = addRaw(d, d.root, t, { side, color: PALETTE[c][1] });
-      ids[t] = g; kids.forEach(k => addRaw(d, g, k));
-    }
-    const f = uid();
-    d.nodes[f] = { id: f, text: 'Rush', parent: null, kids: [], x: -430, y: 300, side: -1, color: PALETTE[0][1] };
-    ['Deadlines', 'Noise'].forEach(k => addRaw(d, f, k));
-    d.links = [{ id: uid(), a: ids['Rest'], b: f, label: 'opposite', dir: 'both' }];
-    return d;
-  }
-
   function level(id) { let l = 0, n = N(id); while (n && n.parent) { l++; n = N(n.parent); } return l; }
   function colorOf(id) { let n = N(id); while (n) { if (n.color) return n.color; n = n.parent ? N(n.parent) : null; } return PALETTE[0][1]; }
   function subtree(id) { const out = []; const walk = k => { out.push(k); N(k).kids.forEach(walk); }; walk(id); return out; }
@@ -2495,7 +2474,7 @@ body.diving #grid { opacity: .25; }
   if (!store.current || !store.maps[store.current]) {
     const ids = Object.keys(store.maps);
     if (ids.length) store.current = ids[0];
-    else { firstVisit = true; const id = uid(); store.maps[id] = { name: 'Sea of my mind', created: Date.now(), updated: Date.now(), data: sampleDoc(), sample: true }; store.current = id; }
+    else { firstVisit = true; const id = uid(); store.maps[id] = blankMap(); store.current = id; }   // start empty, like a new file
   }
   const startId = store.current;
   store.current = null;
@@ -2513,7 +2492,7 @@ body.diving #grid { opacity: .25; }
   addEventListener('resize', resize);
   requestAnimationFrame(frame);
   initCloud();
-  setTimeout(() => toast(firstVisit ? 'A sample map to start. Edit anything, or open Maps for a fresh one.' : 'Welcome back. Your sea is where you left it.'), 600);
+  setTimeout(() => toast(firstVisit ? 'Double-click the center to name it, then press Tab to branch out.' : 'Welcome back. Your sea is where you left it.'), 600);
 })();
 </script>
 </body>
