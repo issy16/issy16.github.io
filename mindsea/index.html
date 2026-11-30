@@ -313,6 +313,104 @@ body.diving #grid { opacity: .25; }
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* ---------- first-time tour (coral, rounded, set apart from the pink app chrome) ---------- */
+#tour {
+  --t-bg: #2a1a22; --t-ink: #fff1ea; --t-mut: #c9a89a; --t-ac: #ff9b6e; --t-demo: #1e1218; --t-line: #5a3540; --t-node: #3a2229;
+  position: fixed; z-index: 38; left: 0; top: 0; width: 320px; max-width: calc(100% - 16px); padding: 12px;
+  background: var(--t-bg); color: var(--t-ink); border: 1.5px solid var(--t-ac); border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .35); font-family: var(--mono);
+  display: flex; flex-direction: column; transition: opacity .2s;
+}
+#tour[hidden], #tourRing[hidden] { display: none; }
+#tour.enter { animation: t-enter .35s cubic-bezier(.2, .9, .3, 1.15) both; }
+@keyframes t-enter { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
+#tour.away, #tourRing.away { opacity: 0; pointer-events: none; }
+#tour h2 { margin: 0 0 4px; font-family: var(--label); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--t-ac); font-weight: 400; }
+#tour h2.big { margin: 4px 0 14px; font-size: 20px; text-align: center; }
+#tour p[hidden] { display: none; }
+#tour p { margin: 0 0 10px; font-size: 13px; line-height: 1.5; }
+.tdemo { position: relative; height: 96px; margin-bottom: 10px; overflow: hidden; background: var(--abyss); border: 1px solid var(--t-line); border-radius: 10px; }
+.tdemo > *, .tdemo .grp > * { position: absolute; }
+/* demo ideas copy the real .node / .node.l1 / .node.root look, scaled down */
+.tdemo .dn {
+  --c: var(--pink); padding: 4px 9px; white-space: nowrap; color: var(--ink);
+  font: 600 11px/1.3 var(--mono);
+  background: color-mix(in srgb, var(--c) 11%, var(--panel));
+  border: 1.5px solid color-mix(in srgb, var(--c) 62%, transparent); border-radius: 3px;
+  box-shadow: 2px 2px 0 color-mix(in srgb, var(--c) 28%, transparent);
+}
+.tdemo .dn.rt {
+  font: 400 11px/1.2 var(--label); letter-spacing: .04em; padding: 7px 10px; color: var(--on-pink);
+  background: var(--c); border-color: color-mix(in srgb, var(--c) 55%, #fff);
+  box-shadow: 3px 3px 0 color-mix(in srgb, var(--c) 38%, #000), 0 0 22px color-mix(in srgb, var(--c) 42%, transparent);
+}
+.tdemo .te { left: 0; top: 0; width: 100%; height: 100%; overflow: visible; }
+.tdemo .te path { fill: none; stroke-linecap: round; stroke-opacity: .72; stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.tdemo .kc { left: 10px; bottom: 6px; padding: 2px 7px; font-size: 11px; color: var(--t-ac); border: 1.5px solid var(--t-ac); border-radius: 6px; }
+.tdemo .cur { width: 14px; height: 16px; }
+.tdemo .cur > * { position: absolute; left: 0; top: 0; }
+.tdemo .cur svg { width: 18px; height: 20px; stroke-linejoin: round; stroke-linecap: round; }
+.tdemo .cur .ca { left: -1px; top: -1px; }
+.tdemo .cur .ch { left: -6px; top: -1px; }
+/* when each demo cursor reaches a box: arrow off, hand on (and back, for the sea drag) */
+@keyframes t-h30 { 0%, 28% { opacity: 0; } 30%, 100% { opacity: 1; } }
+@keyframes t-a30 { 0%, 28% { opacity: 1; } 30%, 100% { opacity: 0; } }
+@keyframes t-h25 { 0%, 24% { opacity: 0; } 25%, 100% { opacity: 1; } }
+@keyframes t-a25 { 0%, 24% { opacity: 1; } 25%, 100% { opacity: 0; } }
+@keyframes t-h70 { 0%, 68% { opacity: 0; } 70%, 100% { opacity: 1; } }
+@keyframes t-a70 { 0%, 68% { opacity: 1; } 70%, 100% { opacity: 0; } }
+
+.tdemo .grp { inset: 0; transform-origin: 50% 50%; }
+.trow { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 11px; color: var(--t-mut); }
+.tdots { white-space: nowrap; }
+#tour .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tdemo .mk { left: 12px; top: 10px; padding: 4px 8px; font: 10px/1.1 var(--label); color: var(--ink); background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 4px; box-shadow: 0 2px 0 var(--line); }
+.tdemo .dw { left: 92px; top: 8px; width: 186px; padding: 6px; display: grid; gap: 4px; background: var(--panel); border: 1.5px solid var(--line); box-shadow: 4px 4px 0 rgba(255, 92, 151, .28); }
+.tdemo .mr { display: flex; justify-content: space-between; align-items: baseline; padding: 3px 7px; background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 3px; font: 600 10px/1.3 var(--mono); color: var(--ink); white-space: nowrap; }
+.tdemo .mr small { font: 8px var(--label); color: var(--muted); letter-spacing: .05em; }
+.tdemo .mr.now { border-color: var(--pink); box-shadow: 2px 2px 0 var(--pink-2); }
+@keyframes t-cur2 { 0% { transform: translate(140px, 50px); } 25%, 100% { transform: none; } }
+@keyframes t-slide { 0%, 38% { opacity: 0; transform: translateX(-40px); } 55%, 100% { opacity: 1; transform: none; } }
+/* the real ? button, drawn inline in the text */
+#tour .tkey { display: inline-block; vertical-align: 1px; margin: 0 2px; padding: 3px 7px; font: 10px/1.1 var(--label); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; color: var(--ink); background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 4px; box-shadow: 0 2px 0 var(--line); }
+#tour .tkey.on { background: var(--pink); border-color: var(--pink-ink); color: var(--on-pink); box-shadow: 0 2px 0 var(--pink-2); }
+#tour .tptr { display: inline-block; width: 12px; height: 15px; margin: 0 1px 0 3px; vertical-align: -2px; }
+/* mini top bar for the last card */
+.tdemo .tb { left: 10px; right: 10px; top: 30px; height: 34px; display: flex; align-items: center; gap: 9px; padding: 0 8px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 3px; font: 10px var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.tdemo .tb .dots i { width: 6px; height: 6px; }
+.tdemo .tb .st { color: var(--muted); font-size: 9px; }
+.tdemo .tb .q { margin-left: auto; padding: 3px 7px; background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 4px; box-shadow: 0 2px 0 var(--line); }
+@keyframes t-saved { 0%, 20% { color: var(--muted); } 30%, 45% { color: #7fe3a4; } 60%, 100% { color: var(--muted); } }
+@keyframes t-cur3 { 0%, 45% { transform: translate(-60px, 30px); } 70%, 100% { transform: none; } }
+@keyframes t-qhit { 0%, 72% { transform: none; } 74%, 84% { transform: translateY(2px); border-color: var(--pink); } 86%, 100% { transform: none; } }
+.tdots i { display: inline-block; width: 7px; height: 7px; margin-right: 4px; border-radius: 50%; background: var(--t-line); }
+.tdots i.on { background: var(--t-ac); }
+.tbtns { display: flex; gap: 4px; flex-shrink: 0; }
+.tbtns button { font: 11px var(--mono); padding: 4px 10px; white-space: nowrap; cursor: pointer; border-radius: 999px; background: transparent; color: var(--t-mut); border: 1.5px solid var(--t-line); }
+.tbtns button:hover { color: var(--t-ink); border-color: var(--t-mut); }
+.tbtns button.go { background: var(--t-ac); color: var(--t-bg); border-color: var(--t-ac); }
+.tbtns button:focus-visible { outline: 2px solid var(--t-ink); outline-offset: 2px; }
+#tourRing { position: fixed; z-index: 37; left: 0; top: 0; pointer-events: none; border: 2px dashed #ff9b6e; border-radius: 12px; animation: tring 1.6s ease-in-out infinite; }
+@keyframes tring { 50% { box-shadow: 0 0 0 6px rgba(255, 155, 110, .22); } }
+/* demo loops: the resting style is the last frame, so reduced motion shows the finished result */
+.tdemo * { animation-duration: 3s; animation-iteration-count: infinite; animation-timing-function: steps(4, end); }
+@keyframes t-cur1 { 0% { transform: translate(120px, 40px); } 30%, 100% { transform: none; } }
+@keyframes t-clk { 0%, 32%, 36%, 46% { box-shadow: 3px 3px 0 #8a2a4d; } 34%, 38%, 44%, 48%, 50%, 100% { box-shadow: 3px 3px 0 #8a2a4d, 0 0 0 2px var(--abyss), 0 0 0 3.5px var(--pink), 0 0 18px rgba(255, 92, 151, .5); } }
+@keyframes t-out { 0%, 55% { opacity: 1; } 56%, 100% { opacity: 0; } }
+@keyframes t-in { 0%, 55% { opacity: 0; } 56%, 100% { opacity: 1; } }
+@keyframes t-key { 0%, 30% { transform: none; opacity: .55; } 31%, 42% { transform: translateY(2px); opacity: 1; } 43%, 100% { opacity: 1; } }
+@keyframes t-draw { 0%, 40% { stroke-dashoffset: 1; stroke-opacity: 0; } 41% { stroke-dashoffset: .95; stroke-opacity: .72; } 58%, 100% { stroke-dashoffset: 0; stroke-opacity: .72; } }
+@keyframes t-draw2 { 0%, 35% { stroke-dashoffset: 1; stroke-opacity: 0; } 36% { stroke-dashoffset: .95; stroke-opacity: .72; } 45%, 100% { stroke-dashoffset: 0; stroke-opacity: .72; } }
+@keyframes t-draw3 { 0%, 55% { stroke-dashoffset: 1; stroke-opacity: 0; } 56% { stroke-dashoffset: .95; stroke-opacity: .72; } 65%, 100% { stroke-dashoffset: 0; stroke-opacity: .72; } }
+@keyframes t-popr { 0%, 42% { opacity: 0; transform: translateX(-36px); } 60%, 100% { opacity: 1; transform: none; } }
+@keyframes t-popd { 0%, 42% { opacity: 0; transform: translateY(-30px); } 60%, 100% { opacity: 1; transform: none; } }
+@keyframes t-pan { 0%, 10% { transform: none; } 40% { transform: translate(-34px, -10px); } 55% { transform: translate(-34px, -10px); } 80%, 100% { transform: scale(1.3); } }
+@keyframes t-drag { 0%, 10% { transform: translate(150px, 60px); } 40%, 100% { transform: translate(116px, 50px); } }
+@keyframes t-seq1 { 0%, 15% { opacity: 0; } 25%, 100% { opacity: 1; } }
+@keyframes t-seq2 { 0%, 35% { opacity: 0; } 45%, 100% { opacity: 1; } }
+@keyframes t-seq3 { 0%, 55% { opacity: 0; } 65%, 100% { opacity: 1; } }
+@keyframes t-beat { 0%, 40% { transform: scale(1); } 50% { transform: scale(1.12); } 60%, 100% { transform: scale(1); } }
+
 @media (max-width: 640px) {
   .gauge { display: none; }
   .dock { width: calc(100% - 16px); max-width: none; bottom: calc(8px + env(safe-area-inset-bottom, 0px)); }
@@ -326,6 +424,9 @@ body.diving #grid { opacity: .25; }
   #bSync[data-state="syncing"]::before { animation: none; }
   .chrome, .node, .toast, .dive-hud { transition: none; }
   #links path.to { animation: none; }
+  .tdemo *, #tourRing { animation: none !important; }
+  #tour { transition: none; }
+  #tour.enter { animation: none; }
 }
 </style>
 </head>
@@ -524,10 +625,18 @@ body.diving #grid { opacity: .25; }
       <dt>Tap the +N badge</dt><dd>Unfold hidden branches</dd>
       <dt>Tap a link</dt><dd>Change its arrows, label or delete it. Double-click the line to name it</dd>
     </dl>
+    <div class="row"><button class="key on" id="bTour" type="button">Take the tour</button></div>
     <button class="key mclose" type="button" data-close>Close</button>
   </div>
 </div>
 
+<div id="tourRing" hidden></div>
+<div id="tour" role="dialog" aria-labelledby="tourHead" aria-describedby="tourText" hidden>
+  <div class="tdemo" id="tourDemo" aria-hidden="true"></div>
+  <h2 id="tourHead"></h2>
+  <p id="tourText" aria-live="polite"></p>
+  <div class="trow"><span class="tdots" id="tourDots" role="img"></span><span class="tbtns"><button type="button" id="tourSkip">Skip tour</button><button type="button" id="tourBack">Back</button><button type="button" class="go" id="tourNext">Next</button></span></div>
+</div>
 <div id="marquee" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
@@ -910,6 +1019,7 @@ body.diving #grid { opacity: .25; }
     doc.nodes[id] = n; p.kids.push(id);
     placeNew(id);
     sel = id; sync(); startEdit(id, true); ensureVisible(id); puff(id);
+    tourEvent('branch');
   }
 
   function addSibling(id) {
@@ -922,6 +1032,7 @@ body.diving #grid { opacity: .25; }
     if (p.id === doc.root) { n.side = ref.side; n.color = nextColor(); }
     doc.nodes[nid] = n; p.kids.splice(p.kids.indexOf(id) + 1, 0, nid);
     sel = nid; sync(); startEdit(nid, true); ensureVisible(nid); puff(nid);
+    tourEvent('sibling');
   }
 
   function addParent(id) {
@@ -1249,6 +1360,7 @@ body.diving #grid { opacity: .25; }
     } else if (text !== editOld) {
       if (!editIsNew) snap();
       n.text = text; v.txt.textContent = text;
+      tourEvent('rename');
     } else v.txt.textContent = text;
     editIsNew = false;
     v.txt.blur();
@@ -1269,7 +1381,7 @@ body.diving #grid { opacity: .25; }
     gridEl.style.backgroundPosition = `${cam.x}px ${cam.y}px`;
   }
   function zoomAt(x, y, f) {
-    camGoal = null; touched = true;
+    camGoal = null; touched = true; tourEvent('move');
     const ns = clamp(cam.s * f, .2, 2.6), wx = (x - cam.x) / cam.s, wy = (y - cam.y) / cam.s;
     cam.s = ns; cam.x = x - wx * ns; cam.y = y - wy * ns;
   }
@@ -1467,6 +1579,7 @@ body.diving #grid { opacity: .25; }
     if (edgesDirty || linksDirty) { drawLinks(); linksDirty = false; }
     if (selLink && !$('#linkBar').hidden) placeLinkBar();
     dirty = false;
+    if (tourStep >= 0) tourPlace();
     drawSea(now);
   }
   let frameErr = false;
@@ -1563,7 +1676,7 @@ body.diving #grid { opacity: .25; }
       const d = Math.hypot(a.x - b.x, a.y - b.y), m = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
       const g = gesture.cam, s = clamp(g.s * d / gesture.d, .2, 2.6);
       const wx = (gesture.m.x - g.x) / g.s, wy = (gesture.m.y - g.y) / g.s;
-      cam.s = s; cam.x = m.x - wx * s; cam.y = m.y - wy * s; return;
+      cam.s = s; cam.x = m.x - wx * s; cam.y = m.y - wy * s; tourEvent('move'); return;
     }
     const dx = e.clientX - gesture.sx, dy = e.clientY - gesture.sy;
     if (!gesture.moved && Math.hypot(dx, dy) < 5) return;
@@ -1585,7 +1698,7 @@ body.diving #grid { opacity: .25; }
       gesture.hits = hits;
       for (const id in views) views[id].el.classList.toggle('sel', gesture.base.has(id) || hits.includes(id));
     } else if (gesture.type === 'pan') {
-      if (!gesture.moved) { gesture.moved = true; document.body.classList.add('panning'); }
+      if (!gesture.moved) { gesture.moved = true; document.body.classList.add('panning'); tourEvent('move'); }
       cam.x = gesture.cx + dx; cam.y = gesture.cy + dy;
     }
   });
@@ -1868,7 +1981,7 @@ body.diving #grid { opacity: .25; }
 
   /* ---------- maps drawer ---------- */
   let confirmDel = null;
-  function openDrawer() { if (editing) commitEdit(); persistNow(); confirmDel = null; renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); }
+  function openDrawer() { if (editing) commitEdit(); persistNow(); confirmDel = null; renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); tourEvent('maps'); }
   function closeDrawer() { $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); }
   function renderDrawer() {
     const list = $('#mapList'); list.textContent = '';
@@ -2208,6 +2321,152 @@ body.diving #grid { opacity: .25; }
     r.readAsText(f); e.target.value = '';
   });
 
+  /* ---------- first-time tour ---------- */
+  // shown once per browser (any account); each step moves on when the person actually does the thing
+  const TOUR_KEY = 'mindsea:tour';
+  const anim = (name, extra) => `animation-name:${name};${extra || ''}`;
+  const PINK = PALETTE[0][1], CORAL = PALETTE[1][1];   // the first two branch colors nextColor() hands out
+  const dn = (k, text, x, y, c, a, root) => `<div class="dn${root ? ' rt' : ''}" data-k="${k}" style="left:${x}px;top:${y}px;--c:${c || PINK};${a || ''}">${text}</div>`;
+  const edge = (a, b, c, an) => `<path data-a="${a}" data-b="${b}" pathLength="1" stroke="${c || PINK}" style="${an || ''}"/>`;
+  const edges = (...p) => `<svg class="te" aria-hidden="true">${p.join('')}</svg>`;
+  // demo cursors drawn like the system ones: black arrow with a white rim, white hands with a black outline
+  const CUR_ARROW = '<path d="M2 1.5v14.2l3.6-3.4 2.4 5.4 2.3-1-2.4-5.3h5z" fill="#000" stroke="#fff" stroke-width="1.2"/>';
+  const HAND = {
+    // pointing hand: over buttons
+    point: '<path d="M6 1.8c0-1 1.6-1 1.6 0V8.4V7.3c0-1 1.6-1 1.6 0v1.4V7.7c0-1 1.6-1 1.6 0v1.2V8.5c0-1 1.6-1 1.6 0v4c0 2.2-1 3.6-2 4.6H7.6c-1-1-2.1-2.3-3.1-3.7L2.7 11c-.6-.8.4-1.7 1.2-1L6 11.8z" fill="#fff" stroke="#000" stroke-width="1"/><path d="M7.6 8.4v2.4M9.2 8.7v2.1M10.8 8.9v1.9" stroke="#000" stroke-width=".8"/>',
+    // open hand: over an idea
+    grab: '<path d="M4.4 8.6V5.2c0-1 1.5-1 1.5 0v3.2V3.4c0-1 1.6-1 1.6 0v5V3.8c0-1 1.6-1 1.6 0v4.8V5.4c0-1 1.5-1 1.5 0v6.6c0 2.3-1.1 4-2.3 5.1H7.4c-1.1-1-2.2-2.4-3.2-3.9L2.6 10.8c-.5-.8.4-1.6 1.1-1z" fill="#fff" stroke="#000" stroke-width="1"/><path d="M5.9 8.4v2M7.5 8.4v2M9.1 8.6v1.8" stroke="#000" stroke-width=".8"/>',
+  };
+  const svgc = (cls, inner, extra) => `<svg class="${cls}" viewBox="0 0 18 20" aria-hidden="true" style="${extra || ''}">${inner}</svg>`;
+  // a demo cursor: arrow while travelling, then the hand the app really shows there (hand = null keeps the arrow)
+  const cursor = (style, hand, swap) => `<div class="cur" style="${style}">` +
+    (hand ? svgc('ca', CUR_ARROW, `opacity:0;${anim('t-a' + swap)}`) + svgc('ch', HAND[hand], anim('t-h' + swap)) : svgc('ca', CUR_ARROW)) + '</div>';
+  const kb = (t, on) => `<span class="tkey${on ? ' on' : ''}">${t}</span>`, ptr = `<svg class="tptr" viewBox="0 0 18 20" aria-hidden="true">${CUR_ARROW}</svg>`;
+  const japan = (a) => dn('r', 'Trip to Japan', 10, 33, PINK, a, true);
+  const TOUR = [
+    { head: 'Welcome to Mindsea', text: '', big: true, next: 'Start', target: null,
+      demo: edges(edge('r', 'f', PINK, anim('t-draw2')), edge('r', 'p', CORAL, anim('t-draw3'))) +
+        dn('r', 'My trip', 22, 33, PINK, anim('t-seq1'), true) + dn('f', 'Food', 170, 12, PINK, anim('t-seq2')) + dn('p', 'Places', 170, 58, CORAL, anim('t-seq3')) },
+    { head: 'Name an idea', text: 'Double-click to rename it.', target: 'root', on: 'rename',
+      demo: dn('r', `<span style="position:absolute;left:10px;top:7px;${anim('t-out')}">Central idea</span><span style="${anim('t-in')}">Trip to Japan</span>`, 76, 33, PINK, anim('t-clk'), true) +
+        cursor(`left:150px;top:46px;${anim('t-cur1')}`, 'grab', '30') },
+    { head: 'Add a branch', text: 'Press Tab, or tap + Branch.', html: `Press ${kb('Tab')}, or tap ${ptr} ${kb('+ Branch', true)}.`, target: '#bChild', on: 'branch',
+      demo: edges(edge('r', 'f', PINK, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 35, PINK, anim('t-popr')) + `<div class="kc" style="${anim('t-key')}">Tab</div>` },
+    { head: 'Add a sibling', text: 'Press Enter twice, or tap + Sibling.', html: `Press ${kb('Enter')} twice, or tap ${ptr} ${kb('+ Sibling')}.`, target: '#bSib', on: 'sibling',
+      demo: edges(edge('r', 'f'), edge('r', 't', CORAL, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL, anim('t-popd')) + `<div class="kc" style="${anim('t-key')}">Enter</div>` },
+    { head: 'Move around', text: 'Drag to move. Scroll or pinch to zoom.', target: null, on: 'move',
+      demo: `<div class="grp" style="transform:scale(1.3);${anim('t-pan', 'animation-timing-function:ease-in-out;')}">` + edges(edge('r', 'f'), edge('r', 't', CORAL)) +
+        japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL) + `</div>` + cursor(`left:0;top:0;transform:translate(116px,50px);${anim('t-drag', 'animation-timing-function:ease-in-out;')}`, null) },
+    { head: 'Your maps', text: 'Tap Maps to see all your maps.', html: `Tap ${ptr} ${kb('Maps')} to see all your maps.`, target: '#bMaps', on: 'maps', always: true,
+      demo: `<div class="mk" style="${anim('t-key')}">Maps</div>${cursor(`left:40px;top:22px;${anim('t-cur2')}`, 'point', '25')}
+        <div class="dw" style="${anim('t-slide')}"><div class="mr now">Trip to Japan<small>3 ideas</small></div><div class="mr">Work ideas<small>12 ideas</small></div><div class="mr">Reading list<small>8 ideas</small></div></div>` },
+    { head: 'You’re set', text: 'Saves automatically. All controls are under the ? button.', html: 'Saves automatically. All controls are under <span class="tkey" role="img" aria-label="the ? button">?</span>.', next: 'Done', target: '#bHelp',
+      demo: `<div class="tb"><span class="dots"><i></i><i></i><i></i></span>Mindsea<span class="st">3 ideas <span style="${anim('t-saved')}">Saved</span></span><span class="q" style="${anim('t-qhit')}">?</span></div>` + cursor(`left:252px;top:50px;${anim('t-cur3', 'animation-timing-function:ease-out;')}`, 'point', '70') },
+  ];
+  // draw demo edges the way drawEdges() does: a horizontal S-curve from the parent's side to the child's
+  function tourEdges() {
+    document.querySelectorAll('#tourDemo path[data-a]').forEach(p => {
+      const box = p.closest('.grp') || $('#tourDemo');
+      const a = box.querySelector(`[data-k="${p.dataset.a}"]`), b = box.querySelector(`[data-k="${p.dataset.b}"]`); if (!a || !b) return;
+      const x1 = a.offsetLeft + a.offsetWidth - (a.classList.contains('rt') ? 4 : 0), y1 = a.offsetTop + a.offsetHeight / 2;
+      const x2 = b.offsetLeft, y2 = b.offsetTop + b.offsetHeight / 2, m = (x1 + x2) / 2;
+      p.setAttribute('d', `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`);
+    });
+  }
+  let tourStep = -1, tourT = null, tourMap = null, tourDid = {};
+  // on an empty map, Next does the step for the person, so their map ends up like the demo
+  const TOUR_FILL = {
+    rename() { const r = N(doc.root); if (r.text !== 'Central idea') return; snap(); r.text = 'Trip to Japan'; sync(); select(doc.root); puff(doc.root); },
+    branch() { addChild(doc.root); tourType('Food'); },
+    maps() { openDrawer(); },
+    sibling() { const k = N(doc.root).kids; if (!k.length) return; addSibling(k[k.length - 1]); tourType('Temples'); },
+  };
+  function tourType(text) { const id = editing; if (!id) return; views[id].txt.textContent = text; commitEdit(); select(id); }
+  function tourShow(i) {
+    clearTimeout(tourT);
+    tourStep = i; const box = $('#tour');
+    tourFill(i);
+    const fresh = box.hidden;
+    box.hidden = false;
+    tourEdges();
+    if (fresh) {   // first card: put it in place without sliding, then grow it out from its center
+      box.style.transition = 'none'; tourPlace(); void box.offsetWidth; box.style.transition = '';
+      box.classList.remove('enter'); void box.offsetWidth; box.classList.add('enter');
+    } else tourPlace();
+  }
+  function tourFill(i) {
+    const s = TOUR[i];
+    $('#tourHead').textContent = s.head; $('#tourHead').classList.toggle('big', !!s.big); $('#tourText').hidden = !s.text && !s.html;
+    if (s.html) $('#tourText').innerHTML = s.html; else $('#tourText').textContent = s.text;
+    $('#tourDemo').innerHTML = s.demo;
+    $('#tourDots').innerHTML = TOUR.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('');
+    $('#tourDots').setAttribute('aria-label', `Step ${i + 1} of ${TOUR.length}`);
+    $('#tourNext').textContent = s.next || 'Next';
+    $('#tourBack').hidden = i === 0; $('#tourSkip').hidden = i === TOUR.length - 1;
+  }
+  function tourSize() {
+    const box = $('#tour'); box.style.minHeight = ''; box.style.visibility = 'hidden'; box.hidden = false;
+    let h = 0;
+    TOUR.forEach((s, i) => { tourFill(i); h = Math.max(h, box.offsetHeight); });
+    box.style.minHeight = h + 'px'; box.style.visibility = ''; box.hidden = true;
+  }
+  function tourStart(at = 0) {
+    if (editing) commitEdit();
+    tourSize();
+    tourDid = {}; tourMap = Object.keys(doc.nodes).length === 1 && N(doc.root).text === 'Central idea' ? store.current : null;   // only ever fill an empty map
+    tourShow(at); if (at === 0) $('#tourNext').focus();
+  }
+  function tourEnd() {
+    clearTimeout(tourT); tourStep = -1;
+    $('#tour').hidden = true; $('#tourRing').hidden = true;
+    try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+  }
+  function tourNext(manual) {
+    if (tourStep < 0) return;
+    const on = TOUR[tourStep].on;
+    if (manual && on && !tourDid[on] && TOUR_FILL[on] && (TOUR[tourStep].always || (tourMap && tourMap === store.current))) { tourDid[on] = true; TOUR_FILL[on](); }
+    if (tourStep >= TOUR.length - 1) tourEnd(); else tourShow(tourStep + 1);
+  }
+  // called from the real actions; a short pause lets the person see what they just did
+  function tourEvent(name) {
+    if (tourStep < 0 || TOUR[tourStep].on !== name) return;
+    tourDid[name] = true;
+    const at = tourStep; clearTimeout(tourT);
+    tourT = setTimeout(() => { if (tourStep === at) tourNext(); }, 700);
+  }
+  function tourTarget() {
+    const t = TOUR[tourStep].target;
+    if (t === 'root') { const v = doc && views[doc.root]; return v && !v.el.hidden ? v.el : null; }
+    if (!t) return null;
+    const el = $(t); return el && el.offsetParent !== null ? el : null;
+  }
+  function tourPlace() {
+    if (tourStep < 0) return;
+    const box = $('#tour'), ring = $('#tourRing');
+    const mapsAt = TOUR.findIndex(t => t.on === 'maps');
+    const away = !!document.querySelector('.modal:not([hidden])') || (!$('#drawer').hidden && tourStep < mapsAt) || document.body.classList.contains('diving');
+    box.classList.toggle('away', away); ring.classList.toggle('away', away);
+    const el = tourTarget(), w = box.offsetWidth, h = box.offsetHeight, top = chromeTop() + 10, dockTop = $('.dock').getBoundingClientRect().top;
+    // the card stays put (centered under the top bar, same height every step) so Next and Back never move under the
+    // pointer; the dashed ring is what points at each step's control
+    if (!el) ring.hidden = true;
+    else {
+      const r = el.getBoundingClientRect();
+      ring.hidden = false;
+      Object.assign(ring.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+    }
+    const x = clamp((innerWidth - w) / 2, 8, innerWidth - w - 8), y = clamp(top + 6, 8, Math.max(8, dockTop - h - 12));
+    box.style.left = Math.round(x) + 'px'; box.style.top = Math.round(y) + 'px';
+  }
+  $('#tourNext').addEventListener('click', e => { e.currentTarget.blur(); tourNext(true); });
+  $('#tourBack').addEventListener('click', e => { e.currentTarget.blur(); if (tourStep > 0) tourShow(tourStep - 1); });
+  $('#tourSkip').addEventListener('click', tourEnd);
+  // card height depends on fonts and width: measure again if either changes mid-tour
+  const tourResize = () => { if (tourStep < 0) return; const i = tourStep; tourSize(); $('#tour').hidden = false; tourFill(i); tourEdges(); tourPlace(); };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(tourResize);
+  addEventListener('resize', tourResize);
+  $('#bTour').addEventListener('click', () => { closeModals(); tourStart(0); });
+
   /* ---------- modals ---------- */
   let lastFocus = null;
   function openModalEl(s) { if (editing) commitEdit(); lastFocus = document.activeElement; const m = $(s); m.hidden = false; const f = m.querySelector('button'); if (f) f.focus(); }
@@ -2492,7 +2751,9 @@ body.diving #grid { opacity: .25; }
   addEventListener('resize', resize);
   requestAnimationFrame(frame);
   initCloud();
-  setTimeout(() => toast(firstVisit ? 'Double-click the center to name it, then press Tab to branch out.' : 'Welcome back. Your sea is where you left it.'), 600);
+  let tourSeen = false;
+  try { tourSeen = !!localStorage.getItem(TOUR_KEY); } catch (e) {}
+  setTimeout(() => { if (!tourSeen) tourStart(0); else if (!firstVisit) toast('Welcome back. Your sea is where you left it.'); }, 600);
 })();
 </script>
 </body>
