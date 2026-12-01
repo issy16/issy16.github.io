@@ -559,7 +559,6 @@ body.diving #grid { opacity: .25; }
   <div class="panel-label"><span class="hot">Account</span></div>
   <p id="acEmail"></p>
   <p id="acStatus" data-state="off"></p>
-  <button class="tm" type="button" role="menuitem" data-a="sync"><b>Sync now</b></button>
   <button class="tm" type="button" role="menuitem" data-a="signout"><b>Sign out</b><small>Choose to keep or delete this browser’s copy</small></button>
 </div>
 
@@ -621,7 +620,6 @@ body.diving #grid { opacity: .25; }
     <div class="sstep" data-step="on" hidden>
       <p id="syncWho"></p>
       <div class="row">
-        <button class="key on" id="bSyncNow" type="button">Sync now</button>
         <button class="key" id="bSignOut" type="button">Sign out</button>
       </div>
     </div>
@@ -2619,10 +2617,10 @@ body.diving #grid { opacity: .25; }
     $('#bAccount').hidden = !cloud.user;
     if (!cloud.user) closeAccountMenu(); else if (!$('#accountMenu').hidden) renderAccountMenu();
   }
-  // Account menu: who's signed in, sync status, Sync now and Sign out. On narrow screens, where the top-bar status is hidden, it's where the status lives.
+  // Account menu: who's signed in, sync status and Sign out. On narrow screens, where the top-bar status is hidden, it's where the status lives.
   function syncStatusText() {
     const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
-    return { synced: 'Synced' + (when ? ` · checked ${when}` : ''), syncing: 'Syncing…', offline: 'Offline: changes upload when you’re back', error: 'Sync problem: try Sync now' }[cloud.state] || 'Sync';
+    return { synced: 'Synced' + (when ? ` · checked ${when}` : ''), syncing: 'Syncing…', offline: 'Offline: changes upload when you’re back', error: 'Sync problem: Mindsea will try again' }[cloud.state] || 'Sync';
   }
   function renderAccountMenu() {
     $('#acEmail').textContent = cloud.user ? cloud.user.email || 'Signed in' : '';
@@ -2855,16 +2853,10 @@ body.diving #grid { opacity: .25; }
     if (error) syncMsg(/rate|seconds|too many/i.test(error.message) ? 'Too many sign-in emails just now. Wait a few minutes and try again.' : error.message, true);
     else syncMsg(`Check ${email} for a sign-in link. Open it in this browser.`);
   });
-  $('#bSyncNow').addEventListener('click', async () => { busy(true, 'Syncing…'); await pullAll(); busy(false, cloud.state === 'synced' ? 'All maps are in step.' : 'Couldn’t reach the sync server. Your maps are safe here.'); });
   $('#bSignOut').addEventListener('click', askSignOut);
   $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
   document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
-  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', async () => {
-    closeAccountMenu();
-    if (b.dataset.a === 'signout') return askSignOut();
-    await pullAll();
-    toast(cloud.state === 'synced' ? 'All maps are in step' : 'Couldn’t reach the sync server. Your maps are safe here.');
-  }));
+  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(); askSignOut(); }));
   $('#bSignOutCancel').addEventListener('click', () => { syncMsg(''); renderSyncPanel(); });
   $('#bKeepCopy').addEventListener('click', () => signOut(false));
   $('#bDeleteCopy').addEventListener('click', () => signOut(true));

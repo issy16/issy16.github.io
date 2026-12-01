@@ -19,7 +19,7 @@ Run [sign-out.test.js](sign-out.test.js) to check cases 1–4. Cases 2–4 need 
 
 ## Account menu
 
-**Rule:** Signed out, the top bar shows **Sign in** (opens the sign-in dialog) and no Account button. Signed in, Sign in is replaced by **Account ▾** (a person icon on narrow screens, ≤640px, accessible name "Account"). There is no separate sync button once you're signed in: sync status lives in the Account menu. The menu shows the full email, the sync status, **Sync now**, and **Sign out**, which opens the keep-or-delete prompt above.
+**Rule:** Signed out, the top bar shows **Sign in** (opens the sign-in dialog) and no Account button. Signed in, Sign in is replaced by **Account ▾** (a person icon on narrow screens, ≤640px, accessible name "Account"). There is no separate sync button once you're signed in: sync status lives in the Account menu. The menu shows the full email, the sync status and **Sign out** (no Sync now: sync runs by itself), which opens the keep-or-delete prompt above.
 
 The script checks A1–A5. A5 checks the layout for the window's current width, so run it once wide and once at phone width.
 
@@ -27,7 +27,7 @@ The script checks A1–A5. A5 checks the layout for the window's current width, 
 |---|---|---|
 | A1 | Signed out | No Account button; Sign in visible and opens the sign-in dialog |
 | A2 | Signed in | Account button visible, named "Account", `aria-haspopup="menu"` |
-| A3 | Click Account, ArrowDown, Escape | Menu opens with focus on Sync now; full email (not cut off), status with dot; ArrowDown moves to Sign out; Esc closes and focus returns to Account; menu inside the screen |
+| A3 | Click Account, ArrowDown, Escape | Menu opens with focus on Sign out (its only item; no Sync now); full email (not cut off), status with dot; ArrowDown stays on Sign out; Esc closes and focus returns to Account; menu inside the screen |
 | A4 | Account → Sign out, then Cancel | Menu closes; keep-or-delete prompt opens with Keep focused; Cancel leaves you signed in |
 | A5 | Wide / narrow | Account sits at the right end, just before **?** (on phones they end the wrapped last row); no Sign in / sync status button. Wide: "Account ▾". Narrow: person icon, label hidden |
 | A6 | By hand, on a phone | Icon is easy to tap; menu fits the screen; long emails wrap |

@@ -65,16 +65,16 @@
     const email = $('#acEmail'), items = [...menu.querySelectorAll('.tm')];
     const okOpen = !menu.hidden && acct.getAttribute('aria-expanded') === 'true' && document.activeElement === items[0];
     const okEmail = email.textContent === who && email.scrollWidth <= email.clientWidth;
-    const okItems = items.map(b => b.querySelector('b').textContent.trim()).join('|') === 'Sync now|Sign out';
+    const okItems = items.map(b => b.querySelector('b').textContent.trim()).join('|') === 'Sign out' && !$('#bSyncNow') && !menu.querySelector('[data-a="sync"]');
     const okStatus = !!$('#acStatus').textContent.trim() && !!$('#acStatus').dataset.state;
     const mr = menu.getBoundingClientRect(), onScreen = mr.left >= 0 && mr.right <= innerWidth;
-    await key('ArrowDown'); const moved = document.activeElement === items[1];
+    await key('ArrowDown'); const moved = document.activeElement === items[0];
     await key('Escape');
-    check('A3 Menu: full email, status, Sync now + Sign out, arrows, Esc returns focus',
+    check('A3 Menu: full email, status, only Sign out (no Sync now), arrows, Esc returns focus',
       okOpen && okEmail && okItems && okStatus && onScreen && moved && menu.hidden && document.activeElement === acct && acct.getAttribute('aria-expanded') === 'false',
       { okOpen, okEmail, okItems, okStatus, onScreen, moved, closed: menu.hidden, focusBack: document.activeElement === acct });
     // A4
-    acct.click(); await wait(); items[1].click(); await wait();
+    acct.click(); await wait(); items[0].click(); await wait();
     const a4 = menu.hidden && !$('#syncModal').hidden && shown('signout') && document.activeElement === $('#bKeepCopy');
     $('#bSignOutCancel').click(); await wait();
     check('A4 Menu Sign out opens the keep-or-delete prompt; Cancel keeps you signed in', a4 && shown('on'), { prompt: a4 });
