@@ -2373,7 +2373,7 @@ body.diving #grid { opacity: .25; }
       p.setAttribute('d', `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`);
     });
   }
-  let tourStep = -1, tourT = null, tourMap = null, tourDid = {};
+  let tourStep = -1, tourMap = null, tourDid = {};
   // on an empty map, Next does the step for the person, so their map ends up like the demo
   const TOUR_FILL = {
     rename() { const r = N(doc.root); if (r.text !== 'Central idea') return; snap(); r.text = 'Trip to Japan'; sync(); select(doc.root); puff(doc.root); },
@@ -2382,7 +2382,6 @@ body.diving #grid { opacity: .25; }
   };
   function tourType(text) { const id = editing; if (!id) return; views[id].txt.textContent = text; commitEdit(); select(id); }
   function tourShow(i) {
-    clearTimeout(tourT);
     // one rule: the drawer is open on the maps card and closed on every other card
     if (TOUR[i].drawer) { if ($('#drawer').hidden) openDrawer(); } else if (!$('#drawer').hidden) closeDrawer();
     tourStep = i; const box = $('#tour');
@@ -2419,7 +2418,7 @@ body.diving #grid { opacity: .25; }
   }
   function tourEnd() {
     if (tourStep >= 0 && TOUR[tourStep].drawer && !$('#drawer').hidden) closeDrawer();   // Skip on the maps card
-    clearTimeout(tourT); tourStep = -1;
+    tourStep = -1;
     $('#tour').hidden = true; $('#tourRing').hidden = true;
     try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
   }
@@ -2429,12 +2428,11 @@ body.diving #grid { opacity: .25; }
     if (manual && on && !tourDid[on] && TOUR_FILL[on] && tourMap && tourMap === store.current) { tourDid[on] = true; TOUR_FILL[on](); }
     if (tourStep >= TOUR.length - 1) tourEnd(); else tourShow(tourStep + 1);
   }
-  // called from the real actions; a short pause lets the person see what they just did
+  // called from the real actions: it only records that the person did this card's action (so Next won't redo it);
+  // cards never move on by themselves, only Next / Back do
   function tourEvent(name) {
     if (tourStep < 0 || TOUR[tourStep].on !== name) return;
     tourDid[name] = true;
-    const at = tourStep; clearTimeout(tourT);
-    tourT = setTimeout(() => { if (tourStep === at) tourNext(); }, 700);
   }
   function tourTarget() {
     const t = TOUR[tourStep].target;
