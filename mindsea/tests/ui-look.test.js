@@ -4,6 +4,8 @@
 (async () => {
   const $ = q => document.querySelector(q);
   const wait = (ms = 300) => new Promise(r => setTimeout(r, ms));
+  // The card pops in from scale(.85). A hidden pane slows animations down, so jump to the end state before measuring.
+  const settle = () => $('#tour').getAnimations().forEach(a => { try { a.finish(); } catch (e) {} });
   const results = [];
   const check = (name, got, want) => {
     const ok = String(got) === String(want);
@@ -29,7 +31,7 @@
 
   // ---- tour card ----
   if (!$('#tour').hidden) { $('#tourSkip').click(); await wait(); }
-  $('#bHelp').click(); await wait(); $('#bTour').click(); await wait(500);
+  $('#bHelp').click(); await wait(); $('#bTour').click(); await wait(500); settle();
   style($('#tour'), { 'width': '320px', 'border-radius': '16px', 'border-top-color': 'rgb(255, 155, 110)', 'background-color': 'rgb(42, 26, 34)', 'color': 'rgb(255, 241, 234)', 'padding-top': '12px', 'z-index': '38', 'font-family': MONO }, 'card');
   style($('#tourHead'), { 'font-family': LABEL, 'font-size': '20px', 'text-align': 'center' }, 'welcome title');
   style($('#tourNext'), { 'font-size': '11px', 'border-radius': '999px', 'background-color': 'rgb(255, 155, 110)', 'color': 'rgb(42, 26, 34)', 'padding-top': '4px', 'padding-left': '10px' }, 'Next button');
@@ -44,7 +46,7 @@
   check('card centered', Math.abs(card.left + card.width / 2 - innerWidth / 2) <= 1, true);
   check('card just under the top bar', card.top > topbar && card.top - topbar <= 24, true);
   for (let i = 1; i < 7; i++) {
-    $('#tourNext').click(); await wait();
+    $('#tourNext').click(); await wait(); settle();
     const head = $('#tourHead').textContent; cards.push(head);
     const a = at(), n0 = first.split(' next@')[1], n1 = a.split(' next@')[1];
     check(`card ${i + 1} "${head}" same box`, a.split(' next@')[0], first.split(' next@')[0]);
