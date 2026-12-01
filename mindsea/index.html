@@ -131,7 +131,7 @@ body.diving .linkbar { display: none; }
 }
 .node.left .fold { right: auto; left: -12px; transform: translate(-50%, -50%); }
 body.dragging .node { transition: opacity .35s, filter .35s; }
-body.dragging, body.dragging .node { cursor: grabbing; }
+body.dragging #stage, body.dragging .node, body.panning .node { cursor: grabbing; }   /* #stage holds the pointer capture, so it sets the cursor */
 
 /* ---------- shared pixel parts ---------- */
 .panel { position: relative; background: var(--panel); border: 1.5px solid var(--line); }
@@ -507,11 +507,11 @@ body.diving #grid { opacity: .25; }
 
 <div class="tidymenu panel" id="tidyMenu" hidden role="menu" aria-label="Tidy options">
   <div class="panel-label"><span class="hot">Tidy</span><span id="tidyScope">Whole map</span></div>
-  <button class="tm" type="button" role="menuitem" data-mode="cleanup"><b>Clean up <kbd>T</kbd></b><small>Snap to the grid and fix overlaps. Keeps your layout.</small></button>
-  <button class="tm" type="button" role="menuitem" data-mode="arrange"><b>Arrange <kbd>Shift T</kbd></b><small>Lay it out fresh, branches fanning in a gentle curve.</small></button>
-  <button class="tm" type="button" role="menuitem" data-mode="sort"><b>Sort A–Z</b><small>Order each branch by name, then arrange.</small></button>
-  <button class="tm" type="button" role="menuitem" data-mode="unfold"><b>Unfold all <kbd>U</kbd></b><small>Open every folded branch.</small></button>
-  <button class="tm" type="button" role="menuitem" data-mode="foldall"><b>Fold all <kbd>Shift U</kbd></b><small>Fold every main branch so only the top level shows.</small></button>
+  <button class="tm" type="button" role="menuitem" data-mode="cleanup" title="Snap to the grid and fix overlaps. Keeps your layout."><b>Clean up <kbd>T</kbd></b><small>Keeps your layout</small></button>
+  <button class="tm" type="button" role="menuitem" data-mode="arrange" title="Lay it out fresh, branches fanning in a gentle curve."><b>Arrange <kbd>Shift T</kbd></b><small>Starts fresh</small></button>
+  <button class="tm" type="button" role="menuitem" data-mode="sort" title="Order each branch by name, then arrange."><b>Sort A–Z</b></button>
+  <button class="tm" type="button" role="menuitem" data-mode="unfold" title="Open every folded branch."><b>Unfold all <kbd>U</kbd></b></button>
+  <button class="tm" type="button" role="menuitem" data-mode="foldall" title="Fold every main branch so only the top level shows."><b>Fold all <kbd>Shift U</kbd></b></button>
 </div>
 
 <div class="colormenu panel" id="colorMenu" hidden role="dialog" aria-label="Colors">
