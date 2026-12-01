@@ -76,7 +76,13 @@
 
   // 7
   await tapSea();
-  check('7 clicking empty sea surfaces, nothing faded', !diving() && $$('.dim').length === 0, { diving: diving(), dimmed: $$('.dim').length });
+  const rootName = nodes()[0].querySelector('.txt').textContent;
+  check('7 clicking empty sea stays in Dive and lights everything', diving() && $('#diveName').textContent === rootName && $$('.dim').length === 0, { diving: diving(), hud: $('#diveName').textContent, rootName, dimmed: $$('.dim').length });
+
+  // 10
+  await select(byText('Food'));
+  check('10 clicking an idea focuses it again', diving() && $('#diveName').textContent === 'Food' && byText('Temples').classList.contains('dim'), { hud: $('#diveName').textContent, temples: byText('Temples').className });
+  await key('Escape', {}, document.body);
 
   // 8
   await startDive(); await key('Escape', {}, document.body);

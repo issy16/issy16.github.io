@@ -828,6 +828,7 @@ body.diving #grid { opacity: .25; }
   function computeFocus() {
     focusSet = new Set();
     if (!diving || !doc.nodes[diving]) return;
+    if (diving === doc.root) { for (const id in doc.nodes) focusSet.add(id); return; }   // diving on the central idea lights every idea, free ones too
     subtree(diving).forEach(k => focusSet.add(k));
     let n = N(diving); while (n) { focusSet.add(n.id); n = n.parent ? N(n.parent) : null; }
   }
@@ -1428,6 +1429,12 @@ body.diving #grid { opacity: .25; }
     if (dx || dy) camGoal = { s: cam.s, x: cam.x + dx, y: cam.y + dy };
   }
 
+  // In Dive, a click on empty sea lights every branch again, as if diving on the central idea; Dive stays on.
+  function diveAll() {
+    diving = doc.root; $('#diveName').textContent = plain(N(doc.root).text) || 'untitled';
+    sync({ nosave: true });
+  }
+
   function toggleDive(on = !diving) {
     if (editing) commitEdit();
     if (on) {
@@ -1756,7 +1763,7 @@ body.diving #grid { opacity: .25; }
       const now = performance.now();
       if (lastTap.id === 'bg' && now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) {
         lastTap = {}; const w = toWorld(e.clientX, e.clientY); addFree(w.x, w.y);
-      } else { lastTap = { id: 'bg', t: now, x: e.clientX, y: e.clientY }; if (diving) toggleDive(false); select(null); }
+      } else { lastTap = { id: 'bg', t: now, x: e.clientX, y: e.clientY }; select(null); if (diving) diveAll(); }
     }
   }
   stage.addEventListener('pointerup', endPointer);
