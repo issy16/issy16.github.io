@@ -244,10 +244,13 @@ body.diving .dock { opacity: 0; transform: translate(-50%, 40px); pointer-events
 body.diving #grid { opacity: .25; }
 
 /* ---------- sync ---------- */
-#bSync[data-state]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--muted); }
-#bSync[data-state="synced"]::before { background: #5fe3a0; box-shadow: 0 0 6px #5fe3a0; }
-#bSync[data-state="syncing"]::before { background: var(--sea); animation: blinkdot 1s steps(2) infinite; }
-#bSync[data-state="offline"]::before, #bSync[data-state="error"]::before { background: var(--pink); }
+#acStatus[data-state]::before { content: ""; width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--muted); }
+#acStatus[data-state="synced"]::before { background: #5fe3a0; box-shadow: 0 0 6px #5fe3a0; }
+#acStatus[data-state="syncing"]::before { background: var(--sea); animation: blinkdot 1s steps(2) infinite; }
+#acStatus[data-state="offline"]::before, #acStatus[data-state="error"]::before { background: var(--pink); }
+#bAccount .pico { display: none; width: 14px; height: 14px; shape-rendering: crispEdges; fill: currentColor; }
+#acEmail { margin: 0; padding: 0 2px; font-family: var(--mono); font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
+#acStatus { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; padding: 0 2px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
 @keyframes blinkdot { 50% { opacity: .25; } }
 .sstep { display: grid; gap: 10px; }
 .sstep form { display: grid; gap: 10px; }
@@ -258,8 +261,6 @@ body.diving #grid { opacity: .25; }
 }
 .mbox input[type="email"]:focus, .mbox input[type="password"]:focus { border-color: var(--pink-2); outline: none; }
 .mbox label.field { display: grid; gap: 4px; font-family: var(--label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-.mbox label.check { display: flex; gap: 8px; align-items: flex-start; font-size: 13.5px; color: var(--ink); line-height: 1.45; }
-.mbox label.check input { margin-top: 3px; accent-color: var(--pink); }
 .syncmsg { min-height: 1.2em; font-family: var(--mono); font-size: 13px; color: var(--sea) !important; }
 .syncmsg.warn { color: var(--pink-ink) !important; }
 .privacy { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
@@ -432,9 +433,11 @@ body.diving #grid { opacity: .25; }
   .key kbd { display: none; }
   .menu .key { padding: 5px 8px; font-size: 11px; }
   .status { display: none; }
+  #bAccount .acl { display: none; }
+  #bAccount .pico { display: block; }
 }
 @media (prefers-reduced-motion: reduce) {
-  #bSync[data-state="syncing"]::before { animation: none; }
+  #acStatus[data-state="syncing"]::before { animation: none; }
   .chrome, .node, .toast, .dive-hud { transition: none; }
   #links path.to { animation: none; }
   .tdemo *, #tourRing { animation: none !important; }
@@ -464,6 +467,7 @@ body.diving #grid { opacity: .25; }
     <div class="brand"><span class="dots"><i></i><i></i><i></i></span><b>MINDSEA</b><span class="mapname" id="mapName"></span><span class="status" aria-live="polite"><span class="tstat" id="countTxt">0 ideas</span><span class="tstat" id="saveTxt">Saved</span></span></div>
     <nav class="menu" aria-label="Map controls">
       <button class="key" id="bSync" type="button" title="Sync your maps across devices">Sign in</button>
+      <button class="key" id="bAccount" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account" hidden><svg class="pico" viewBox="0 0 7 7" aria-hidden="true"><path d="M2 0h3v1h1v2h-1v1h-3v-1h-1v-2h1z M1 5h5v1h1v1h-7v-1h1z"/></svg><span class="acl">Account ▾</span></button>
       <button class="key" id="bMaps" type="button">Maps <kbd>M</kbd></button>
       <button class="key" id="bTidy" type="button" aria-haspopup="menu" aria-expanded="false">Tidy ▾</button>
       <button class="key" id="bFit" type="button">Fit <kbd>0</kbd></button>
@@ -544,6 +548,14 @@ body.diving #grid { opacity: .25; }
   <button class="tm" type="button" role="menuitem" data-x="all"><b>All maps <kbd>.json</kbd></b></button>
 </div>
 
+<div class="tidymenu panel" id="accountMenu" hidden role="menu" aria-label="Account">
+  <div class="panel-label"><span class="hot">Account</span></div>
+  <p id="acEmail"></p>
+  <p id="acStatus" data-state="off"></p>
+  <button class="tm" type="button" role="menuitem" data-a="sync"><b>Sync now</b></button>
+  <button class="tm" type="button" role="menuitem" data-a="signout"><b>Sign out</b><small>Choose to keep or delete this browser’s copy</small></button>
+</div>
+
 <aside class="drawer panel" id="drawer" hidden aria-label="Your maps">
   <div class="panel-label"><span class="hot">Maps</span><span id="mapCount"></span></div>
   <ul class="maplist" id="mapList"></ul>
@@ -594,7 +606,15 @@ body.diving #grid { opacity: .25; }
         <button class="key on" id="bSyncNow" type="button">Sync now</button>
         <button class="key" id="bSignOut" type="button">Sign out</button>
       </div>
-      <label class="check"><input type="checkbox" id="signOutClear"> When I sign out, also delete this account’s copy from this browser (for shared computers).</label>
+    </div>
+
+    <div class="sstep" data-step="signout" hidden>
+      <p>Keep a copy of your maps in this browser? Keep it on your own computer. Delete it on a shared one. Your maps stay in your account either way.</p>
+      <div class="row">
+        <button class="key on" id="bKeepCopy" type="button">Keep a copy</button>
+        <button class="key" id="bDeleteCopy" type="button">Delete from this browser</button>
+        <button class="key" id="bSignOutCancel" type="button">Cancel</button>
+      </div>
     </div>
 
     <p class="syncmsg" id="syncMsg" role="status" aria-live="polite"></p>
@@ -1815,7 +1835,7 @@ body.diving #grid { opacity: .25; }
       return;
     }
     if (tgt.closest && tgt.closest('input, textarea, [contenteditable="true"], [contenteditable="plaintext-only"]')) return;
-    const menu = ['#exportMenu', '#tidyMenu'].map(q => $(q)).find(m => !m.hidden);
+    const menu = ['#exportMenu', '#tidyMenu', '#accountMenu'].map(q => $(q)).find(m => !m.hidden);
     if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
       const items = [...menu.querySelectorAll('.tm')]; let i = items.indexOf(document.activeElement);
@@ -1833,7 +1853,7 @@ body.diving #grid { opacity: .25; }
       case 'Enter': e.preventDefault(); addSibling(sel); break;
       case 'Delete': case 'Backspace': if (selLink) { e.preventDefault(); removeLink(selLink); } else if (sel) { e.preventDefault(); removeNode(sel); } break;
       case 'F2': case ' ': e.preventDefault(); if (selLink) editLabel(selLink); else startEdit(sel || doc.root); break;
-      case 'Escape': if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) closeDrawer(); else if (diving) toggleDive(false); else select(null); break;
+      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) closeDrawer(); else if (diving) toggleDive(false); else select(null); break;
       case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault(); nav(k); break;
       case 'l': case 'L': startLinking(sel); break;
       case 's': case 'S': setBoxMode(!boxMode); break;
@@ -2548,19 +2568,47 @@ body.diving #grid { opacity: .25; }
     if (quiet || !cloud.user) return;
     clearTimeout(cloud.pushT); cloud.pushT = setTimeout(pushDirty, 1200);
   }
-
-  const STATE_LABEL = { off: 'Sign in', syncing: 'Syncing…', synced: 'Synced', offline: 'Offline', error: 'Sync' };
   function setCloud(state, detail) {
-    cloud.state = state;
-    const b = $('#bSync'); b.textContent = STATE_LABEL[state] || 'Sync'; b.dataset.state = state;
-    b.title = detail || { off: 'Sign in to sync your maps across devices', synced: 'Your maps are synced', syncing: 'Syncing your maps…', offline: 'Can’t reach the sync server. Your maps are safe in this browser and will sync when it’s back.' }[state] || '';
-    renderSyncPanel();
+    cloud.state = state; cloud.detail = detail || '';
+    $('#bSync').hidden = !!cloud.user || cloud.unavailable;   // Sign in when signed out; Account takes over once signed in
+    renderSyncPanel($('#syncModal .sstep[data-step="signout"]').hidden ? undefined : 'signout');   // a sync update mid sign-out keeps the question up
+    $('#bAccount').hidden = !cloud.user;
+    if (!cloud.user) closeAccountMenu(); else if (!$('#accountMenu').hidden) renderAccountMenu();
+  }
+  // Account menu: who's signed in, sync status, Sync now and Sign out. On narrow screens, where the top-bar status is hidden, it's where the status lives.
+  function syncStatusText() {
+    const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+    return { synced: 'Synced' + (when ? ` · checked ${when}` : ''), syncing: 'Syncing…', offline: 'Offline: changes upload when you’re back', error: 'Sync problem: try Sync now' }[cloud.state] || 'Sync';
+  }
+  function renderAccountMenu() {
+    $('#acEmail').textContent = cloud.user ? cloud.user.email || 'Signed in' : '';
+    const s = $('#acStatus'); s.dataset.state = cloud.state; s.textContent = syncStatusText();
+  }
+  function openAccountMenu() {
+    if (!cloud.user) return;
+    closeTidyMenu(); closeColorMenu(); closeExportMenu();
+    renderAccountMenu();
+    const m = $('#accountMenu'), r = $('#bAccount').getBoundingClientRect();
+    m.hidden = false; $('#bAccount').classList.add('on'); $('#bAccount').setAttribute('aria-expanded', 'true');
+    m.style.top = (r.bottom + 8) + 'px';
+    m.style.left = clamp(r.right - m.offsetWidth, 16, innerWidth - m.offsetWidth - 16) + 'px';
+    m.querySelector('.tm').focus();
+  }
+  function closeAccountMenu(returnFocus) {
+    if ($('#accountMenu').hidden) return;
+    $('#accountMenu').hidden = true; $('#bAccount').classList.remove('on'); $('#bAccount').setAttribute('aria-expanded', 'false');
+    if (returnFocus) $('#bAccount').focus();
+  }
+  function askSignOut() {
+    if (!cloud.user) return;
+    if ($('#syncModal').hidden) openSync();
+    syncMsg(''); renderSyncPanel('signout'); setTimeout(() => $('#bKeepCopy').focus(), 30);
   }
   function syncMsg(text, warn) { const el = $('#syncMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
-  function renderSyncPanel() {
-    const step = cloud.user ? 'on' : 'off';
+  function renderSyncPanel(want) {
+    const step = cloud.user ? (want === 'signout' ? 'signout' : 'on') : 'off';
     document.querySelectorAll('#syncModal .sstep').forEach(el => { el.hidden = el.dataset.step !== step; });
-    $('#syncTitle').textContent = step === 'on' ? 'Sync is on' : 'Sync across devices';
+    $('#syncTitle').textContent = step === 'signout' ? 'Sign out' : step === 'on' ? 'Sync is on' : 'Sync across devices';
     if (step === 'on') {
       const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
       $('#syncWho').textContent = `Signed in as ${cloud.user.email || 'you'}. ${cloud.state === 'offline' ? 'Offline right now: changes will upload when the connection is back.' : 'Your maps are in step across your devices' + (when ? ` (last checked ${when}).` : '.')}`;
@@ -2587,7 +2635,7 @@ body.diving #grid { opacity: .25; }
     return 'Sign-in didn’t work. Try again.';   // never echo text from the address bar: anyone can craft that link
   }
   async function initCloud() {
-    if (inArtifact || !/^https?:$/.test(location.protocol)) { $('#bSync').hidden = true; return; }
+    if (inArtifact || !/^https?:$/.test(location.protocol)) { cloud.unavailable = true; $('#bSync').hidden = true; return; }
     setCloud('off');
     const authErr = readAuthError();
     try { await loadScript(SB_LIB, SB_SRI); } catch (e) { setCloud('error', 'Couldn’t load sync. Check your connection and reload.'); return; }
@@ -2764,13 +2812,24 @@ body.diving #grid { opacity: .25; }
     else syncMsg(`Check ${email} for a sign-in link. Open it in this browser.`);
   });
   $('#bSyncNow').addEventListener('click', async () => { busy(true, 'Syncing…'); await pullAll(); busy(false, cloud.state === 'synced' ? 'All maps are in step.' : 'Couldn’t reach the sync server. Your maps are safe here.'); });
-  $('#bSignOut').addEventListener('click', async () => {
-    const clear = $('#signOutClear').checked;
+  $('#bSignOut').addEventListener('click', askSignOut);
+  $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
+  document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
+  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', async () => {
+    closeAccountMenu();
+    if (b.dataset.a === 'signout') return askSignOut();
+    await pullAll();
+    toast(cloud.state === 'synced' ? 'All maps are in step' : 'Couldn’t reach the sync server. Your maps are safe here.');
+  }));
+  $('#bSignOutCancel').addEventListener('click', () => { syncMsg(''); renderSyncPanel(); });
+  $('#bKeepCopy').addEventListener('click', () => signOut(false));
+  $('#bDeleteCopy').addEventListener('click', () => signOut(true));
+  async function signOut(clear) {
     persistNow(); busy(true, 'Signing out…');
     await pushDirty();
     const unsynced = Object.keys(store.syncDirty).filter(id => store.maps[id]).length;
     if (clear && unsynced) {
-      busy(false); syncMsg(`${unsynced} ${unsynced === 1 ? 'map hasn’t' : 'maps haven’t'} reached the server yet, so deleting this browser’s copy would lose them. Reconnect and try again, or untick the box.`, true);
+      busy(false); syncMsg(`${unsynced} ${unsynced === 1 ? 'map hasn’t' : 'maps haven’t'} reached the server yet, so deleting this browser’s copy would lose them. Reconnect and try again, or choose Keep a copy.`, true);
       return;
     }
     const accountKey = storeKey();
@@ -2780,8 +2839,7 @@ body.diving #grid { opacity: .25; }
     switchStore(null);
     if (clear && accountKey !== KEY) { try { localStorage.removeItem(accountKey); } catch (e) {} }
     busy(false, ''); setCloud('off'); closeModals();
-    toast(clear ? 'Signed out. This browser no longer has a copy of your maps.' : unsynced ? 'Signed out. Changes not yet synced will upload when you sign in again.' : 'Signed out. Your maps are saved to your account.');
-  });
+  }
 
   /* ---------- boot ---------- */
   splitMixedStore();
