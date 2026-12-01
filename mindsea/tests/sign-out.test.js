@@ -81,10 +81,12 @@
     await close();
     // A5
     const lbl = acct.querySelector('.acl'), ico = acct.querySelector('.pico');
+    const btns = [...document.querySelectorAll('nav.menu > .key, nav.menu > * > .key')].filter(visible);
+    const rightmost = btns[btns.length - 1] === $('#bHelp') && btns[btns.length - 2] === acct;   // Account, then ? at the end; on phones the bar wraps, so they end the last row
     check(`A5 ${narrow ? 'Narrow: person icon, no status button' : 'Desktop: "Account ▾", no status button'}`,
-      !visible($('#bSync')) && (narrow ? visible(ico) && !visible(lbl)
+      rightmost && !visible($('#bSync')) && (narrow ? visible(ico) && !visible(lbl)
                                        : visible(lbl) && lbl.textContent === 'Account ▾' && !visible(ico)),
-      { width: innerWidth });
+      { width: innerWidth, rightmost });
   }
 
   const fail = results.filter(r => r.ok === false).length, sk = results.filter(r => r.ok === null).length;

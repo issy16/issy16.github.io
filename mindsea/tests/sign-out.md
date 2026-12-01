@@ -29,7 +29,7 @@ The script checks A1–A5. A5 checks the layout for the window's current width, 
 | A2 | Signed in | Account button visible, named "Account", `aria-haspopup="menu"` |
 | A3 | Click Account, ArrowDown, Escape | Menu opens with focus on Sync now; full email (not cut off), status with dot; ArrowDown moves to Sign out; Esc closes and focus returns to Account; menu inside the screen |
 | A4 | Account → Sign out, then Cancel | Menu closes; keep-or-delete prompt opens with Keep focused; Cancel leaves you signed in |
-| A5 | Wide / narrow | No Sign in / sync status button. Wide: "Account ▾". Narrow: person icon, label hidden |
+| A5 | Wide / narrow | Account sits at the right end, just before **?** (on phones they end the wrapped last row); no Sign in / sync status button. Wide: "Account ▾". Narrow: person icon, label hidden |
 | A6 | By hand, on a phone | Icon is easy to tap; menu fits the screen; long emails wrap |
 
 ## Running the script
