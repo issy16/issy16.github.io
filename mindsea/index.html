@@ -1981,8 +1981,8 @@ body.diving #grid { opacity: .25; }
 
   /* ---------- maps drawer ---------- */
   let confirmDel = null;
-  function openDrawer() { if (editing) commitEdit(); persistNow(); confirmDel = null; renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); tourEvent('maps'); }
-  function closeDrawer() { $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); }
+  function openDrawer() { if (editing) commitEdit(); persistNow(); confirmDel = null; renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); if (tourStep >= 0) tourPlace(); }
+  function closeDrawer() { $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); if (tourStep >= 0) tourPlace(); }
   function renderDrawer() {
     const list = $('#mapList'); list.textContent = '';
     const ids = Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
@@ -2357,7 +2357,7 @@ body.diving #grid { opacity: .25; }
     { head: 'Move around', text: 'Drag to move. Scroll or pinch to zoom.', target: null, on: 'move',
       demo: `<div class="grp" style="transform:scale(1.3);${anim('t-pan', 'animation-timing-function:ease-in-out;')}">` + edges(edge('r', 'f'), edge('r', 't', CORAL)) +
         japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL) + `</div>` + cursor(`left:0;top:0;transform:translate(116px,50px);${anim('t-drag', 'animation-timing-function:ease-in-out;')}`, null) },
-    { head: 'Your maps', text: 'All your maps are here, under Maps.', html: `All your maps are here, under ${ptr} ${kb('Maps')}.`, target: '#bMaps', on: 'maps', always: true,
+    { head: 'Your maps', text: 'All your maps are here, under Maps.', html: `All your maps are here, under ${ptr} ${kb('Maps')}.`, target: '#bMaps', drawer: true,
       demo: `<div class="mk" style="${anim('t-key')}">Maps</div>${cursor(`left:40px;top:22px;${anim('t-cur2')}`, 'point', '25')}
         <div class="dw" style="${anim('t-slide')}"><div class="mr now">Trip to Japan<small>3 ideas</small></div><div class="mr">Work ideas<small>12 ideas</small></div><div class="mr">Reading list<small>8 ideas</small></div></div>` },
     { head: 'You’re set', text: 'Saves automatically. All controls are under the ? button.', html: 'Saves automatically. All controls are under <span class="tkey" role="img" aria-label="the ? button">?</span>.', next: 'Done', target: '#bHelp',
@@ -2378,18 +2378,14 @@ body.diving #grid { opacity: .25; }
   const TOUR_FILL = {
     rename() { const r = N(doc.root); if (r.text !== 'Central idea') return; snap(); r.text = 'Trip to Japan'; sync(); select(doc.root); puff(doc.root); },
     branch() { addChild(doc.root); tourType('Food'); },
-    maps() { openDrawer(); },
     sibling() { const k = N(doc.root).kids; if (!k.length) return; addSibling(k[k.length - 1]); tourType('Temples'); },
   };
   function tourType(text) { const id = editing; if (!id) return; views[id].txt.textContent = text; commitEdit(); select(id); }
   function tourShow(i) {
     clearTimeout(tourT);
-    // the maps card opens the drawer itself (before tourStep moves on, so opening it doesn't count as the step's action)
-    if (TOUR[i].on === 'maps' && $('#drawer').hidden) { tourDid.maps = true; openDrawer(); }
+    // one rule: the drawer is open on the maps card and closed on every other card
+    if (TOUR[i].drawer) { if ($('#drawer').hidden) openDrawer(); } else if (!$('#drawer').hidden) closeDrawer();
     tourStep = i; const box = $('#tour');
-    // cards before the maps card hide while the drawer is open, so a drawer left open (Back from the maps card, or a
-    // replay after it) would leave the card unclickable: close it
-    if (i < TOUR.findIndex(t => t.on === 'maps') && !$('#drawer').hidden) closeDrawer();
     tourFill(i);
     const fresh = box.hidden;
     box.hidden = false;
@@ -2422,6 +2418,7 @@ body.diving #grid { opacity: .25; }
     tourShow(at); if (at === 0) $('#tourNext').focus();
   }
   function tourEnd() {
+    if (tourStep >= 0 && TOUR[tourStep].drawer && !$('#drawer').hidden) closeDrawer();   // Skip on the maps card
     clearTimeout(tourT); tourStep = -1;
     $('#tour').hidden = true; $('#tourRing').hidden = true;
     try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
@@ -2429,7 +2426,7 @@ body.diving #grid { opacity: .25; }
   function tourNext(manual) {
     if (tourStep < 0) return;
     const on = TOUR[tourStep].on;
-    if (manual && on && !tourDid[on] && TOUR_FILL[on] && (TOUR[tourStep].always || (tourMap && tourMap === store.current))) { tourDid[on] = true; TOUR_FILL[on](); }
+    if (manual && on && !tourDid[on] && TOUR_FILL[on] && tourMap && tourMap === store.current) { tourDid[on] = true; TOUR_FILL[on](); }
     if (tourStep >= TOUR.length - 1) tourEnd(); else tourShow(tourStep + 1);
   }
   // called from the real actions; a short pause lets the person see what they just did
@@ -2448,8 +2445,8 @@ body.diving #grid { opacity: .25; }
   function tourPlace() {
     if (tourStep < 0) return;
     const box = $('#tour'), ring = $('#tourRing');
-    const mapsAt = TOUR.findIndex(t => t.on === 'maps');
-    const away = !!document.querySelector('.modal:not([hidden])') || (!$('#drawer').hidden && tourStep < mapsAt) || document.body.classList.contains('diving');
+    // a drawer the person opened on any other card hides the card until they close it
+    const away = !!document.querySelector('.modal:not([hidden])') || (!$('#drawer').hidden && !TOUR[tourStep].drawer) || document.body.classList.contains('diving');
     box.classList.toggle('away', away); ring.classList.toggle('away', away);
     const el = tourTarget(), w = box.offsetWidth, h = box.offsetHeight, top = chromeTop() + 10, dockTop = $('.dock').getBoundingClientRect().top;
     // the card stays put (centered under the top bar, same height every step) so Next and Back never move under the
