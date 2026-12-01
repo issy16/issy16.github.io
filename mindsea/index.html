@@ -263,6 +263,10 @@ body.diving #grid { opacity: .25; }
 .mbox label.field { display: grid; gap: 4px; font-family: var(--label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .syncmsg { min-height: 1.2em; font-family: var(--mono); font-size: 13px; color: var(--sea) !important; }
 .syncmsg.warn { color: var(--pink-ink) !important; }
+#signOutModal .mbox { max-width: 420px; }
+#signOutModal #signOutAsk { color: var(--ink); font-size: 15px; }
+#signOutModal .hint { font-size: 12.5px; }
+#signOutMsg:empty { display: none; }
 .privacy { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
 .privacy b { color: var(--ink); font-weight: 500; }
 .linkish { background: none; border: 0; padding: 0; color: var(--pink-ink); font: 13px var(--body); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
@@ -559,7 +563,7 @@ body.diving #grid { opacity: .25; }
   <div class="panel-label"><span class="hot">Account</span></div>
   <p id="acEmail"></p>
   <p id="acStatus" data-state="off"></p>
-  <button class="tm" type="button" role="menuitem" data-a="signout"><b>Sign out</b><small>Choose to keep or delete this browser’s copy</small></button>
+  <button class="tm" type="button" role="menuitem" data-a="signout"><b>Sign out</b></button>
 </div>
 
 <aside class="drawer panel" id="drawer" hidden aria-label="Your maps">
@@ -624,18 +628,23 @@ body.diving #grid { opacity: .25; }
       </div>
     </div>
 
-    <div class="sstep" data-step="signout" hidden>
-      <p>Keep a copy of your maps in this browser? Keep it on your own computer. Delete it on a shared one. Your maps stay in your account either way.</p>
-      <div class="row">
-        <button class="key on" id="bKeepCopy" type="button">Keep a copy</button>
-        <button class="key" id="bDeleteCopy" type="button">Delete from this browser</button>
-        <button class="key" id="bSignOutCancel" type="button">Cancel</button>
-      </div>
-    </div>
-
     <p class="syncmsg" id="syncMsg" role="status" aria-live="polite"></p>
     <p class="privacy"><b>Privacy.</b> Your maps are stored in Mindsea’s database, linked to the account you sign in with. Through the site, only you can see them. The site owner can technically see stored data, including your maps and your email address.</p>
     <button class="key mclose" type="button" data-close>Close</button>
+  </div>
+</div>
+
+<div class="modal" id="signOutModal" hidden>
+  <div class="mbox panel" role="alertdialog" aria-modal="true" aria-labelledby="signOutTitle" aria-describedby="signOutAsk">
+    <h2 id="signOutTitle">Sign out</h2>
+    <p id="signOutAsk">Keep a copy of your maps in this browser?</p>
+    <p class="hint">Yes on your own computer, No on a shared one. Your maps stay in your account either way.</p>
+    <div class="row">
+      <button class="key on" id="bKeepCopy" type="button">Yes</button>
+      <button class="key" id="bDeleteCopy" type="button">No</button>
+      <button class="key" id="bSignOutCancel" type="button" data-close>Cancel</button>
+    </div>
+    <p class="syncmsg" id="signOutMsg" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -2613,7 +2622,7 @@ body.diving #grid { opacity: .25; }
   function setCloud(state, detail) {
     cloud.state = state; cloud.detail = detail || '';
     $('#bSync').hidden = !!cloud.user || cloud.unavailable;   // Sign in when signed out; Account takes over once signed in
-    renderSyncPanel($('#syncModal .sstep[data-step="signout"]').hidden ? undefined : 'signout');   // a sync update mid sign-out keeps the question up
+    renderSyncPanel();
     $('#bAccount').hidden = !cloud.user;
     if (!cloud.user) closeAccountMenu(); else if (!$('#accountMenu').hidden) renderAccountMenu();
   }
@@ -2643,14 +2652,17 @@ body.diving #grid { opacity: .25; }
   }
   function askSignOut() {
     if (!cloud.user) return;
-    if ($('#syncModal').hidden) openSync();
-    syncMsg(''); renderSyncPanel('signout'); setTimeout(() => $('#bKeepCopy').focus(), 30);
+    if (!$('#syncModal').hidden) closeModals();
+    signOutMsg(''); openModalEl('#signOutModal');   // focus lands on Yes
+  }
+  function signOutMsg(text, warn) { const el = $('#signOutMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+  function signOutBusy(on, text) { document.querySelectorAll('#signOutModal button').forEach(b => b.disabled = on); if (text !== undefined) signOutMsg(text);
   }
   function syncMsg(text, warn) { const el = $('#syncMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
-  function renderSyncPanel(want) {
-    const step = cloud.user ? (want === 'signout' ? 'signout' : 'on') : 'off';
+  function renderSyncPanel() {
+    const step = cloud.user ? 'on' : 'off';
     document.querySelectorAll('#syncModal .sstep').forEach(el => { el.hidden = el.dataset.step !== step; });
-    $('#syncTitle').textContent = step === 'signout' ? 'Sign out' : step === 'on' ? 'Sync is on' : 'Sync across devices';
+    $('#syncTitle').textContent = step === 'on' ? 'Sync is on' : 'Sync across devices';
     if (step === 'on') {
       const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
       $('#syncWho').textContent = `Signed in as ${cloud.user.email || 'you'}. ${cloud.state === 'offline' ? 'Offline right now: changes will upload when the connection is back.' : 'Your maps are in step across your devices' + (when ? ` (last checked ${when}).` : '.')}`;
@@ -2856,16 +2868,15 @@ body.diving #grid { opacity: .25; }
   $('#bSignOut').addEventListener('click', askSignOut);
   $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
   document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
-  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(); askSignOut(); }));
-  $('#bSignOutCancel').addEventListener('click', () => { syncMsg(''); renderSyncPanel(); });
+  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); askSignOut(); }));
   $('#bKeepCopy').addEventListener('click', () => signOut(false));
   $('#bDeleteCopy').addEventListener('click', () => signOut(true));
   async function signOut(clear) {
-    persistNow(); busy(true, 'Signing out…');
+    persistNow(); signOutBusy(true, 'Signing out…');
     await pushDirty();
     const unsynced = Object.keys(store.syncDirty).filter(id => store.maps[id]).length;
     if (clear && unsynced) {
-      busy(false); syncMsg(`${unsynced} ${unsynced === 1 ? 'map hasn’t' : 'maps haven’t'} reached the server yet, so deleting this browser’s copy would lose them. Reconnect and try again, or choose Keep a copy.`, true);
+      signOutBusy(false); signOutMsg(`${unsynced} ${unsynced === 1 ? 'map hasn’t' : 'maps haven’t'} reached the server yet, so deleting this browser’s copy would lose them. Reconnect and try again, or choose Yes to keep a copy.`, true);
       return;
     }
     const accountKey = storeKey();
@@ -2874,7 +2885,7 @@ body.diving #grid { opacity: .25; }
     cloud.user = null;
     switchStore(null);
     if (clear && accountKey !== KEY) { try { localStorage.removeItem(accountKey); } catch (e) {} }
-    busy(false, ''); setCloud('off'); closeModals();
+    signOutBusy(false, ''); setCloud('off'); closeModals();
   }
 
   /* ---------- boot ---------- */

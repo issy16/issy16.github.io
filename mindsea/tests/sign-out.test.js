@@ -1,6 +1,6 @@
 // Sign out: keep a copy or delete. Cases from sign-out.md.
 // Paste into the browser console on http://localhost:8000/mindsea/ and press Enter.
-// Never signs you out: it only opens the prompt and cancels it. Cases 2–4 and A2–A5 need you signed in.
+// Never signs you out: it only opens the popup and cancels it. Cases 2–4 and A2–A5 need you signed in.
 // A5 checks the layout for the current width: run it once wide (>640px) and once narrow (≤640px).
 (async () => {
   const $ = q => document.querySelector(q);
@@ -13,49 +13,48 @@
   const skip = name => { results.push({ ok: null, name }); console.warn(`SKIP ${name} (sign in to run)`); };
   const step = s => $(`#syncModal .sstep[data-step="${s}"]`);
   const shown = s => step(s) && !step(s).hidden;
-  const title = () => $('#syncTitle').textContent.trim();
   const close = async () => { $('#syncModal [data-close]').click(); await wait(); };
+  const pop = $('#signOutModal'), popOpen = () => !!pop && !pop.hidden;
+  const key = async k => { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); await wait(); };
+  const askFromMenu = async () => { $('#bAccount').click(); await wait(); $('#accountMenu .tm[data-a="signout"]').click(); await wait(); };
 
   if (!$('#tour').hidden) { $('#tourSkip').click(); await wait(); }
-  $('#bSync').click(); await wait();
 
   // 1
-  const p = step('signout');
-  const btns = p ? [...p.querySelectorAll('button')].map(b => b.textContent.trim()) : [];
-  check('1 No checkbox; signout step has Keep / Delete / Cancel',
-    !$('#syncModal input[type=checkbox]') && !$('#signOutClear') && p && p.hidden &&
-    btns.join('|') === 'Keep a copy|Delete from this browser|Cancel', { btns });
+  const btns = pop ? [...pop.querySelectorAll('button')].map(b => b.textContent.trim()) : [];
+  check('1 No checkbox or sign-out step in Sync; hidden popup with Yes / No / Cancel',
+    !$('#syncModal input[type=checkbox]') && !step('signout') && !!pop && pop.hidden &&
+    pop.querySelector('[role="alertdialog"]') && btns.join('|') === 'Yes|No|Cancel', { btns });
 
-  const signedIn = shown('on');
+  const signedIn = !$('#bAccount').hidden;
   if (!signedIn) {
-    ['2 Sign out shows the prompt', '3 Cancel returns to Sync is on', '4 Reopening shows Sync is on'].forEach(skip);
+    ['2 Sign out opens the popup', '3 Cancel closes it', '4 Esc closes it'].forEach(skip);
   } else {
     // 2
-    $('#bSignOut').click(); await wait();
-    check('2 Sign out shows the prompt, title "Sign out", Keep focused',
-      shown('signout') && !shown('on') && title() === 'Sign out' && document.activeElement === $('#bKeepCopy'),
-      { title: title(), focus: document.activeElement && document.activeElement.id });
+    await askFromMenu();
+    const ask = $('#signOutAsk').textContent.trim(), head = $('#signOutTitle').textContent.trim();
+    check('2 Account → Sign out opens the popup, Yes focused',
+      popOpen() && $('#accountMenu').hidden && head === 'Sign out' && ask === 'Keep a copy of your maps in this browser?' && document.activeElement === $('#bKeepCopy'),
+      { head, ask, focus: document.activeElement && document.activeElement.id });
     // 3
     $('#bSignOutCancel').click(); await wait();
-    check('3 Cancel returns to Sync is on, still signed in', shown('on') && !shown('signout') && title() === 'Sync is on', title());
+    check('3 Cancel closes the popup, still signed in, focus on Account', !popOpen() && !$('#bAccount').hidden && document.activeElement === $('#bAccount'),
+      { focus: document.activeElement && document.activeElement.id });
     // 4
-    $('#bSignOut').click(); await wait();
-    await close(); $('#bSync').click(); await wait();
-    check('4 Reopening shows Sync is on, not the prompt', shown('on') && !shown('signout'), title());
+    await askFromMenu(); await key('Escape');
+    check('4 Esc closes the popup, still signed in', !popOpen() && !$('#bAccount').hidden);
   }
-  await close();
 
   // ---- Account menu ----
   const acct = $('#bAccount'), menu = $('#accountMenu');
   const visible = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-  const key = async k => { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); await wait(); };
   const narrow = innerWidth <= 640;
   if (!signedIn) {
     const noAcct = !visible(acct), label = $('#bSync').textContent.trim();
     $('#bSync').click(); await wait();
     check('A1 Signed out: no Account button; Sign in opens the sign-in dialog', noAcct && label === 'Sign in' && visible($('#bSync')) && shown('off'), { noAcct, label });
     await close();
-    ['A2 Account button', 'A3 Account menu', 'A4 Sign out from the menu', 'A5 Layout for this width'].forEach(skip);
+    ['A2 Account button', 'A3 Account menu', 'A4 Sign out item', 'A5 Layout for this width'].forEach(skip);
   } else {
     // A2
     check('A2 Account button shows, named "Account", opens a menu', visible(acct) && acct.getAttribute('aria-label') === 'Account' && acct.getAttribute('aria-haspopup') === 'menu', { visible: visible(acct) });
@@ -74,15 +73,11 @@
       okOpen && okEmail && okItems && okStatus && onScreen && moved && menu.hidden && document.activeElement === acct && acct.getAttribute('aria-expanded') === 'false',
       { okOpen, okEmail, okItems, okStatus, onScreen, moved, closed: menu.hidden, focusBack: document.activeElement === acct });
     // A4
-    acct.click(); await wait(); items[0].click(); await wait();
-    const a4 = menu.hidden && !$('#syncModal').hidden && shown('signout') && document.activeElement === $('#bKeepCopy');
-    $('#bSignOutCancel').click(); await wait();
-    check('A4 Menu Sign out opens the keep-or-delete prompt; Cancel keeps you signed in', a4 && shown('on'), { prompt: a4 });
-    await close();
+    check('A4 Sign out item has no small text under it', !items[0].querySelector('small') && items[0].textContent.trim() === 'Sign out', items[0].textContent.trim());
     // A5
     const lbl = acct.querySelector('.acl'), ico = acct.querySelector('.pico');
-    const btns = [...document.querySelectorAll('nav.menu > .key, nav.menu > * > .key')].filter(visible);
-    const rightmost = btns[btns.length - 1] === $('#bHelp') && btns[btns.length - 2] === acct;   // Account, then ? at the end; on phones the bar wraps, so they end the last row
+    const bar = [...document.querySelectorAll('nav.menu > .key, nav.menu > * > .key')].filter(visible);
+    const rightmost = bar[bar.length - 1] === $('#bHelp') && bar[bar.length - 2] === acct;   // Account, then ? at the end; on phones the bar wraps, so they end the last row
     check(`A5 ${narrow ? 'Narrow: person icon, no status button' : 'Desktop: "Account ▾", no status button'}`,
       rightmost && !visible($('#bSync')) && (narrow ? visible(ico) && !visible(lbl)
                                        : visible(lbl) && lbl.textContent === 'Account ▾' && !visible(ico)),
