@@ -312,6 +312,8 @@ body.diving #grid { opacity: .25; }
   opacity: 0; pointer-events: none; transition: opacity .2s steps(3), transform .2s steps(3);
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
+.toast.top { transform: translate(-50%, -12px); }
+.toast.top.show { transform: translate(-50%, 0); }
 
 /* ---------- first-time tour (coral, rounded, set apart from the pink app chrome) ---------- */
 #tour {
@@ -1897,7 +1899,14 @@ body.diving #grid { opacity: .25; }
   }
 
   let toastT;
-  function toast(msg) { const t = $('#toast'), dk = $('.dock'); t.style.bottom = document.body.classList.contains('diving') ? '' : (innerHeight - dk.getBoundingClientRect().top + 12) + 'px'; t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2600); }
+  // Messages show under the top bar (at the bottom while diving, when the bar is hidden).
+  function toast(msg) {
+    const t = $('#toast'), top = !document.body.classList.contains('diving');
+    t.classList.toggle('top', top);
+    t.style.top = top ? ($('.topbar').getBoundingClientRect().bottom + 12) + 'px' : '';
+    t.style.bottom = top ? 'auto' : '';
+    t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 3500);
+  }
 
   function makeSwatch(name, c, box) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'sw'; b.dataset.c = c;
@@ -2144,9 +2153,21 @@ body.diving #grid { opacity: .25; }
       return;
     }
     if (!inArtifact) {
+      // The save picker resolves only after the user presses Save, so the message waits for it.
+      if (window.showSaveFilePicker) {
+        try {
+          const h = await window.showSaveFilePicker({ suggestedName: filename });
+          const w = await h.createWritable(); await w.write(data); await w.close();
+          toast('Saved to your device'); return;
+        } catch (e) {
+          if (e && e.name === 'AbortError') { toast('Save cancelled'); return; }
+          // Blocked here (e.g. inside a frame): fall back to a plain download below.
+        }
+      }
+      // A plain download gives no word on when, or whether, the file lands, so no message: the browser's own Save dialog is the feedback.
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([data], { type: 'application/octet-stream' })); a.download = filename;
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
-      toast('Saved to your device'); return;
+      return;
     }
     toast(dlReady ? 'Saving files is not available here. Use Maps › Import / copy › Copy JSON instead.' : 'Still getting ready. Try again in a second.');
   }
