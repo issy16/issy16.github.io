@@ -2620,7 +2620,7 @@ body.diving #grid { opacity: .25; }
   // Account menu: who's signed in, sync status and Sign out. On narrow screens, where the top-bar status is hidden, it's where the status lives.
   function syncStatusText() {
     const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
-    return { synced: 'Synced' + (when ? ` · checked ${when}` : ''), syncing: 'Syncing…', offline: 'Offline: changes upload when you’re back', error: 'Sync problem: Mindsea will try again' }[cloud.state] || 'Sync';
+    return { synced: 'Synced' + (when ? ` · checked ${when}` : ''), syncing: 'Syncing…', offline: 'Offline: changes upload when you’re back' }[cloud.state] || 'Sync';
   }
   function renderAccountMenu() {
     $('#acEmail').textContent = cloud.user ? cloud.user.email || 'Signed in' : '';
