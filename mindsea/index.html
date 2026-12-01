@@ -62,7 +62,7 @@ body.panning #stage { cursor: grabbing; }
 #world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 #edges { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; pointer-events: none; }
 #edges path { fill: none; stroke-linecap: round; stroke-opacity: .72; transition: stroke-opacity .3s; }
-#edges path.dim { stroke-opacity: .06; }
+#edges path.dim { stroke-opacity: .16; }
 
 /* ---------- nodes ---------- */
 .node {
@@ -96,7 +96,7 @@ body.panning #stage { cursor: grabbing; }
 .node .txt { display: block; outline: none; min-width: 2ch; }
 .node .txt:empty::before { content: "type a thought"; color: var(--muted); font-style: italic; }
 .node.root .txt:empty::before { color: color-mix(in srgb, var(--on-pink) 55%, transparent); }
-.node.dim { opacity: .09; filter: blur(1.5px); }
+.node.dim { opacity: .22; filter: blur(.5px); }
 .node.free { outline: 1.5px dashed color-mix(in srgb, var(--c) 45%, transparent); outline-offset: 5px; }
 .node.drop { outline: 2px dashed var(--sea); outline-offset: 5px; }
 .node.linksrc { outline: 2px solid var(--link); outline-offset: 5px; }
@@ -105,7 +105,7 @@ body.linking #stage, body.linking .node, body.boxmode #stage { cursor: crosshair
 #links path { fill: none; stroke: var(--link); stroke-width: 2; stroke-dasharray: 7 5; stroke-opacity: .85; transition: stroke-opacity .3s; }
 #links path.to { animation: current 1.4s linear infinite; }
 #links path.sel { stroke: var(--pink); stroke-opacity: 1; }
-#links path.dim { stroke-opacity: .08; }
+#links path.dim { stroke-opacity: .2; }
 @keyframes current { to { stroke-dashoffset: -24; } }
 .llabel {
   position: absolute; left: 0; top: 0; width: max-content; max-width: 200px; padding: 3px 8px;
@@ -118,7 +118,7 @@ body.linking #stage, body.linking .node, body.boxmode #stage { cursor: crosshair
 .llabel.editing { cursor: text; user-select: text; -webkit-user-select: text; text-transform: none; }
 .llabel .ltxt { display: block; outline: none; min-width: 3ch; }
 .llabel.editing .ltxt:empty::before { content: "opposite?"; color: var(--muted); }
-.llabel.dim { opacity: .1; }
+.llabel.dim { opacity: .2; }
 #linkBar { position: fixed; z-index: 22; left: 0; top: 0; display: flex; gap: 5px; align-items: center; padding: 6px; background: rgba(13, 21, 40, .94); box-shadow: 3px 3px 0 rgba(191, 230, 245, .25); }
 .linkbar .key { padding: 4px 8px; font-size: 11px; }
 body.diving .linkbar { display: none; }
@@ -1756,7 +1756,7 @@ body.diving #grid { opacity: .25; }
       const now = performance.now();
       if (lastTap.id === 'bg' && now - lastTap.t < 380 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 24) {
         lastTap = {}; const w = toWorld(e.clientX, e.clientY); addFree(w.x, w.y);
-      } else { lastTap = { id: 'bg', t: now, x: e.clientX, y: e.clientY }; select(null); }
+      } else { lastTap = { id: 'bg', t: now, x: e.clientX, y: e.clientY }; if (diving) toggleDive(false); select(null); }
     }
   }
   stage.addEventListener('pointerup', endPointer);
