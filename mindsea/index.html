@@ -595,7 +595,8 @@ body.diving #grid { opacity: .25; }
     <h2 id="helpTitle">Controls</h2>
     <dl class="shortcuts">
       <dt>Tab</dt><dd>Add a branch under the selected idea</dd>
-      <dt>Enter</dt><dd>Add a sibling (while typing: finish editing)</dd>
+      <dt>Enter</dt><dd>Add a sibling (also while typing)</dd>
+      <dt>Esc</dt><dd>Finish typing</dd>
       <dt>Shift + Tab</dt><dd>Insert a parent above the selected idea, or above all selected ideas on the same level</dd>
       <dt>Shift-click · long-press</dt><dd>Select several ideas at once</dd>
       <dt>Shift + drag the sea · S</dt><dd>Select every idea inside a box; drag any selected idea to move them all</dd>
@@ -830,8 +831,9 @@ body.diving #grid { opacity: .25; }
       if (editing !== id) return;
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') return;   // let Save as handle it
       e.stopPropagation();
-      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); commitEdit(); }
-      else if (e.key === 'Escape') { e.preventDefault(); commitEdit(true); }
+      // Enter works like Tab: save, then add the next idea (a sibling); an empty new idea is just dropped, which ends a list
+      if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); commitEdit(); if (doc.nodes[id]) addSibling(id); }
+      else if (e.key === 'Escape') { e.preventDefault(); commitEdit(); }   // Esc finishes typing (and keeps the text)
       else if (e.key === 'Tab') { e.preventDefault(); commitEdit(); if (doc.nodes[id]) addChild(id); }
     });
     txt.addEventListener('input', () => { if (editing !== id) return; v.w = el.offsetWidth; v.h = el.offsetHeight; if (auto) tidy(); dirty = true; });
@@ -2352,7 +2354,7 @@ body.diving #grid { opacity: .25; }
         cursor(`left:150px;top:46px;${anim('t-cur1')}`, 'grab', '30') },
     { head: 'Add a branch', text: 'Press Tab, or tap + Branch.', html: `Press ${kb('Tab')}, or tap ${ptr} ${kb('+ Branch', true)}.`, target: '#bChild', on: 'branch',
       demo: edges(edge('r', 'f', PINK, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 35, PINK, anim('t-popr')) + `<div class="kc" style="${anim('t-key')}">Tab</div>` },
-    { head: 'Add a sibling', text: 'Press Enter twice, or tap + Sibling.', html: `Press ${kb('Enter')} twice, or tap ${ptr} ${kb('+ Sibling')}.`, target: '#bSib', on: 'sibling',
+    { head: 'Add a sibling', text: 'Press Enter, or tap + Sibling.', html: `Press ${kb('Enter')}, or tap ${ptr} ${kb('+ Sibling')}.`, target: '#bSib', on: 'sibling',
       demo: edges(edge('r', 'f'), edge('r', 't', CORAL, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL, anim('t-popd')) + `<div class="kc" style="${anim('t-key')}">Enter</div>` },
     { head: 'Move around', text: 'Drag to move. Scroll or pinch to zoom.', target: null, on: 'move',
       demo: `<div class="grp" style="transform:scale(1.3);${anim('t-pan', 'animation-timing-function:ease-in-out;')}">` + edges(edge('r', 'f'), edge('r', 't', CORAL)) +
