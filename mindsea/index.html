@@ -295,6 +295,13 @@ body.diving #grid { opacity: .25; }
 .mapbtn strong { display: block; font-family: var(--mono); font-weight: 600; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mapbtn small { display: block; font-family: var(--label); font-size: 10px; color: var(--muted); letter-spacing: .05em; text-transform: uppercase; }
 .mapitem .key { padding: 4px 8px; font-size: 10px; }
+.drawer.picking .mapbtn strong::before { content: "□ "; color: var(--muted); }
+.drawer.picking .mapbtn.picked { border-color: var(--pink); background: var(--pink-3); }
+.drawer.picking .mapbtn.picked strong::before { content: "■ "; color: var(--pink-ink); }
+.pickbar { align-items: center; }
+.mapcount { display: inline-flex; align-items: center; gap: 8px; }
+.mapcount .key { padding: 3px 7px; font-size: 10px; }
+.pickbar span { flex: 1; min-width: 0; font-family: var(--label); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
 
 .modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 4, 10, .72); }
@@ -557,12 +564,23 @@ body.diving #grid { opacity: .25; }
 </div>
 
 <aside class="drawer panel" id="drawer" hidden aria-label="Your maps">
-  <div class="panel-label"><span class="hot">Maps</span><span id="mapCount"></span></div>
+  <div class="panel-label"><span class="hot">Maps</span><span class="mapcount"><span id="mapCount"></span><button class="key" id="bPick" type="button">Select</button></span></div>
   <ul class="maplist" id="mapList"></ul>
   <div class="row">
     <button class="key on" id="bNewMap" type="button">+ New map</button>
     <button class="key" id="bLog" type="button">Import / copy</button>
     <button class="key" id="bCloseDrawer" type="button">Close</button>
+  </div>
+  <div class="row pickbar" id="pickBar" hidden>
+    <span id="pickCount">0 selected</span>
+    <button class="key" id="bPickAll" type="button">All</button>
+    <button class="key danger" id="bPickDel" type="button" disabled>Delete</button>
+    <button class="key" id="bPickDone" type="button">Done</button>
+  </div>
+  <div class="row pickbar" id="pickConfirm" hidden>
+    <span id="pickAsk">Delete 0 maps?</span>
+    <button class="key on" id="bPickYes" type="button">Delete</button>
+    <button class="key" id="bPickNo" type="button">Keep</button>
   </div>
 </aside>
 
@@ -1853,7 +1871,7 @@ body.diving #grid { opacity: .25; }
       case 'Enter': e.preventDefault(); addSibling(sel); break;
       case 'Delete': case 'Backspace': if (selLink) { e.preventDefault(); removeLink(selLink); } else if (sel) { e.preventDefault(); removeNode(sel); } break;
       case 'F2': case ' ': e.preventDefault(); if (selLink) editLabel(selLink); else startEdit(sel || doc.root); break;
-      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) closeDrawer(); else if (diving) toggleDive(false); else select(null); break;
+      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
       case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault(); nav(k); break;
       case 'l': case 'L': startLinking(sel); break;
       case 's': case 'S': setBoxMode(!boxMode); break;
@@ -2040,15 +2058,33 @@ body.diving #grid { opacity: .25; }
   $('#bMaps').addEventListener('click', () => $('#drawer').hidden ? openDrawer() : closeDrawer());
   $('#bCloseDrawer').addEventListener('click', closeDrawer);
   $('#bNewMap').addEventListener('click', newMap);
+  $('#bPick').addEventListener('click', () => setPicking(true));
+  $('#bPickDone').addEventListener('click', () => setPicking(false));
+  $('#bPickAll').addEventListener('click', () => { const ids = Object.keys(store.maps); if (picked.size === ids.length) picked.clear(); else ids.forEach(k => picked.add(k)); renderDrawer(); });
+  $('#bPickDel').addEventListener('click', () => { if (picked.size) { pickAsk = true; renderDrawer(); $('#bPickNo').focus(); } });
+  $('#bPickNo').addEventListener('click', () => { pickAsk = false; renderDrawer(); });
+  $('#bPickYes').addEventListener('click', () => { const ids = [...picked]; setPicking(false); deleteMaps(ids); });
 
   /* ---------- maps drawer ---------- */
-  let confirmDel = null;
-  function openDrawer() { if (editing) commitEdit(); persistNow(); confirmDel = null; renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); if (tourStep >= 0) tourPlace(); }
+  let confirmDel = null, picking = false, pickAsk = false;
+  const picked = new Set();
+  function setPicking(on) { picking = on; pickAsk = false; picked.clear(); confirmDel = null; renderDrawer(); }
+  function openDrawer() { if (editing) commitEdit(); persistNow(); confirmDel = null; picking = false; pickAsk = false; picked.clear(); renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); if (tourStep >= 0) tourPlace(); }
   function closeDrawer() { $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); if (tourStep >= 0) tourPlace(); }
   function renderDrawer() {
     const list = $('#mapList'); list.textContent = '';
     const ids = Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
     $('#mapCount').textContent = ids.length + (ids.length === 1 ? ' map' : ' maps');
+    for (const k of [...picked]) if (!store.maps[k]) picked.delete(k);
+    if (!picked.size) pickAsk = false;
+    $('#drawer').classList.toggle('picking', picking);
+    $('#drawer .row:not(.pickbar)').hidden = picking; $('#bPick').hidden = picking;
+    $('#pickBar').hidden = !picking || pickAsk; $('#pickConfirm').hidden = !picking || !pickAsk;
+    $('#pickCount').textContent = picked.size + ' selected';
+    $('#bPickAll').textContent = picked.size === ids.length && ids.length ? 'None' : 'All';
+    $('#bPickDel').disabled = !picked.size;
+    $('#bPickDel').textContent = picked.size ? `Delete ${picked.size}` : 'Delete';
+    $('#pickAsk').textContent = `Delete ${picked.size} ${picked.size === 1 ? 'map' : 'maps'}?`;
     for (const id of ids) {
       const m = store.maps[id], li = document.createElement('li'); li.className = 'mapitem';
       const b = document.createElement('button'); b.type = 'button'; b.className = 'mapbtn' + (id === store.current ? ' cur' : '');
@@ -2056,7 +2092,13 @@ body.diving #grid { opacity: .25; }
       const sm = document.createElement('small');
       const cnt = m.data && m.data.nodes ? Object.keys(m.data.nodes).length : 0;
       sm.textContent = `${cnt} ${cnt === 1 ? 'idea' : 'ideas'} · ${new Date(m.updated || Date.now()).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`;
-      b.append(st, sm); b.addEventListener('click', () => { openMap(id); closeDrawer(); });
+      b.append(st, sm);
+      if (picking) {
+        b.classList.toggle('picked', picked.has(id)); b.setAttribute('aria-pressed', String(picked.has(id)));
+        b.addEventListener('click', () => { if (pickAsk) return; picked.has(id) ? picked.delete(id) : picked.add(id); renderDrawer(); const nb = list.querySelector(`[data-id="${id}"]`); if (nb) nb.focus(); });
+        b.dataset.id = id; li.appendChild(b); list.appendChild(li); continue;
+      }
+      b.addEventListener('click', () => { openMap(id); closeDrawer(); });
       li.appendChild(b);
       if (confirmDel === id) {
         const y = document.createElement('button'); y.type = 'button'; y.className = 'key on'; y.textContent = 'Delete';
@@ -2099,16 +2141,18 @@ body.diving #grid { opacity: .25; }
     sel = doc.root; refreshSel(); startEdit(doc.root);
     toast('New map. Name your center, then press Tab to branch out.');
   }
-  function deleteMap(id) {
-    const name = store.maps[id] ? store.maps[id].name : 'map';
-    delete store.maps[id]; delete lastSaved[id]; confirmDel = null;
-    store.tomb[id] = Date.now(); markDirty(id);
-    if (id === store.current) {
+  function deleteMap(id) { deleteMaps([id]); }
+  function deleteMaps(ids) {
+    ids = ids.filter(id => store.maps[id]); if (!ids.length) return;
+    const name = ids.length === 1 ? (store.maps[ids[0]].name || 'map') : '';
+    const now = Date.now(); confirmDel = null;
+    for (const id of ids) { delete store.maps[id]; delete lastSaved[id]; store.tomb[id] = now; markDirty(id); }
+    if (!store.maps[store.current]) {
       store.current = null;
       const rest = Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
       if (rest.length) openMap(rest[0]); else { const nid = uid(); store.maps[nid] = { name: 'Central idea', created: Date.now(), updated: Date.now(), data: makeDoc('Central idea') }; openMap(nid); }
     }
-    persistNow(); renderDrawer(); toast(`Deleted “${name}”`);
+    persistNow(); renderDrawer(); toast(ids.length === 1 ? `Deleted “${name}”` : `Deleted ${ids.length} maps`);
   }
 
   /* ---------- logbook: export / import ---------- */
