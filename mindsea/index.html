@@ -2357,7 +2357,7 @@ body.diving #grid { opacity: .25; }
     { head: 'Move around', text: 'Drag to move. Scroll or pinch to zoom.', target: null, on: 'move',
       demo: `<div class="grp" style="transform:scale(1.3);${anim('t-pan', 'animation-timing-function:ease-in-out;')}">` + edges(edge('r', 'f'), edge('r', 't', CORAL)) +
         japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL) + `</div>` + cursor(`left:0;top:0;transform:translate(116px,50px);${anim('t-drag', 'animation-timing-function:ease-in-out;')}`, null) },
-    { head: 'Your maps', text: 'Tap Maps to see all your maps.', html: `Tap ${ptr} ${kb('Maps')} to see all your maps.`, target: '#bMaps', on: 'maps', always: true,
+    { head: 'Your maps', text: 'All your maps are here, under Maps.', html: `All your maps are here, under ${ptr} ${kb('Maps')}.`, target: '#bMaps', on: 'maps', always: true,
       demo: `<div class="mk" style="${anim('t-key')}">Maps</div>${cursor(`left:40px;top:22px;${anim('t-cur2')}`, 'point', '25')}
         <div class="dw" style="${anim('t-slide')}"><div class="mr now">Trip to Japan<small>3 ideas</small></div><div class="mr">Work ideas<small>12 ideas</small></div><div class="mr">Reading list<small>8 ideas</small></div></div>` },
     { head: 'You’re set', text: 'Saves automatically. All controls are under the ? button.', html: 'Saves automatically. All controls are under <span class="tkey" role="img" aria-label="the ? button">?</span>.', next: 'Done', target: '#bHelp',
@@ -2384,6 +2384,8 @@ body.diving #grid { opacity: .25; }
   function tourType(text) { const id = editing; if (!id) return; views[id].txt.textContent = text; commitEdit(); select(id); }
   function tourShow(i) {
     clearTimeout(tourT);
+    // the maps card opens the drawer itself (before tourStep moves on, so opening it doesn't count as the step's action)
+    if (TOUR[i].on === 'maps' && $('#drawer').hidden) { tourDid.maps = true; openDrawer(); }
     tourStep = i; const box = $('#tour');
     // cards before the maps card hide while the drawer is open, so a drawer left open (Back from the maps card, or a
     // replay after it) would leave the card unclickable: close it
