@@ -198,6 +198,15 @@ body.dragging #stage, body.dragging .node, body.panning .node { cursor: grabbing
 .cgrid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
 .cgrid .sw { width: 100%; height: 30px; }
 .cgrid:empty { display: none; }
+.yc { position: relative; display: grid; }
+.ycx {
+  position: absolute; top: -6px; right: -6px; width: 16px; height: 16px; padding: 0; border-radius: 50%;
+  display: grid; place-items: center; font: 11px/1 var(--mono); color: var(--ink); background: var(--panel); border: 1.5px solid var(--line);
+  cursor: pointer; opacity: 0; pointer-events: none; transition: opacity .15s;
+}
+.yc:hover .ycx, .yc:focus-within .ycx { opacity: 1; pointer-events: auto; }
+.ycx:hover, .ycx:focus-visible { color: var(--pink-ink); border-color: var(--pink-ink); }
+@media (hover: none) { .ycx { opacity: 1; pointer-events: auto; } }
 .colormenu .subhead { margin: 0; }
 .colormenu .row { align-items: center; }
 .pick { position: relative; overflow: hidden; }
@@ -1919,9 +1928,22 @@ body.diving #grid { opacity: .25; }
   function renderYours() {
     const box = $('#colorYours'); box.textContent = '';
     const list = Array.isArray(store.custom) ? store.custom : [];
-    list.forEach(c => makeSwatch('Your color ' + c, c, box));
+    list.forEach(c => {
+      const w = document.createElement('span'); w.className = 'yc'; box.appendChild(w);
+      makeSwatch('Your color ' + c, c, w);
+      const x = document.createElement('button'); x.type = 'button'; x.className = 'ycx'; x.textContent = '×';
+      x.title = 'Remove'; x.setAttribute('aria-label', `Remove ${c} from your colors`);
+      x.addEventListener('click', e => { e.stopPropagation(); removeYours(c); });
+      w.appendChild(x);
+    });
     $('#yoursHead').hidden = !list.length;
     updateDock(); placeColorMenu();
+  }
+  // drops a saved color from the list only; ideas painted with it keep their color
+  function removeYours(c) {
+    store.custom = (Array.isArray(store.custom) ? store.custom : []).filter(x => x !== c);
+    renderYours(); persistNow();
+    toast('Removed from your colors');
   }
   function openColorMenu() {
     if (!sel || !doc.nodes[sel]) return toast('Select an idea first, then pick its color');
