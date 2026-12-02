@@ -248,6 +248,8 @@ body.diving #grid { opacity: .25; }
 #acStatus[data-state="synced"]::before { background: #5fe3a0; box-shadow: 0 0 6px #5fe3a0; }
 #acStatus[data-state="syncing"]::before { background: var(--sea); animation: blinkdot 1s steps(2) infinite; }
 #acStatus[data-state="offline"]::before, #acStatus[data-state="error"]::before { background: var(--pink); }
+.uico { display: block; width: 16px; height: 14px; shape-rendering: crispEdges; fill: currentColor; }
+#bRedo .uico { transform: scaleX(-1); }
 #bAccount .pico { display: none; width: 14px; height: 14px; shape-rendering: crispEdges; fill: currentColor; }
 #acEmail { margin: 0; padding: 0 2px; font-family: var(--mono); font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
 #acStatus { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; padding: 0 2px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
@@ -509,8 +511,8 @@ body.diving #grid { opacity: .25; }
     <div class="swatches needsel" id="swatches" role="group" aria-label="Branch color"></div>
     <button class="key needsel" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false">More <kbd>C</kbd></button>
     <span class="sep"></span>
-    <button class="key" id="bUndo" type="button" aria-label="Undo">Undo</button>
-    <button class="key" id="bRedo" type="button" aria-label="Redo">Redo</button>
+    <button class="key" id="bUndo" type="button" aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
+    <button class="key" id="bRedo" type="button" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
     <button class="key danger needsel" id="bDel" type="button">Delete <kbd>Del</kbd></button>
   </div>
 </section>
@@ -532,12 +534,12 @@ body.diving #grid { opacity: .25; }
 </div>
 
 <div class="tidymenu panel" id="tidyMenu" hidden role="menu" aria-label="Tidy options">
-  <div class="panel-label"><span class="hot">Tidy</span><span id="tidyScope">Whole map</span></div>
+  <div class="panel-label"><span class="hot">Tidy</span></div>
   <button class="tm" type="button" role="menuitem" data-mode="cleanup" title="Snap to the grid and fix overlaps. Keeps your layout."><b>Clean up <kbd>T</kbd></b><small>Keeps your layout</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="arrange" title="Lay it out fresh, branches fanning in a gentle curve."><b>Arrange <kbd>Shift T</kbd></b><small>Starts fresh</small></button>
-  <button class="tm" type="button" role="menuitem" data-mode="sort" title="Order each branch by name, then arrange."><b>Sort A–Z</b></button>
-  <button class="tm" type="button" role="menuitem" data-mode="unfold" title="Open every folded branch."><b>Unfold all <kbd>U</kbd></b></button>
-  <button class="tm" type="button" role="menuitem" data-mode="foldall" title="Fold every main branch so only the top level shows."><b>Fold all <kbd>Shift U</kbd></b></button>
+  <button class="tm" type="button" role="menuitem" data-mode="sort" title="Order ideas by name, then arrange."><b>Sort A–Z</b></button>
+  <button class="tm" type="button" role="menuitem" data-mode="unfold" title="Open every folded idea."><b>Unfold all <kbd>U</kbd></b></button>
+  <button class="tm" type="button" role="menuitem" data-mode="foldall" title="Fold so only the next level shows."><b>Fold all <kbd>U</kbd></b></button>
 </div>
 
 <div class="colormenu panel" id="colorMenu" hidden role="dialog" aria-label="Colors">
@@ -665,7 +667,7 @@ body.diving #grid { opacity: .25; }
       <dt>Del / Backspace</dt><dd>Delete the idea and its branches</dd>
       <dt>Arrow keys</dt><dd>Move between ideas</dd>
       <dt>1 – 6 · C</dt><dd>Quick colors · Open all colors, including your own</dd>
-      <dt>U · Shift + U</dt><dd>Unfold everything · Fold every main branch</dd>
+      <dt>U</dt><dd>Fold or unfold all: the selected branch, or the whole map</dd>
       <dt>D</dt><dd>Dive mode: focus one thought and let the rest fade</dd>
       <dt>T</dt><dd>Clean up: snap to the grid and fix overlaps, keeping your layout</dd>
       <dt>Shift + T</dt><dd>Arrange fresh. Both work around the selected idea, or the whole map when nothing is selected</dd>
@@ -1186,10 +1188,15 @@ body.diving #grid { opacity: .25; }
     tidyArea(id, 'cleanup'); scheduleSave();
   }
 
-  function unfoldAll() {
+  // Tidy acts on the selection: the central idea, nothing, or several ideas → the whole map; any other idea → its branch.
+  function tidyTarget() { return sel && doc.nodes[sel] && sel !== doc.root && msel.size < 2 ? sel : null; }
+  const inName = id => `in “${plain(N(id).text) || 'untitled'}”`;
+  const foldedIn = scope => (scope ? subtree(scope) : Object.keys(doc.nodes)).filter(k => N(k).collapsed && N(k).kids.length);
+  function toggleFoldAll() { const t = tidyTarget(); foldedIn(t).length ? unfoldAll(t) : foldAll(t); }
+  function unfoldAll(scope) {
     if (editing) commitEdit();
-    const closed = Object.keys(doc.nodes).filter(k => N(k).collapsed && N(k).kids.length);
-    if (!closed.length) return toast('Everything is already unfolded');
+    const closed = foldedIn(scope);
+    if (!closed.length) return toast(scope ? `Everything ${inName(scope)} is already unfolded` : 'Everything is already unfolded');
     // the outermost folded ideas: no folded idea above them
     const top = closed.filter(k => { let n = N(k); while (n.parent) { n = N(n.parent); if (n.collapsed) return false; } return true; });
     snap();
@@ -1197,20 +1204,20 @@ body.diving #grid { opacity: .25; }
     sync();
     top.forEach(k => { const v = views[k]; if (v) subtree(k).forEach(d => { if (d !== k && views[d]) { views[d].x = v.x; views[d].y = v.y; } }); });
     tidy('cleanup'); scheduleSave();
-    toast(`Unfolded ${closed.length} ${closed.length === 1 ? 'idea' : 'ideas'}`);
+    toast(`Unfolded ${closed.length} ${closed.length === 1 ? 'idea' : 'ideas'}${scope ? ' ' + inName(scope) : ''}`);
     setTimeout(() => fit(), 60);
   }
-  function foldAll() {
+  function foldAll(scope) {
     if (editing) commitEdit();
-    // fold every branch right under the center and under each free idea, so the top level shows
-    const tops = [doc.root, ...freeRoots()];
+    // fold every branch right under the center and under each free idea (or under the selected idea), so only the next level shows
+    const tops = scope ? [scope] : [doc.root, ...freeRoots()];
     const targets = tops.flatMap(t => N(t).kids).filter(k => N(k).kids.length && !N(k).collapsed);
     if (!targets.length) return toast('Nothing left to fold');
     snap();
     targets.forEach(k => { N(k).collapsed = true; });
     if (sel && !visibleSet().has(sel)) { let n = N(sel); while (n.parent && !visibleSet().has(n.id)) n = N(n.parent); sel = n.id; }
     sync(); tidy(); scheduleSave();
-    toast(`Folded ${targets.length} ${targets.length === 1 ? 'branch' : 'branches'}. U unfolds them all.`);
+    toast(`Folded ${targets.length} ${targets.length === 1 ? 'branch' : 'branches'}${scope ? ' ' + inName(scope) : ''}. U unfolds them.`);
     setTimeout(() => fit(), 60);
   }
 
@@ -1883,7 +1890,7 @@ body.diving #grid { opacity: .25; }
       case 'l': case 'L': startLinking(sel); break;
       case 's': case 'S': setBoxMode(!boxMode); break;
       case 'c': case 'C': $('#colorMenu').hidden ? openColorMenu() : closeColorMenu(); break;
-      case 'u': case 'U': if (e.shiftKey) foldAll(); else unfoldAll(); break;
+      case 'u': case 'U': toggleFoldAll(); break;
       case 'n': case 'N': addFreeCenter(); break;
       case 'd': case 'D': toggleDive(); break;
       case 't': case 'T': tidyNow(e.shiftKey ? 'arrange' : 'cleanup'); break;
@@ -1931,7 +1938,7 @@ body.diving #grid { opacity: .25; }
     if (editing) commitEdit();
     snap();
     sync({ nosave: true });
-    const area = sel && doc.nodes[sel] && sel !== doc.root && msel.size < 2 ? areaHost(sel) : null;
+    const t = tidyTarget(), area = t ? areaHost(t) : null;
     const hosts = area ? [area] : [doc.root, ...freeRoots()];
     if (mode === 'sort') {
       const coll = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' });
@@ -1942,13 +1949,8 @@ body.diving #grid { opacity: .25; }
     const where = area ? `around “${plain(N(area).text) || 'untitled'}”` : 'the whole map';
     toast({ cleanup: `Cleaned up ${where}: snapped to the grid, overlaps fixed`, arrange: `Arranged ${where}`, sort: `Sorted ${where} A–Z` }[mode]);
   }
-  function tidyScopeText() {
-    const area = sel && doc.nodes[sel] && sel !== doc.root && msel.size < 2 ? areaHost(sel) : null;
-    return area ? `Around “${plain(N(area).text) || 'untitled'}”` : 'Whole map';
-  }
   function openTidyMenu() {
     const m = $('#tidyMenu'), r = $('#bTidy').getBoundingClientRect();
-    $('#tidyScope').textContent = tidyScopeText();
     m.hidden = false; $('#bTidy').classList.add('on'); $('#bTidy').setAttribute('aria-expanded', 'true');
     m.style.top = (r.bottom + 8) + 'px';
     m.style.left = clamp(r.left, 16, innerWidth - m.offsetWidth - 16) + 'px';
@@ -2054,7 +2056,7 @@ body.diving #grid { opacity: .25; }
   $('#bUndo').addEventListener('click', doUndo);
   $('#bRedo').addEventListener('click', doRedo);
   $('#bTidy').addEventListener('click', e => { e.stopPropagation(); $('#tidyMenu').hidden ? openTidyMenu() : closeTidyMenu(); });
-  document.querySelectorAll('#tidyMenu .tm').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === 'unfold') { closeTidyMenu(); unfoldAll(); } else if (m === 'foldall') { closeTidyMenu(); foldAll(); } else tidyNow(m); }));
+  document.querySelectorAll('#tidyMenu .tm').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === 'unfold') { closeTidyMenu(); unfoldAll(tidyTarget()); } else if (m === 'foldall') { closeTidyMenu(); foldAll(tidyTarget()); } else tidyNow(m); }));
   document.addEventListener('pointerdown', e => { if (!$('#tidyMenu').hidden && !e.target.closest('#tidyMenu, #bTidy')) closeTidyMenu(); }, true);
   $('#bFit').addEventListener('click', () => fit());
   $('#bAuto').addEventListener('click', toggleAuto);
