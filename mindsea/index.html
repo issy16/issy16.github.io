@@ -2449,8 +2449,88 @@ body.diving #grid { opacity: .25; }
   });
 
   /* ---------- first-time tour ---------- */
-  // shown once per browser (any account); each step moves on when the person actually does the thing
-  const TOUR_KEY = 'mindsea:tour';
+  // opens by itself once per person: a guest's record lives in this browser ('mindsea:tour'), an account's on the account
+  // (user_metadata.mindsea_tour) with a copy here ('mindsea:tour:<uid>') so it holds offline and before sync loads.
+  // A record is { s: 'done' | 'skipped' | 'part', step }: done and skipped both stop it opening by itself; part offers Resume.
+  const TOUR_KEY = 'mindsea:tour', TOUR_RESUME = 'mindsea:tour-resume';
+  const tourKey = id => id ? TOUR_KEY + ':' + id : TOUR_KEY;
+  const tourHandled = r => !!r && (r.s === 'done' || r.s === 'skipped');
+  function tourRec(id) {
+    try {
+      const raw = localStorage.getItem(tourKey(id)); if (!raw) return null;
+      if (raw === '1') return { s: 'done', legacy: true };   // the old once-per-browser flag: it covered every account here
+      const r = JSON.parse(raw); return r && r.s ? r : null;
+    } catch (e) { return null; }
+  }
+  function tourSave(id, r) { try { localStorage.setItem(tourKey(id), JSON.stringify(r)); } catch (e) {} }
+  // the account's record: what the account says wins, else what this browser remembers for it
+  function tourAccountRec(u) {
+    const m = u && u.user_metadata && u.user_metadata.mindsea_tour, local = tourRec(u.id);
+    if (tourHandled(local)) return local;
+    if (m === 'done' || m === 'skipped') { const r = { s: m, sent: true }; tourSave(u.id, r); return r; }
+    return local;
+  }
+  const tourWho = () => cloud.user ? cloud.user.id : null;
+  const tourOwnRec = () => cloud.user ? tourAccountRec(cloud.user) : tourRec(null);
+  // pure decision, so the cases can be tested without signing in:
+  // 'show' | 'resume' (pick up where they left, at r.step) | 'offer' (left halfway: only relabel Help → Resume tour) | 'none'
+  function tourPlan({ rec, resume }) {
+    if (tourHandled(rec)) return 'none';
+    if (resume) return 'resume';   // they signed in mid-tour and came back from the sign-in page
+    if (rec && rec.s === 'part') return 'offer';
+    return 'show';
+  }
+  function tourLabel() { const r = tourOwnRec(); $('#bTour').textContent = r && r.s === 'part' && tourStep < 0 ? 'Resume tour' : 'Take the tour'; }
+  // the account remembers done / skipped; a choice made offline is kept here (sent: false) and sent on the next sign-in or reconnect
+  function tourSend(u) {
+    const r = tourRec(u.id);
+    if (!tourHandled(r) || r.sent || !cloud.sb || !cloud.user || cloud.user.id !== u.id) return;   // updateUser only ever writes the signed-in account
+    if (u.user_metadata && u.user_metadata.mindsea_tour === r.s) { tourSave(u.id, Object.assign(r, { sent: true })); return; }
+    cloud.sb.auth.updateUser({ data: { mindsea_tour: r.s } }).then(({ error }) => {
+      const now = tourRec(u.id);
+      if (!error && now && now.s === r.s) tourSave(u.id, Object.assign(now, { sent: true }));
+    }).catch(() => {});
+  }
+  function tourRecord(s, step) {
+    const id = tourWho(), prev = tourOwnRec();
+    if (s === 'part') { if (!tourHandled(prev)) tourSave(id, { s, step }); return; }   // replaying never undoes done / skipped
+    const keep = prev && prev.s === 'done' ? 'done' : s;
+    tourSave(id, { s: keep, sent: !id });
+    if (cloud.user) tourSend(cloud.user);
+  }
+  // an account just became active (sign-in, or a session restored on load)
+  function tourAccount(u, fromGuest) {
+    let r = tourAccountRec(u);
+    const g = tourRec(null);
+    // finished or skipped as a guest right before signing up or in: the first account to sign in here takes that choice
+    if (!tourHandled(r) && tourHandled(g) && (g.legacy || fromGuest && (!g.claimed || g.claimed === u.id))) {
+      r = { s: g.s, sent: false }; tourSave(u.id, r);
+      if (!g.legacy) tourSave(null, Object.assign(g, { claimed: u.id }));
+    }
+    if (tourHandled(r)) {
+      tourSend(u);
+      if (tourStep >= 0 && !tourAsked) tourQuit();   // this account already did it: don't make them finish it again
+    } else if (tourStep >= 0) tourSave(u.id, { s: 'part', step: tourStep });   // keep going where they are
+    tourLabel();
+  }
+  // decided once at load, after we know whether a session is being restored or this is a guest
+  async function tourBoot(cloudReady, firstVisit) {
+    const settled = await Promise.race([cloudReady.then(() => true, () => true), new Promise(r => setTimeout(() => r(false), 4000))]);
+    await new Promise(r => setTimeout(r, 0));
+    if (tourStep >= 0) return;   // they already opened it from Help
+    // sync still loading: use what this browser remembers for whoever was signed in last
+    const rec = cloud.user ? tourAccountRec(cloud.user) : !settled && activeUid ? tourRec(activeUid) : tourRec(null);
+    let resume = null;
+    try { resume = JSON.parse(localStorage.getItem(TOUR_RESUME) || 'null'); } catch (e) {}
+    if (resume && !(Date.now() - resume.t < 3600e3)) resume = null;
+    const plan = tourPlan({ rec, resume: cloud.user && resume });
+    if (plan === 'resume' || plan === 'none' && resume && cloud.user) { try { localStorage.removeItem(TOUR_RESUME); } catch (e) {} }
+    tourLabel();
+    if (plan === 'show') tourStart(0);
+    else if (plan === 'resume') tourStart(Math.min(resume.step | 0, TOUR.length - 1));
+    else if (plan === 'offer') toast('You left the tour halfway. Press ? then Resume tour to pick it up.');
+    else if (!firstVisit) toast('Welcome back. Your sea is where you left it.');
+  }
   const anim = (name, extra) => `animation-name:${name};${extra || ''}`;
   const PINK = PALETTE[0][1], CORAL = PALETTE[1][1];   // the first two branch colors nextColor() hands out
   const dn = (k, text, x, y, c, a, root) => `<div class="dn${root ? ' rt' : ''}" data-k="${k}" style="left:${x}px;top:${y}px;--c:${c || PINK};${a || ''}">${text}</div>`;
@@ -2504,7 +2584,7 @@ body.diving #grid { opacity: .25; }
       p.setAttribute('d', `M${x1} ${y1}C${m} ${y1} ${m} ${y2} ${x2} ${y2}`);
     });
   }
-  let tourStep = -1, tourMap = null, tourDid = {};
+  let tourStep = -1, tourMap = null, tourDid = {}, tourAsked = false;
   // on an empty map, Next does the step for the person, so their map ends up like the demo
   const TOUR_FILL = {
     rename() { const r = N(doc.root); if (r.text !== 'Central idea') return; snap(); r.text = 'Trip to Japan'; sync(); select(doc.root); puff(doc.root); },
@@ -2516,6 +2596,7 @@ body.diving #grid { opacity: .25; }
     // one rule: the drawer is open on the maps card and closed on every other card
     if (TOUR[i].drawer) { if ($('#drawer').hidden) openDrawer(); } else if (!$('#drawer').hidden) closeDrawer();
     tourStep = i; const box = $('#tour');
+    tourRecord('part', i);
     tourFill(i);
     const fresh = box.hidden;
     box.hidden = false;
@@ -2541,23 +2622,30 @@ body.diving #grid { opacity: .25; }
     TOUR.forEach((s, i) => { tourFill(i); h = Math.max(h, box.offsetHeight); });
     box.style.minHeight = h + 'px'; box.style.visibility = ''; box.hidden = true;
   }
-  function tourStart(at = 0) {
+  function tourStart(at = 0, asked = false) {
     if (editing) commitEdit();
+    tourAsked = asked;
     tourSize();
     tourDid = {}; tourMap = Object.keys(doc.nodes).length === 1 && N(doc.root).text === 'Central idea' ? store.current : null;   // only ever fill an empty map
     tourShow(at); if (at === 0) $('#tourNext').focus();
   }
-  function tourEnd() {
+  // close without recording anything (the account already finished or skipped it)
+  function tourQuit() {
     if (tourStep >= 0 && TOUR[tourStep].drawer && !$('#drawer').hidden) closeDrawer();   // Skip on the maps card
-    tourStep = -1;
+    tourStep = -1; tourAsked = false;
     $('#tour').hidden = true; $('#tourRing').hidden = true;
-    try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
+    tourLabel();
+  }
+  function tourEnd(how) {
+    if (tourStep < 0) return;
+    tourRecord(how === 'done' ? 'done' : 'skipped');
+    tourQuit();
   }
   function tourNext(manual) {
     if (tourStep < 0) return;
     const on = TOUR[tourStep].on;
     if (manual && on && !tourDid[on] && TOUR_FILL[on] && tourMap && tourMap === store.current) { tourDid[on] = true; TOUR_FILL[on](); }
-    if (tourStep >= TOUR.length - 1) tourEnd(); else tourShow(tourStep + 1);
+    if (tourStep >= TOUR.length - 1) tourEnd('done'); else tourShow(tourStep + 1);
   }
   // called from the real actions: it only records that the person did this card's action (so Next won't redo it);
   // cards never move on by themselves, only Next / Back do
@@ -2591,12 +2679,18 @@ body.diving #grid { opacity: .25; }
   }
   $('#tourNext').addEventListener('click', e => { e.currentTarget.blur(); tourNext(true); });
   $('#tourBack').addEventListener('click', e => { e.currentTarget.blur(); if (tourStep > 0) tourShow(tourStep - 1); });
-  $('#tourSkip').addEventListener('click', tourEnd);
+  $('#tourSkip').addEventListener('click', () => tourEnd('skipped'));
   // card height depends on fonts and width: measure again if either changes mid-tour
   const tourResize = () => { if (tourStep < 0) return; const i = tourStep; tourSize(); $('#tour').hidden = false; tourFill(i); tourEdges(); tourPlace(); };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(tourResize);
   addEventListener('resize', tourResize);
-  $('#bTour').addEventListener('click', () => { closeModals(); tourStart(0); });
+  $('#bTour').addEventListener('click', () => {
+    closeModals();
+    if (tourStep >= 0) return;
+    const r = tourOwnRec(); tourStart(r && r.s === 'part' ? Math.min(r.step | 0, TOUR.length - 1) : 0, true);
+  });
+  // going off to sign in mid-tour: pick it up again when they come back signed in (Google and email links reload the page)
+  function tourAway() { if (tourStep >= 0) try { localStorage.setItem(TOUR_RESUME, JSON.stringify({ step: tourStep, t: Date.now() })); } catch (e) {} }
 
   /* ---------- modals ---------- */
   let lastFocus = null;
@@ -2708,16 +2802,17 @@ body.diving #grid { opacity: .25; }
     try { const { data } = await cloud.sb.auth.getSession(); await onSession(data && data.session, 'INITIAL'); } catch (e) {}
     if (authErr && !cloud.user) { openSync(); syncMsg(authErr, true); }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && cloud.user && Date.now() - cloud.lastPull > 15000) pullAll(); });
-    addEventListener('online', () => { if (cloud.user) pullAll(); });
+    addEventListener('online', () => { if (cloud.user) { pullAll(); tourSend(cloud.user); } });
   }
   async function onSession(session, event) {
     const u = session && session.user;
-    if (!u) { if (cloud.user) teardown(); setAi(false); cloud.user = null; setCloud('off'); switchStore(null); return; }
+    if (!u) { if (cloud.user) teardown(); setAi(false); cloud.user = null; setCloud('off'); switchStore(null); tourLabel(); return; }
     if (cloud.user && cloud.user.id === u.id) return;
     if (cloud.starting) return;
     if (cloud.user) teardown();   // another account signed in without signing out first
     const fromGuest = activeUid !== u.id;
     cloud.user = u; cloud.starting = true; cloud.lastPull = 0;
+    tourAccount(u, fromGuest);
     try {
       const adopted = fromGuest ? switchStore(u.id, { adopt: true }) : 0;
       subscribe();
@@ -2862,7 +2957,7 @@ body.diving #grid { opacity: .25; }
   $('#bSync').addEventListener('click', openSync);
   $('#bGoogle').addEventListener('click', async () => {
     if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
-    persistNow(); busy(true, 'Opening Google…');
+    persistNow(); tourAway(); busy(true, 'Opening Google…');
     const { error } = await cloud.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT(), queryParams: { prompt: 'select_account' } } });   // let people pick a different Google account after signing out
     if (error) { busy(false); syncMsg(error.message, true); }
     else setTimeout(() => busy(false, ''), 8000);   // in case the browser comes back here without signing in
@@ -2871,7 +2966,7 @@ body.diving #grid { opacity: .25; }
     e.preventDefault();
     if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
     const email = $('#syncEmail').value.trim();
-    busy(true, 'Sending…');
+    tourAway(); busy(true, 'Sending…');
     const { error } = await cloud.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: REDIRECT() } });
     busy(false);
     if (error) syncMsg(/rate|seconds|too many/i.test(error.message) ? 'Too many sign-in emails just now. Wait a few minutes and try again.' : error.message, true);
@@ -2897,7 +2992,7 @@ body.diving #grid { opacity: .25; }
     cloud.user = null;
     switchStore(null);
     if (clear && accountKey !== KEY) { try { localStorage.removeItem(accountKey); } catch (e) {} }
-    signOutBusy(false, ''); setCloud('off'); closeModals();
+    signOutBusy(false, ''); setCloud('off'); closeModals(); tourLabel();
   }
 
   /* ---------- boot ---------- */
@@ -2925,10 +3020,9 @@ body.diving #grid { opacity: .25; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sync({ nosave: true }); if (!saveT) persistNow({ baseline: true }); if (!touched) fit(); });
   addEventListener('resize', resize);
   requestAnimationFrame(frame);
-  initCloud();
-  let tourSeen = false;
-  try { tourSeen = !!localStorage.getItem(TOUR_KEY); } catch (e) {}
-  setTimeout(() => { if (!tourSeen) tourStart(0); else if (!firstVisit) toast('Welcome back. Your sea is where you left it.'); }, 600);
+  const cloudReady = initCloud();
+  setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
+  window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();
 </script>
 </body>
