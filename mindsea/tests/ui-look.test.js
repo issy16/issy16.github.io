@@ -2,6 +2,7 @@
 // Paste into the browser console on http://localhost:8000/mindsea/ and press Enter.
 // A FAIL means the look changed. Fix the page, or update the spec here and in ui-look.md if the change was asked for.
 (async () => {
+  const aiWas = document.documentElement.dataset.ai; document.documentElement.dataset.ai = 'off';   // the 7-card tour; tour-ai.test.js covers the AI card
   const $ = q => document.querySelector(q);
   const wait = (ms = 300) => new Promise(r => setTimeout(r, ms));
   // The card pops in from scale(.85). A hidden pane slows animations down, so jump to the end state before measuring.
@@ -79,6 +80,8 @@
   check('card titles', cards.join(' / '), 'Name an idea / Add a branch / Add a sibling / Move around / Your maps / You’re set');
   check('last button text', $('#tourNext').textContent, 'Done');
   $('#tourNext').click(); await wait();
+
+  if (aiWas === undefined) delete document.documentElement.dataset.ai; else document.documentElement.dataset.ai = aiWas;
 
   window.uiLookResults = results;
   const failed = results.filter(r => !r.ok);

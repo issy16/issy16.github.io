@@ -2,6 +2,7 @@
 // Paste into the browser console on http://localhost:8000/mindsea/ and press Enter.
 // Creates a new empty map (left behind afterwards) and drives the real buttons, keys and pointer events.
 (async () => {
+  const aiWas = document.documentElement.dataset.ai; document.documentElement.dataset.ai = 'off';   // the 7-card tour; tour-ai.test.js covers the AI card
   const $ = q => document.querySelector(q), $$ = q => [...document.querySelectorAll(q)];
   const wait = (ms = 350) => new Promise(r => setTimeout(r, ms));
   const card = () => $('#tour').hidden ? '(ended)' : $('#tourHead').textContent;
@@ -110,6 +111,8 @@
   await next();
   check('12c Next on card 4 → "Temples"', card() === 'Move around' && texts().includes('Temples'), texts());
   await skip();
+
+  if (aiWas === undefined) delete document.documentElement.dataset.ai; else document.documentElement.dataset.ai = aiWas;
 
   window.tourAdvanceResults = results;
   const failed = results.filter(r => !r.ok);

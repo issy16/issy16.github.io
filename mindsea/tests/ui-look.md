@@ -15,6 +15,9 @@ The look is fixed. A change to anything below needs to be asked for. After any v
 | Map ideas | Silkscreen, radius 3px, 1px border |
 
 ## Tour card (Coral theme)
+
+The script turns AI off for its run (and puts it back), so it checks the 7-card tour even when you're signed in as the owner. The AI card is in [tour-ai.md](tour-ai.md).
+
 | Item | Value |
 |---|---|
 | Card | 320px wide, radius 16px, coral border `#ff9b6e`, background `#2a1a22`, text `#fff1ea`, padding 12px, z-index 38 |

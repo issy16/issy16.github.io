@@ -2,6 +2,7 @@
 // Paste into the browser console on http://localhost:8000/mindsea/ and press Enter.
 // It drives the real buttons (Next, Back, Skip, Maps, ?) and checks the card, the drawer and whether the card is hidden.
 (async () => {
+  const aiWas = document.documentElement.dataset.ai; document.documentElement.dataset.ai = 'off';   // the 7-card tour; tour-ai.test.js covers the AI card
   const $ = q => document.querySelector(q);
   const wait = (ms = 350) => new Promise(r => setTimeout(r, ms));
   const state = () => ({
@@ -84,6 +85,8 @@
 
   await start(); await next(); await next(); await skip();
   check('12 Skip on card 3', { card: '(ended)', drawer: 'closed' });
+
+  if (aiWas === undefined) delete document.documentElement.dataset.ai; else document.documentElement.dataset.ai = aiWas;
 
   window.tourDrawerResults = results;   // also kept here, for reading the run from another tool
   const failed = results.filter(r => !r.ok);

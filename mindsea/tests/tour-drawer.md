@@ -22,6 +22,8 @@ Run [tour-drawer.test.js](tour-drawer.test.js) to check cases 1–12 automatical
 | 14 | 375px phone width, cards 5–7 | Same results as cases 5, 8 and 9 |
 
 ## Running the script
+The script turns AI off for its run (and puts it back), so it checks the 7-card tour even when you're signed in as the owner. The AI card is in [tour-ai.md](tour-ai.md).
+
 1. Serve the repo: `python3 -m http.server 8000`, then open `http://localhost:8000/mindsea/`.
 2. Open DevTools → Console, paste the contents of `tour-drawer.test.js`, press Enter.
 3. It prints PASS / FAIL for each case, then a summary. It leaves the tour closed and the drawer closed.
