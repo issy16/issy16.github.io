@@ -45,6 +45,7 @@ body {
   background: var(--abyss); color: var(--ink);
   font-family: var(--body); font-size: 15px; line-height: 1.5;
   overflow: hidden; -webkit-font-smoothing: antialiased;
+  touch-action: pan-x pan-y;   /* no page pinch or double-tap zoom: the map zooms itself (#stage) */
   padding-left: var(--gutter-l); padding-right: var(--gutter-r);
 }
 :focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
@@ -1606,9 +1607,12 @@ body.diving #grid { opacity: .25; }
     bgK = k; bgDive = !!diving; bgAt = performance.now(); bgBase = mix([8, 23, 50], [3, 6, 16], k);
   }
   function resize() {
-    dpr = 1; W = innerWidth; Hh = innerHeight; bgK = -1; seaDirty = true;
+    // The layout viewport, which the fixed canvas covers. innerWidth shrinks while a phone page is pinch-zoomed,
+    // and a canvas sized from it left a dark strip on the right after zooming back out.
+    const de = document.documentElement;
+    dpr = 1; W = de.clientWidth || innerWidth; Hh = de.clientHeight || innerHeight; bgK = -1; seaDirty = true;
     canvas.width = Math.round(W * dpr); canvas.height = Math.round(Hh * dpr);
-    canvas.style.width = W + 'px'; canvas.style.height = Hh + 'px';
+    canvas.style.width = '100%'; canvas.style.height = '100%';
     const n = Math.min(170, Math.round(W * Hh / 11000)); parts = [];
     for (let i = 0; i < n; i++) {
       const glow = Math.random() < .12;
@@ -3221,6 +3225,9 @@ body.diving #grid { opacity: .25; }
   if (!reduce) { const goal = Object.assign({}, cam); cam.s *= .7; cam.x = innerWidth / 2 - (innerWidth / 2 - goal.x) * .7; cam.y = innerHeight / 2 - (innerHeight / 2 - goal.y) * .7; camGoal = goal; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sync({ nosave: true }); if (!saveT) persistNow({ baseline: true }); if (!touched) fit(); });
   addEventListener('resize', resize);
+  // Safari ignores touch-action for pinch: block its page zoom too, so the toolbar, dock and tour ring stay put.
+  // Pointer events still arrive, so pinching the map zooms the map.
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
   requestAnimationFrame(frame);
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
