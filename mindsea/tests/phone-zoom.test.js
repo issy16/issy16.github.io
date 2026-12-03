@@ -16,6 +16,9 @@
   const got = { canvas: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], viewport: [de.clientWidth, de.clientHeight] };
   check('4 Sea canvas covers the layout viewport', r.left <= 0 && r.top <= 0 && r.right >= de.clientWidth - 1 && r.bottom >= de.clientHeight - 1, got);
 
+  const vp = (document.querySelector('meta[name="viewport"]') || {}).content || '';
+  check('4b Viewport has maximum-scale=1 (no iOS auto-zoom on edit)', /maximum-scale=1(\D|$)/.test(vp), vp);
+
   const failed = results.filter(r => r.ok === false).length;
   console[failed ? 'error' : 'log'](`phone-zoom: ${results.filter(r => r.ok).length} passed, ${failed} failed`);
   window.phoneZoomResults = results;
