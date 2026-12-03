@@ -102,6 +102,15 @@
     const fresh = labels.every(t => !others.includes(key(t))) && new Set(labels.map(key)).size === labels.length;
     check(names[0], L.added.length <= 6 && fresh && (L.added.length > 0 || !!L.said) && kidsText() === n0 + L.added.length, { added: labels, said: L.said, turns: L.turns });
     check(names[2], L.turns >= 1 && L.turns <= X.maxTurns, { turns: L.turns });
+    // 10: the map is already arranged around the expanded idea, so Arrange (Shift T) with it selected moves nothing.
+    if (L.added.length) {
+      const pos = () => [...document.querySelectorAll('#world .node')].map(n => n.dataset.id + n.style.transform).join('|');
+      await wait(1500); const p1 = pos();
+      document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'T', shiftKey: true, bubbles: true, cancelable: true }));
+      await wait(1500); const p2 = pos();
+      check('10 After Expand the area is already arranged', p1 === p2, { same: p1 === p2 });
+      $('#bUndo').click(); await wait(400);   // the Arrange step
+    } else skip('10 After Expand the area is already arranged', 'Claude added nothing');
     if (L.added.length) { $('#bUndo').click(); await wait(500); }
     check(names[1], kidsText() === n0 && L.added.every(k => !document.querySelector(`#world .node[data-id="${k}"]`)), { before: n0, after: kidsText() });
   }

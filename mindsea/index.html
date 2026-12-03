@@ -1048,8 +1048,37 @@ body.diving #grid { opacity: .25; }
   }
   function runLayout(mode, hosts) {
     layoutMode = mode; layoutRel = {};
-    hosts.forEach(h => { if (!doc.nodes[h]) return; const n = N(h); const side = n.parent ? (Math.sign(n.x - N(n.parent).x) || 1) : 1; layoutNode(h, side); applyRel(h); });
+    hosts.forEach(h => { if (!doc.nodes[h]) return; const n = N(h); const side = n.parent ? (Math.sign(n.x - N(n.parent).x) || 1) : 1; layoutNode(h, side); applyRel(h); makeRoom(h); });
     dirty = true;
+  }
+  // A tidied area can grow taller than before and run into the branches next to it.
+  // Walk up from the area: at each level push the sibling branches apart (keeping their order and x),
+  // so nothing overlaps. Branches only move as whole subtrees, so each one keeps its own layout.
+  function makeRoom(id) {
+    const vis = visibleSet();
+    const extent = k => { let top = Infinity, bottom = -Infinity; subtree(k).forEach(d => { if (!vis.has(d)) return; const n = N(d), h = size(d).h; top = Math.min(top, n.y - h / 2); bottom = Math.max(bottom, n.y + h / 2); }); return { top, bottom }; };
+    const shift = (k, dy) => subtree(k).forEach(d => { N(d).y += dy; });
+    for (let c = id; N(c).parent; c = N(c).parent) {
+      const p = N(c).parent, gap = p === doc.root ? VG_ROOT : VG;
+      if (N(p).collapsed) continue;
+      for (const sd of [1, -1]) {
+        const list = N(p).kids.filter(k => (Math.sign(N(k).x - N(p).x) || 1) === sd);
+        if (list.length < 2) continue;
+        const items = list.map(k => ({ k, ...extent(k) })).sort((x, y) => x.top - y.top);
+        const at = items.findIndex(it => it.k === c);
+        // the branch we came from stays put; siblings below move down, siblings above move up
+        for (let i = at + 1, prev = at >= 0 ? items[at].bottom : -Infinity; i < items.length; i++) {
+          const it = items[i], dy = prev + gap - it.top;
+          if (dy > 0) { shift(it.k, dy); it.top += dy; it.bottom += dy; }
+          prev = it.bottom;
+        }
+        for (let i = at - 1, next = at >= 0 ? items[at].top : Infinity; i >= 0; i--) {
+          const it = items[i], dy = it.bottom + gap - next;
+          if (dy > 0) { shift(it.k, -dy); it.top -= dy; it.bottom -= dy; }
+          next = it.top;
+        }
+      }
+    }
   }
   function tidy(mode = 'arrange') { runLayout(mode, [doc.root, ...freeRoots()]); }
   const areaHost = id => N(id).parent || id;
@@ -2833,6 +2862,12 @@ body.diving #grid { opacity: .25; }
         if (data.stop_reason !== 'tool_use' || !uses.length) break;
         messages.push({ role: 'user', content: uses.map(b => runExpandTool(b, st)) });   // all results in one message
         if (doc !== st.doc) return;
+      }
+      // Same as Tidy → Arrange with the expanded idea selected: its level (the whole map for the central idea).
+      // Inside the expand's own undo step, so one undo removes the ideas and the new layout together.
+      if (st.added.length && doc === st.doc && doc.nodes[id]) {
+        runLayout('arrange', id === doc.root ? [doc.root, ...freeRoots()] : [areaHost(id)]);
+        scheduleSave(); ensureVisible(id);
       }
       toast(st.added.length ? `Added ${st.added.length} idea${st.added.length > 1 ? 's' : ''}` : (st.said || 'No new ideas this time'));
     } catch (e) {

@@ -71,6 +71,22 @@
   ur[1].click(); await wait(400); const redone = shows('a', 'b');
   check('7 Undo / Redo are icons and still work', icons && undone && redone, { icons, undone, redone });
 
+  // 9: a tidied area that grows pushes the branches next to it aside (Auto off, so only Tidy moves things)
+  const autoWas = $('#bAuto').getAttribute('aria-pressed') === 'true';
+  if (autoWas) { await key('a', {}, document.body); }
+  for (const t of ['c2', 'c3', 'c4', 'c5', 'c6', 'c7', 'c8']) await child('B1', t);
+  await select(byText('c')); await key('T', { shiftKey: true }, document.body);
+  const posNow = () => nodes().map(n => n.style.transform).join('|');
+  for (let i = 0, last = ''; i < 40; i++) { await wait(200); const p = posNow(); if (p === last) break; last = p; }   // wait for the move to settle
+  const boxes = nodes().map(n => { const b = n.getBoundingClientRect(); return { t: n.querySelector('.txt').textContent, b }; });
+  const overlaps = [];
+  for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+    const p = boxes[i].b, q = boxes[j].b;
+    if (p.left < q.right - 1 && q.left < p.right - 1 && p.top < q.bottom - 1 && q.top < p.bottom - 1) overlaps.push([boxes[i].t, boxes[j].t]);
+  }
+  check('9 Arrange around a deep idea: no branches overlap', overlaps.length === 0, { overlaps });
+  if (autoWas) { await key('a', {}, document.body); }
+
   // clean up: delete the test map
   $('#bMaps').click(); await wait(); $('#bPick').click(); await wait();
   const row = $$('#mapList .mapbtn').find(b => b.querySelector('strong').textContent === 'zz-tidy-scope');
