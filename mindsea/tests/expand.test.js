@@ -28,22 +28,28 @@
     check('2 Owner: Expand button shown', shown(), { shown: shown() });
   }
 
-  // 11: label says AI; app tooltip (no native title) shows at once on focus. Forces data-ai="on" for the look only, then restores it.
+  // 11: label says AI; tooltip card (no native title) shows at once on focus. Forces data-ai="on" for the look only, then restores it.
   if (btn) {
     const ai0 = document.documentElement.dataset.ai;
     document.documentElement.dataset.ai = 'on';
     const tip = document.getElementById(btn.getAttribute('aria-describedby') || '');
     const label = btn.textContent.replace(tip ? tip.textContent : '', '').replace(/\s+/g, ' ').trim();
+    btn.dispatchEvent(new PointerEvent('pointerenter'));   // as a real hover does; focus() alone fires no event while the window is in the background
     btn.focus();
     document.getAnimations().forEach(a => a.finish());
+    const tr = tip ? tip.getBoundingClientRect() : { left: 0, right: 0 };
+    const inView = tr.left >= 0 && tr.right <= innerWidth;
     const fv = btn.matches(':focus-visible');
     const tipOn = tip && getComputedStyle(tip).visibility === 'visible' && +getComputedStyle(tip).opacity > 0;
     const ruleOn = [...document.styleSheets].some(ss => { try { return [...ss.cssRules].some(r => /#bExpand:focus-visible \.tip/.test(r.cssText) && /opacity: 1/.test(r.cssText)); } catch { return false; } });
     btn.blur();
     document.documentElement.dataset.ai = ai0;
-    check('11 Label "AI Expand", app tooltip "Add ideas with AI", no native title',
-      /^AI Expand E$/i.test(label) && !!btn.querySelector('svg.spark') && !btn.hasAttribute('title') && tip && tip.getAttribute('role') === 'tooltip' && tip.textContent === 'Add ideas with AI' && (fv ? tipOn : ruleOn),
-      { label, title: btn.getAttribute('title'), tip: tip && tip.textContent, focusVisible: fv, tipOn, ruleOn });
+    const part = q => tip && tip.querySelector(q) ? tip.querySelector(q).textContent.trim() : '';
+    const card = { head: part('.tip-head'), t: part('.tip-t'), b: part('.tip-b'), preview: !!(tip && tip.querySelector('svg.tip-pv')) && tip.querySelectorAll('.pv-g').length === 3 };
+    check('11 Label "AI Expand", tooltip card (AI Expand strip, preview, two lines), no native title',
+      /^AI Expand E$/i.test(label) && !!btn.querySelector(':scope > svg.spark') && !btn.hasAttribute('title') && tip && tip.getAttribute('role') === 'tooltip'
+        && card.head === 'AI Expand' && card.t === 'See where this idea could go.' && card.b === 'AI reads your map and adds new branches here.' && card.preview && inView && (fv ? tipOn : ruleOn),
+      { label, title: btn.getAttribute('title'), card, inView, focusVisible: fv, tipOn, ruleOn });
   }
 
   // 6 (offline): bad inputs give is_error and change nothing

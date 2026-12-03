@@ -184,7 +184,7 @@ body.dragging #stage, body.dragging .node, body.panning .node { cursor: grabbing
   background: rgba(13, 21, 40, .96);
   box-shadow: 4px 4px 0 rgba(255, 92, 151, .22);
 }
-.dock .panel-label span:last-child { margin-left: auto; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; font-family: var(--mono); letter-spacing: 0; }
+.dock .panel-label span:last-child { margin-inline: auto; text-align: center; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; font-family: var(--mono); letter-spacing: 0; }
 .dock-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding-bottom: 3px; }
 .sep { width: 1.5px; align-self: stretch; background: var(--line-soft); flex: none; margin: 0 2px; }
 .swatches { display: flex; gap: 5px; flex: none; }
@@ -253,7 +253,29 @@ body.diving #grid { opacity: .25; }
 #bRedo .uico { transform: scaleX(-1); }
 .spark { display: block; width: 10px; height: 10px; margin-right: -2px; shape-rendering: crispEdges; fill: var(--pink-ink); }
 #bExpand { position: relative; }
-.tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 30; padding: 4px 8px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 4px; color: var(--ink); font: 12px/1.3 var(--body); letter-spacing: 0; text-transform: none; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+.tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(calc(-50% + var(--dx, 0px))); z-index: 30; width: max-content; max-width: min(300px, 92vw); overflow: hidden; background: var(--panel); border: 1.5px solid var(--pink-2); border-radius: 4px; color: var(--ink); font: 12px/1.45 var(--body); letter-spacing: 0; text-transform: none; white-space: normal; text-align: left; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+.tip-head { display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--pink-3); color: var(--pink-ink); font: 11px var(--label); letter-spacing: .06em; text-transform: uppercase; }
+.tip-body { display: flex; align-items: center; gap: 10px; padding: 10px; }
+.tip-txt { display: block; }
+.tip-t { display: block; font-size: 13px; font-weight: 500; color: var(--ink); }
+.tip-b { display: block; margin-top: 2px; color: var(--muted); }
+.tip-pv { display: block; flex: none; width: 92px; height: 64px; }
+.pv-n { fill: var(--panel-2); stroke: var(--pink); stroke-width: 1.5; }
+.pv-l { fill: none; stroke: var(--pink-ink); stroke-width: 1.5; stroke-dasharray: 40; }
+.pv-g { fill: var(--pink-3); stroke: var(--pink-2); stroke-dasharray: 3 2; transform-box: fill-box; transform-origin: left center; }
+@keyframes pvGrow { from { stroke-dashoffset: 40; } to { stroke-dashoffset: 0; } }
+@keyframes pvPop { from { opacity: 0; transform: scale(.6); } to { opacity: 1; transform: scale(1); } }
+#bExpand:focus-visible .pv-l { animation: pvGrow .6s ease-out both; }
+#bExpand:focus-visible .pv-g { animation: pvPop .35s ease-out .35s both; }
+#bExpand:focus-visible .pv-l:nth-of-type(2) { animation-delay: .08s; }
+#bExpand:focus-visible .pv-l:nth-of-type(3) { animation-delay: .16s; }
+@media (hover: hover) {
+  #bExpand:hover .pv-l { animation: pvGrow .6s ease-out both; }
+  #bExpand:hover .pv-g { animation: pvPop .35s ease-out .35s both; }
+  #bExpand:hover .pv-l:nth-of-type(2) { animation-delay: .08s; }
+  #bExpand:hover .pv-l:nth-of-type(3) { animation-delay: .16s; }
+}
+@media (prefers-reduced-motion: reduce) { #bExpand .pv-l, #bExpand .pv-g { animation: none !important; } }
 #bExpand:focus-visible .tip { opacity: 1; visibility: visible; }
 @media (hover: hover) { #bExpand:hover .tip { opacity: 1; visibility: visible; } }
 #bAccount .pico { display: none; width: 14px; height: 14px; shape-rendering: crispEdges; fill: currentColor; }
@@ -512,7 +534,7 @@ body.diving #grid { opacity: .25; }
     <button class="key needsel" id="bEdit" type="button">Edit <kbd>Space</kbd></button>
     <button class="key needsel" id="bLink" type="button">Link <kbd>L</kbd></button>
     <button class="key needsel" id="bFold" type="button">Fold <kbd>F</kbd></button>
-    <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand <kbd>E</kbd><span class="tip" id="expandTip" role="tooltip">Add ideas with AI</span></button>
+    <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand <kbd>E</kbd><span class="tip" id="expandTip" role="tooltip"><span class="tip-head"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand</span><span class="tip-body"><svg class="tip-pv" viewBox="0 0 92 64" aria-hidden="true"><rect class="pv-n" x="2" y="25" width="30" height="14" rx="3"/><path class="pv-l" d="M32 32 C44 32 44 10 56 10"/><path class="pv-l" d="M32 32 H56"/><path class="pv-l" d="M32 32 C44 32 44 54 56 54"/><rect class="pv-g" x="56" y="4" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="26" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="48" width="32" height="12" rx="3"/></svg><span class="tip-txt"><span class="tip-t">See where this idea could go.</span> <span class="tip-b">AI reads your map and adds new branches here.</span></span></span></span></button>
     <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area <kbd>S</kbd></button>
     <span class="sep needsel"></span>
     <div class="swatches needsel" id="swatches" role="group" aria-label="Branch color"></div>
@@ -1956,6 +1978,7 @@ body.diving #grid { opacity: .25; }
     $('#bParent').disabled = !has || (msel.size < 2 && !N(sel).parent);
     if (msel.size > 1) $('#dockName').textContent = `${msel.size} ideas selected · + Parent groups them`;
     $('#bUndo').disabled = !undo.length; $('#bRedo').disabled = !redo.length;
+    if (has && typeof placeTip === 'function') requestAnimationFrame(placeTip);   // the dock row reflows when the selection changes
     const c = has ? colorOf(sel) : null;
     $('#bColors').disabled = !has;
     if (!has) closeColorMenu();
@@ -2090,6 +2113,17 @@ body.diving #grid { opacity: .25; }
   $('#bEdit').addEventListener('click', () => startEdit(sel));
   $('#bFold').addEventListener('click', () => toggleFold(sel));
   $('#bExpand').addEventListener('click', () => expandIdea(sel));
+  // Keep the tooltip card inside the window: shift it sideways when the button sits near an edge.
+  function placeTip() {
+    const t = $('#expandTip'); t.style.setProperty('--dx', '0px');
+    const r = t.getBoundingClientRect(), m = 8;
+    let dx = 0;
+    if (r.right > innerWidth - m) dx = innerWidth - m - r.right;
+    if (r.left + dx < m) dx = m - r.left;
+    t.style.setProperty('--dx', Math.round(dx) + 'px');
+  }
+  ['pointerenter', 'focus'].forEach(ev => $('#bExpand').addEventListener(ev, placeTip));
+  addEventListener('resize', placeTip);
   $('#bDel').addEventListener('click', () => removeNode(sel));
   $('#bUndo').addEventListener('click', doUndo);
   $('#bRedo').addEventListener('click', doRedo);
