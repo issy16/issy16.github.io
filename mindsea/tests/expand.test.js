@@ -35,22 +35,34 @@
     const before = snapMap();
     const anyId = $('#world .node').dataset.id;
     // A state from another map: the runner must refuse ("map was closed").
-    const probe = X.run({ id: 't0', name: 'get_context', input: { node_id: anyId } }, { doc: {}, target: anyId, added: [] });
+    const probe = X.run({ id: 't0', name: 'get_map', input: {} }, { doc: {}, target: anyId, added: [] });
     const closedOk = probe.is_error === true && /closed/.test(probe.content);
     const live = X.stateFor ? X.stateFor(anyId) : null;
     const cases = live ? [
-      ['bad id', { id: 't1', name: 'get_context', input: { node_id: 'nope' } }],
+      ['missing selected node', { id: 't1', name: 'get_map', input: {} }, { ...live, target: 'nope' }],
       ['wrong parent', { id: 't2', name: 'add_ideas', input: { parent_id: 'nope', ideas: ['a'] } }],
       ['empty list', { id: 't3', name: 'add_ideas', input: { parent_id: anyId, ideas: [] } }],
       ['unknown tool', { id: 't4', name: 'delete_all', input: {} }],
-    ].map(([n, b]) => [n, X.run(b, live)]) : [];
+    ].map(([n, b, st2]) => [n, X.run(b, st2 || live)]) : [];
     const allErr = cases.length && cases.every(([, r]) => r.is_error === true && r.type === 'tool_result');
     check('6 Bad tool input: is_error, map unchanged', closedOk && allErr && snapMap() === before, { closedOk, cases: cases.map(([n, r]) => [n, r.content]) });
-    if (live) { const ctx = X.run({ id: 't5', name: 'get_context', input: { node_id: anyId } }, live); check('6b get_context returns path/siblings/children', !ctx.is_error && Array.isArray(JSON.parse(ctx.content).path), ctx.content); }
+    if (live) {
+      const ids = [...document.querySelectorAll('#world .node')].map(n => n.dataset.id);
+      const textOf = k => { const el = document.querySelector(`#world .node[data-id="${k}"] .txt`); return el ? el.textContent.trim() : ''; };
+      const map = X.run({ id: 't5', name: 'get_map', input: {} }, live).content;
+      const other = ids.find(k => k !== anyId && textOf(k));
+      check('6b get_map returns the whole outline with the marker', map.includes(`◀ SELECTED (id: ${anyId})`) && map.includes(textOf(other)), map.slice(0, 300));
+      // 7: an idea that already exists in another branch is not added again
+      const far = [...ids].reverse().find(k => k !== anyId && textOf(k));
+      const before7 = ids.length;
+      const dup = X.run({ id: 't6', name: 'add_ideas', input: { parent_id: anyId, ideas: [textOf(far).toUpperCase() + ' ?'] } }, X.stateFor(anyId));
+      if (!dup.is_error) { $('#bUndo').click(); await wait(500); }   // a failed run must not leave the idea behind
+      check('7 Idea from another branch is skipped', dup.is_error === true && document.querySelectorAll('#world .node').length === before7, dup.content);
+    }
   }
 
   // 3 / 4 / 5 (live)
-  const names = ['3 Expand adds 3–6 new children, no repeats', '4 One undo removes them all', '5 At most 4 turns'];
+  const names = ['3 Expand adds 0–6 new children, none matching the map', '4 One undo removes them all', '5 At most 4 turns'];
   if (!owner) names.forEach(n => skip(n, 'sign in as the owner'));
   else if (!window.expandLive) names.forEach(n => skip(n, 'set window.expandLive = true to spend a call'));
   else {
@@ -60,8 +72,12 @@
     window.lastExpand = null;
     await X.expand(id);
     const L = window.lastExpand || { added: [], turns: 0 };
-    const labels = L.added.map(k => { const el = document.querySelector(`#world .node[data-id="${k}"] .txt`); return el && el.textContent; });
-    check(names[0], L.added.length >= 3 && L.added.length <= 6 && new Set(labels.map(s => (s || '').toLowerCase())).size === labels.length && kidsText() === n0 + L.added.length, { added: labels, turns: L.turns });
+    const textOf = k => { const el = document.querySelector(`#world .node[data-id="${k}"] .txt`); return el ? el.textContent.trim() : ''; };
+    const key = t => (t || '').replace(/\s+/g, ' ').trim().replace(/[\s?？.。!！]+$/, '').toLowerCase();
+    const labels = L.added.map(textOf);
+    const others = [...document.querySelectorAll('#world .node')].map(n => n.dataset.id).filter(k => !L.added.includes(k)).map(k => key(textOf(k)));
+    const fresh = labels.every(t => !others.includes(key(t))) && new Set(labels.map(key)).size === labels.length;
+    check(names[0], L.added.length <= 6 && fresh && (L.added.length > 0 || !!L.said) && kidsText() === n0 + L.added.length, { added: labels, said: L.said, turns: L.turns });
     check(names[2], L.turns >= 1 && L.turns <= X.maxTurns, { turns: L.turns });
     if (L.added.length) { $('#bUndo').click(); await wait(500); }
     check(names[1], kidsText() === n0 && L.added.every(k => !document.querySelector(`#world .node[data-id="${k}"]`)), { before: n0, after: kidsText() });
