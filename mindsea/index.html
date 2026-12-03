@@ -2612,7 +2612,15 @@ body.diving #grid { opacity: .25; }
   const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
   // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
-  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, starting: false, deferred: null };
+  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, starting: false, deferred: null, isOwner: false };
+  // AI is owner-only. The `ai` Edge Function enforces it (403 for everyone else); this only decides what the page shows.
+  function setAi(on) { cloud.isOwner = !!on; document.documentElement.dataset.ai = on ? 'on' : 'off'; }
+  async function checkAi(uid) {
+    let ok = false;
+    try { const { data, error } = await cloud.sb.functions.invoke('ai', { body: { op: 'check' } }); ok = !error && !!data && data.owner === true; } catch (e) {}
+    if (cloud.user && cloud.user.id === uid) setAi(ok);   // ignore a late answer for an account that already left
+  }
+  setAi(false);
   function applyDeferred() { if (cloud.deferred && !editing && !labelEditing) { const r = cloud.deferred; cloud.deferred = null; queueApply(r); } }
   const REDIRECT = () => location.origin + location.pathname;
 
@@ -2704,7 +2712,7 @@ body.diving #grid { opacity: .25; }
   }
   async function onSession(session, event) {
     const u = session && session.user;
-    if (!u) { if (cloud.user) teardown(); cloud.user = null; setCloud('off'); switchStore(null); return; }
+    if (!u) { if (cloud.user) teardown(); setAi(false); cloud.user = null; setCloud('off'); switchStore(null); return; }
     if (cloud.user && cloud.user.id === u.id) return;
     if (cloud.starting) return;
     if (cloud.user) teardown();   // another account signed in without signing out first
@@ -2714,11 +2722,13 @@ body.diving #grid { opacity: .25; }
       const adopted = fromGuest ? switchStore(u.id, { adopt: true }) : 0;
       subscribe();
       await pullAll();
+      checkAi(u.id);
       if (adopted) toast(`Moved ${adopted} ${adopted === 1 ? 'map' : 'maps'} from this browser into your account.`);
       else if (event === 'SIGNED_IN') toast(`Signed in as ${u.email || 'you'}. Your maps now sync across devices.`);
     } finally { cloud.starting = false; }
   }
   function teardown() {
+    setAi(false);
     if (cloud.channel) { try { cloud.sb.removeChannel(cloud.channel); } catch (e) {} cloud.channel = null; }
     clearTimeout(cloud.pushT);
   }
