@@ -9,9 +9,10 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 const OWNERS = (Deno.env.get("OWNER_IDS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const ORIGINS = ["https://issy16.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
-const MODEL = "claude-opus-5-5";
+const MODEL = "claude-haiku-5-5";   // cheapest; no server-side refusal fallback on Haiku
 const MAX_TOKENS = 8000;          // hard cap per call, whatever the page asks for
 const MAX_BODY = 200_000;         // bytes
+const EFFORTS = ["low", "medium", "high"];
 
 const supabase = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -49,23 +50,23 @@ Deno.serve(async (req) => {
   // 3. Owner request.
   const raw = await req.text();
   if (raw.length > MAX_BODY) return reply(413, { error: "too_big" });
-  let body: { op?: string; system?: string; messages?: unknown; tools?: unknown };
+  let body: { op?: string; system?: string; messages?: unknown; tools?: unknown; effort?: string };
   try { body = JSON.parse(raw || "{}"); } catch { return reply(400, { error: "bad_json" }); }
 
   if (body.op === "check") return reply(200, { owner: true });
   if (body.op !== "chat" || !Array.isArray(body.messages)) return reply(400, { error: "bad_op" });
 
   try {
-    // Model and max_tokens are fixed here; the page only sends system, messages and tools.
-    const msg = await anthropic.beta.messages.create({
+    // Model and max_tokens are fixed here; the page only sends system, messages, tools and effort.
+    const effort = EFFORTS.includes(body.effort ?? "") ? body.effort : undefined;
+    const msg = await anthropic.messages.create({
       model: MODEL,
       max_tokens: MAX_TOKENS,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      ...(effort ? { output_config: { effort } } : {}),
       ...(typeof body.system === "string" ? { system: body.system } : {}),
       ...(Array.isArray(body.tools) ? { tools: body.tools } : {}),
       messages: body.messages,
-    } as Anthropic.Beta.Messages.MessageCreateParamsNonStreaming);
+    } as Anthropic.Messages.MessageCreateParamsNonStreaming);
     return reply(200, msg);
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return reply(429, { error: "rate_limited" });

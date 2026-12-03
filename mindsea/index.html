@@ -39,6 +39,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
+html:not([data-ai="on"]) .ai-only { display: none !important; }
 html, body { height: 100%; }
 body {
   background: var(--abyss); color: var(--ink);
@@ -506,6 +507,7 @@ body.diving #grid { opacity: .25; }
     <button class="key needsel" id="bEdit" type="button">Edit <kbd>Space</kbd></button>
     <button class="key needsel" id="bLink" type="button">Link <kbd>L</kbd></button>
     <button class="key needsel" id="bFold" type="button">Fold <kbd>F</kbd></button>
+    <button class="key needsel ai-only" id="bExpand" type="button" title="Claude adds ideas under this one">Expand <kbd>E</kbd></button>
     <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area <kbd>S</kbd></button>
     <span class="sep needsel"></span>
     <div class="swatches needsel" id="swatches" role="group" aria-label="Branch color"></div>
@@ -1894,6 +1896,7 @@ body.diving #grid { opacity: .25; }
       case 'n': case 'N': addFreeCenter(); break;
       case 'd': case 'D': toggleDive(); break;
       case 't': case 'T': tidyNow(e.shiftKey ? 'arrange' : 'cleanup'); break;
+      case 'e': case 'E': if (cloud.isOwner) expandIdea(sel); break;
       case 'f': case 'F': if (sel) toggleFold(sel); else toast('Select an idea first, then press F to fold or unfold it'); break;
       case '0': fit(); break;
       case 'a': case 'A': toggleAuto(); break;
@@ -2052,6 +2055,7 @@ body.diving #grid { opacity: .25; }
   $('#bUnlink').addEventListener('click', () => removeLink(selLink));
   $('#bEdit').addEventListener('click', () => startEdit(sel));
   $('#bFold').addEventListener('click', () => toggleFold(sel));
+  $('#bExpand').addEventListener('click', () => expandIdea(sel));
   $('#bDel').addEventListener('click', () => removeNode(sel));
   $('#bUndo').addEventListener('click', doUndo);
   $('#bRedo').addEventListener('click', doRedo);
@@ -2715,6 +2719,98 @@ body.diving #grid { opacity: .25; }
     if (cloud.user && cloud.user.id === uid) setAi(ok);   // ignore a late answer for an account that already left
   }
   setAi(false);
+
+  /* ---------- AI: Expand (tool use) ----------
+     A manual tool-use loop. Claude asks for tools, the page runs them on `doc`, sends back tool_result,
+     and repeats until Claude stops (max EXPAND_TURNS). The model is chosen by the `ai` Edge Function. */
+  const EXPAND_TURNS = 4, EXPAND_MAX = 8;
+  const EXPAND_SYSTEM = 'You help grow a mind map. You are given one idea to expand. ' +
+    'First call get_context for that idea. Then call add_ideas once with 3 to 6 new child ideas: ' +
+    'short labels (1 to 5 words), in the same language as the map, not repeating its existing children or siblings. ' +
+    'After add_ideas succeeds, reply with one short sentence and stop.';
+  const EXPAND_TOOLS = [
+    { name: 'get_context', strict: true,
+      description: 'Read an idea in the map: its path from the central idea, its siblings and its existing children.',
+      input_schema: { type: 'object', properties: { node_id: { type: 'string', description: 'Id of the idea' } }, required: ['node_id'], additionalProperties: false } },
+    { name: 'add_ideas', strict: true,
+      description: 'Add new child ideas under one idea. Call once with all the new ideas.',
+      input_schema: { type: 'object', properties: {
+        parent_id: { type: 'string', description: 'Id of the idea to add children to' },
+        ideas: { type: 'array', items: { type: 'string' }, description: 'Short labels, 3 to 6 of them' },
+      }, required: ['parent_id', 'ideas'], additionalProperties: false } },
+  ];
+  let expanding = false;
+
+  // Runs one tool_use block on the current map. `st` carries what this expand has done so far.
+  // Returns a tool_result block; bad input gets is_error so Claude can see what went wrong.
+  function runExpandTool(block, st) {
+    const out = (content, isError) => ({ type: 'tool_result', tool_use_id: block.id, content: typeof content === 'string' ? content : JSON.stringify(content), ...(isError ? { is_error: true } : {}) });
+    const inp = block.input || {};
+    if (doc !== st.doc) return out('The map was closed. Stop.', true);
+    if (block.name === 'get_context') {
+      const n = typeof inp.node_id === 'string' && doc.nodes[inp.node_id];
+      if (!n) return out('No idea with that id.', true);
+      const path = []; for (let k = n.id; k; k = N(k).parent) path.unshift(plain(N(k).text) || 'untitled');
+      const sibs = n.parent ? N(n.parent).kids.filter(k => k !== n.id).map(k => plain(N(k).text)) : [];
+      return out({ id: n.id, text: plain(n.text) || 'untitled', path, siblings: sibs, children: n.kids.map(k => plain(N(k).text)) });
+    }
+    if (block.name === 'add_ideas') {
+      const p = typeof inp.parent_id === 'string' && doc.nodes[inp.parent_id];
+      if (!p) return out('No idea with that id.', true);
+      if (p.id !== st.target) return out('Only add ideas under the idea you were asked to expand.', true);
+      if (!Array.isArray(inp.ideas) || !inp.ideas.length) return out('ideas must be a non-empty list of strings.', true);
+      const seen = new Set(p.kids.map(k => plain(N(k).text).toLowerCase()));
+      const labels = [];
+      for (const t of inp.ideas) {
+        const s = typeof t === 'string' ? t.replace(/\s+/g, ' ').trim().slice(0, 80) : '';
+        if (s && !seen.has(s.toLowerCase())) { seen.add(s.toLowerCase()); labels.push(s); }
+        if (labels.length + st.added.length >= EXPAND_MAX) break;
+      }
+      if (!labels.length) return out('All of those already exist. Nothing added.', true);
+      if (!st.snapped) { if (editing) commitEdit(); snap(); st.snapped = true; }
+      p.collapsed = false;
+      for (const s of labels) { const id = addRaw(doc, p.id, s); placeNew(id); st.added.push(id); }
+      sync();
+      st.added.forEach(id => puff(id, 5));
+      return out({ added: labels.length, ids: st.added.slice(-labels.length) });
+    }
+    return out('Unknown tool.', true);
+  }
+
+  async function expandIdea(id) {
+    if (!cloud.isOwner) return;
+    if (!id || !doc.nodes[id]) return toast('Select an idea first, then press E to expand it');
+    if (expanding) return toast('Still expanding…');
+    expanding = true; toast('Thinking…');
+    const st = { doc, target: id, added: [], snapped: false, turns: 0 };
+    const messages = [{ role: 'user', content: `Expand the idea with id "${id}".` }];
+    try {
+      while (st.turns < EXPAND_TURNS) {
+        st.turns++;
+        const { data, error } = await cloud.sb.functions.invoke('ai', { body: { op: 'chat', system: EXPAND_SYSTEM, tools: EXPAND_TOOLS, messages, effort: 'low' } });
+        if (error) {
+          const status = error.context && error.context.status;
+          if (status === 403) { setAi(false); return toast('AI is not available for this account'); }
+          if (status === 429) return toast('AI is busy. Try again in a moment.');
+          return toast('AI error' + (status ? ` (${status})` : ''));
+        }
+        const uses = (data.content || []).filter(b => b.type === 'tool_use');
+        console.debug(`[expand] turn ${st.turns}: ${data.stop_reason}, model ${data.model}`, uses.map(u => `${u.name}(${JSON.stringify(u.input)})`), data.usage);
+        messages.push({ role: 'assistant', content: data.content });   // whole content, unchanged
+        if (data.stop_reason === 'refusal') return toast('AI declined this one');
+        if (data.stop_reason !== 'tool_use' || !uses.length) break;
+        messages.push({ role: 'user', content: uses.map(b => runExpandTool(b, st)) });   // all results in one message
+        if (doc !== st.doc) return;
+      }
+      toast(st.added.length ? `Added ${st.added.length} idea${st.added.length > 1 ? 's' : ''}` : 'No new ideas this time');
+    } catch (e) {
+      toast('AI error');
+    } finally {
+      expanding = false;
+      window.lastExpand = { turns: st.turns, added: st.added.slice(), messages };   // for tests and DevTools
+    }
+  }
+  window.mindseaExpand = { run: runExpandTool, expand: expandIdea, stateFor: id => ({ doc, target: id, added: [], snapped: false }), tools: EXPAND_TOOLS, maxTurns: EXPAND_TURNS };   // for tests/expand.test.js
   function applyDeferred() { if (cloud.deferred && !editing && !labelEditing) { const r = cloud.deferred; cloud.deferred = null; queueApply(r); } }
   const REDIRECT = () => location.origin + location.pathname;
 
