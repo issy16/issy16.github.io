@@ -2794,7 +2794,12 @@ body.diving #grid { opacity: .25; }
       if (!labels.length) return out({ error: 'All of those already exist in the map. Nothing added.', skipped }, true);
       if (!st.snapped) { if (editing) commitEdit(); snap(); st.snapped = true; }
       p.collapsed = false;
-      for (const s of labels) { const id = addRaw(doc, p.id, s); placeNew(id); st.added.push(id); }
+      // Same color rule as + Branch: under the center each new branch gets its own side and the least-used color;
+      // anywhere else children carry no color and inherit their branch's.
+      for (const s of labels) {
+        const id = addRaw(doc, p.id, s, p.id === doc.root ? { side: balanceSide(), color: nextColor() } : null);
+        placeNew(id); st.added.push(id);
+      }
       sync();
       st.added.forEach(id => puff(id, 5));
       return out({ added: labels, ...(skipped.length ? { skipped } : {}) });

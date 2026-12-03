@@ -61,6 +61,29 @@
     }
   }
 
+  // 8 / 9 (offline): colors follow the + Branch rule. Adds through the tool runner, then undoes.
+  if (X) {
+    const colorOf = k => { const el = document.querySelector(`#world .node[data-id="${k}"]`); return el && el.style.getPropertyValue('--c').trim(); };
+    const strokes = () => new Set([...document.querySelectorAll('#edgesG path')].map(p => p.getAttribute('stroke')));
+    const rootId = $('#world .node.root').dataset.id;
+    const st7 = X.stateFor(rootId);
+    const r7 = X.run({ id: 't7', name: 'add_ideas', input: { parent_id: rootId, ideas: ['zz color one', 'zz color two', 'zz color three'] } }, st7);
+    await wait(300);
+    const c7 = st7.added.map(colorOf), s7 = strokes();
+    check('8 Center: each new branch its own color, connectors match', !r7.is_error && c7.length === 3 && new Set(c7).size === 3 && !c7.every(c => c === '#ff5c97') && c7.every(c => s7.has(c)), { colors: c7 });
+    if (st7.added.length) { $('#bUndo').click(); await wait(400); }
+    const kid = document.querySelector('#world .node:not(.root)');
+    if (kid) {
+      const kidId = kid.dataset.id, want = colorOf(kidId);
+      const st8 = X.stateFor(kidId);
+      const r8 = X.run({ id: 't8', name: 'add_ideas', input: { parent_id: kidId, ideas: ['zz inner one', 'zz inner two'] } }, st8);
+      await wait(300);
+      const c8 = st8.added.map(colorOf);
+      check('9 Other idea: new children take that branch color', !r8.is_error && c8.length === 2 && c8.every(c => c === want), { want, colors: c8 });
+      if (st8.added.length) { $('#bUndo').click(); await wait(400); }
+    } else skip('9 Other idea: new children take that branch color', 'map has only the central idea');
+  }
+
   // 3 / 4 / 5 (live)
   const names = ['3 Expand adds 0–6 new children, none matching the map', '4 One undo removes them all', '5 At most 4 turns'];
   if (!owner) names.forEach(n => skip(n, 'sign in as the owner'));
