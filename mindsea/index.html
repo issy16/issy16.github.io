@@ -1700,14 +1700,20 @@ body.diving #grid { opacity: .25; }
 
   /* ---------- main loop ---------- */
   let dragActive = false, nodesSettled = false;
+  // Easing is per frame at 60 fps, scaled by the real frame time so motion is the same speed on 60 and 120 Hz screens.
+  // While glideUntil is ahead (after AI Expand), nodes and camera move slower so new ideas float out calmly.
+  let lastFrame = 0, glideUntil = 0;
+  const perFrame = (r, dt) => 1 - Math.pow(1 - r, dt / 16.7);
   function frameBody(now) {
+    const dt = lastFrame ? Math.min(Math.max(now - lastFrame, 1), 64) : 16.7; lastFrame = now;
+    const gliding = now < glideUntil;
     if (camGoal) {
-      const e = reduce ? 1 : .12;
+      const e = reduce ? 1 : perFrame(gliding ? .06 : .12, dt);
       cam.x += (camGoal.x - cam.x) * e; cam.y += (camGoal.y - cam.y) * e; cam.s += (camGoal.s - cam.s) * e;
       if (Math.abs(camGoal.x - cam.x) < .4 && Math.abs(camGoal.y - cam.y) < .4 && Math.abs(camGoal.s - cam.s) < .0008) { Object.assign(cam, camGoal); camGoal = null; }
     }
     applyCam();
-    const ease = reduce || dragActive ? 1 : .2;
+    const ease = reduce || dragActive ? 1 : perFrame(gliding ? .075 : .2, dt);
     let edgesDirty = dirty;
     if (dirty || dragActive || !nodesSettled) {
     let moving = false;
@@ -2859,6 +2865,24 @@ body.diving #grid { opacity: .25; }
     return lines.join('\n');
   }
   let expanding = false;
+  const expandHosts = id => id === doc.root ? [doc.root, ...freeRoots()] : [areaHost(id)];
+  // Pan (and zoom out only if needed) so the idea and all its new ideas are on screen, between the top bar and the dock.
+  function showArea(ids) {
+    let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+    ids.forEach(k => { if (!doc.nodes[k]) return; const n = N(k), z = size(k); x0 = Math.min(x0, n.x - z.w / 2); x1 = Math.max(x1, n.x + z.w / 2); y0 = Math.min(y0, n.y - z.h / 2); y1 = Math.max(y1, n.y + z.h / 2); });
+    if (!isFinite(x0)) return;
+    const m = innerWidth <= 640 ? 16 : 48, L = m, Rr = innerWidth - m, T = chromeTop() + m, B = innerHeight - chromeBottom() - m;
+    const g = camGoal || cam, minS = innerWidth <= 640 ? .55 : .3;
+    let s = g.s;
+    const fit = Math.min((Rr - L) / ((x1 - x0) * s), (B - T) / ((y1 - y0) * s));
+    if (fit < 1) s = Math.max(minS, s * fit);
+    let cx = g.x, cy = g.y;
+    if (s !== g.s) { cx = (L + Rr) / 2 - (x0 + x1) / 2 * s; cy = (T + B) / 2 - (y0 + y1) / 2 * s; }
+    const sx0 = x0 * s + cx, sx1 = x1 * s + cx, sy0 = y0 * s + cy, sy1 = y1 * s + cy;
+    if (sx1 - sx0 > Rr - L) cx += L - sx0; else if (sx0 < L) cx += L - sx0; else if (sx1 > Rr) cx += Rr - sx1;   // too wide: keep the left (parent) side
+    if (sy1 - sy0 > B - T) cy += T - sy0; else if (sy0 < T) cy += T - sy0; else if (sy1 > B) cy += B - sy1;
+    if (cx !== cam.x || cy !== cam.y || s !== cam.s) camGoal = { s, x: cx, y: cy };
+  }
 
   // Runs one tool_use block on the current map. `st` carries what this expand has done so far.
   // Returns a tool_result block; bad input gets is_error so Claude can see what went wrong.
@@ -2892,7 +2916,12 @@ body.diving #grid { opacity: .25; }
         const id = addRaw(doc, p.id, s, p.id === doc.root ? { side: balanceSide(), color: nextColor() } : null);
         placeNew(id); st.added.push(id);
       }
+      // Measure the new ideas, then lay out right away: each idea glides once from its parent to its final spot
+      // (instead of landing in a rough stack and jumping again when Claude finishes).
       sync();
+      runLayout('arrange', expandHosts(p.id)); runLayout('arrange', expandHosts(p.id)); sync();   // twice: the first pass starts from the rough stack, the second settles it (Shift T then moves nothing)
+      glideUntil = performance.now() + 1400;
+      showArea([p.id, ...st.added]);
       st.added.forEach(id => puff(id, 5));
       return out({ added: labels, ...(skipped.length ? { skipped } : {}) });
     }
@@ -2929,8 +2958,8 @@ body.diving #grid { opacity: .25; }
       // Same as Tidy → Arrange with the expanded idea selected: its level (the whole map for the central idea).
       // Inside the expand's own undo step, so one undo removes the ideas and the new layout together.
       if (st.added.length && doc === st.doc && doc.nodes[id]) {
-        runLayout('arrange', id === doc.root ? [doc.root, ...freeRoots()] : [areaHost(id)]);
-        scheduleSave(); ensureVisible(id);
+        runLayout('arrange', expandHosts(id));
+        scheduleSave(); showArea([id, ...st.added]);
       }
       toast(st.added.length ? `Added ${st.added.length} idea${st.added.length > 1 ? 's' : ''}` : (st.said || 'No new ideas this time'));
     } catch (e) {

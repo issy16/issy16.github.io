@@ -108,6 +108,44 @@
     } else skip('9 Other idea: new children take that branch color', 'map has only the central idea');
   }
 
+  // 12 (offline): new ideas glide once from their parent to an arranged, non-overlapping spot that is on screen.
+  if (X) {
+    const kid = document.querySelector('#world .node:not(.root)') || $('#world .node.root');
+    const pid = kid.dataset.id;
+    // map coordinates (the node's own translate), so the camera panning at the same time doesn't count
+    const center = el => { const m = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(el.style.transform) || [0, 0, 0]; return { x: +m[1] + el.offsetWidth / 2, y: +m[2] + el.offsetHeight / 2 }; };
+    const st = X.stateFor(pid);
+    const r12 = X.run({ id: 't12', name: 'add_ideas', input: { parent_id: pid, ideas: ['zz glide one, a longer idea that wraps onto a second line', 'zz glide two', 'zz glide three, also long enough to wrap'] } }, st);
+    await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const els = () => st.added.map(k => document.querySelector(`#world .node[data-id="${k}"]`)).filter(Boolean);
+    const pEl = document.querySelector(`#world .node[data-id="${pid}"]`);
+    const pc0 = center(pEl), start = els().map(center);
+    await wait(250); const mid = els().map(center);
+    await wait(1800); const end = els().map(center);
+    const d = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+    // right after the add each idea is much nearer its parent than its final spot is: it grows out of the parent
+    const fromParent = start.length === 3 && start.every((c, i) => d(c, pc0) < d(end[i], pc0) * .5);
+    const glides = mid.every((c, i) => d(c, end[i]) > 3);   // still on the way after 250 ms: a glide, not a snap
+    const rects = [pEl, ...els()].map(e => e.getBoundingClientRect());
+    const overlap = rects.some((a, i) => rects.some((b, j) => j > i && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1));
+    const topEdge = $('.topbar').getBoundingClientRect().bottom, dockTop = $('.dock').getBoundingClientRect().top;
+    const onScreen = rects.every(r => r.left >= 0 && r.right <= innerWidth && r.top >= topEdge && r.bottom <= dockTop);
+    const pos = () => [...document.querySelectorAll('#world .node')].map(n => n.dataset.id + n.style.transform).join('|');
+    // Shift T arranges the selected idea's level, so select the parent first (as after a real Expand)
+    if (!pEl.classList.contains('sel')) {
+      const r = pEl.getBoundingClientRect(), o = { pointerId: 78, button: 0, buttons: 1, bubbles: true, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 };
+      pEl.dispatchEvent(new PointerEvent('pointerdown', o)); pEl.dispatchEvent(new PointerEvent('pointerup', { ...o, buttons: 0 })); await wait(450);
+    }
+    const p1 = pos(); document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'T', shiftKey: true, bubbles: true, cancelable: true }));
+    await wait(1500); const arranged = pos() === p1;
+    $('#bUndo').click(); await wait(400);   // Shift T always makes its own undo step, even when nothing moves
+    check('12 New ideas glide from the parent to an arranged, non-overlapping spot on screen',
+      !r12.is_error && fromParent && glides && !overlap && onScreen && arranged, { fromParent, glides, overlap, onScreen, arranged, start: start.map(c => Math.round(d(c, pc0))), end: end.map(c => Math.round(d(c, pc0))) });
+    if (st.added.length) { $('#bUndo').click(); await wait(500); }
+    const left = [...document.querySelectorAll('#world .node .txt')].filter(t => /^zz glide/.test(t.textContent)).length;
+    check('12b Undo removes the test ideas', left === 0, { left });
+  }
+
   // 3 / 4 / 5 (live)
   const names = ['3 Expand adds 0–6 new children, none matching the map', '4 One undo removes them all', '5 At most 4 turns'];
   if (!owner) names.forEach(n => skip(n, 'sign in as the owner'));
