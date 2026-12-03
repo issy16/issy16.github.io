@@ -1,12 +1,12 @@
 # Top bar order
 
-**Rule:** Left to right, the top-bar buttons are **Maps, Tidy ▾, Fit, Auto, Dive mode, Save as ▾, Account**, then **?** at the end. Signed out, **Sign in** shows at the start instead of Account. The Dive button reads **Dive mode** (shortcut D), and the shortcut list says "Dive mode: …". On phones the bar wraps onto two rows in the same order.
+**Rule:** Left to right, the top-bar buttons are **Maps, Tidy ▾, Fit, Auto, Dive mode, Save as ▾, Account**, then **?** at the end. Signed out, **Sign in** takes Account's place, just before **?**. The Dive button reads **Dive mode** (shortcut D), and the shortcut list says "Dive mode: …". On phones the bar wraps onto two rows in the same order.
 
 Run [top-bar.test.js](top-bar.test.js) to check cases 1–3.
 
 | # | Check | Expected |
 |---|---|---|
-| 1 | Visible top-bar buttons, in order | Signed in: Maps, Tidy, Fit, Auto, Dive mode, Save as, Account, ?. Signed out: Sign in, Maps, Tidy, Fit, Auto, Dive mode, Save as, ? |
+| 1 | Visible top-bar buttons, in order | Signed in: Maps, Tidy, Fit, Auto, Dive mode, Save as, Account, ?. Signed out: Maps, Tidy, Fit, Auto, Dive mode, Save as, Sign in, ? |
 | 2 | Dive button | Text "Dive mode D", still toggles Dive with D |
 | 3 | Shortcut list (?) | The D row says "Dive mode: …" |
 | 4 | By hand, phone width | Same order across the two rows; nothing cut off |

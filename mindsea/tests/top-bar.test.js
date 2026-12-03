@@ -12,7 +12,7 @@
   const signedIn = !$('#bAccount').hidden;
   const ids = [...document.querySelectorAll('nav.menu > .key')].filter(visible).map(b => b.id);
   const want = signedIn ? ['bMaps', 'bTidy', 'bFit', 'bAuto', 'bDive', 'bExport', 'bAccount', 'bHelp']
-                        : ['bSync', 'bMaps', 'bTidy', 'bFit', 'bAuto', 'bDive', 'bExport', 'bHelp'];
+                        : ['bMaps', 'bTidy', 'bFit', 'bAuto', 'bDive', 'bExport', 'bSync', 'bHelp'];
   check(`1 Order (${signedIn ? 'signed in' : 'signed out'})`, ids.join() === want.join(), ids);
 
   // 2
