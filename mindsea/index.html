@@ -184,7 +184,7 @@ body.dragging #stage, body.dragging .node, body.panning .node { cursor: grabbing
   background: rgba(13, 21, 40, .96);
   box-shadow: 4px 4px 0 rgba(255, 92, 151, .22);
 }
-.dock .panel-label span:last-child { max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; font-family: var(--mono); letter-spacing: 0; }
+.dock .panel-label span:last-child { margin-left: auto; max-width: 46ch; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; font-family: var(--mono); letter-spacing: 0; }
 .dock-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; justify-content: center; padding-bottom: 3px; }
 .sep { width: 1.5px; align-self: stretch; background: var(--line-soft); flex: none; margin: 0 2px; }
 .swatches { display: flex; gap: 5px; flex: none; }
@@ -503,7 +503,7 @@ body.diving #grid { opacity: .25; }
 </div>
 
 <section class="dock panel chrome" aria-label="Node tools">
-  <div class="panel-label"><span class="hot" id="dockKind">Idea</span><span id="dockName">Click an idea to select it</span></div>
+  <div class="panel-label"><span id="dockName">Click an idea to select it</span></div>
   <div class="dock-row">
     <button class="key on" id="bChild" type="button">+ Branch <kbd>Tab</kbd></button>
     <button class="key needsel" id="bSib" type="button">+ Sibling <kbd>Enter</kbd></button>
@@ -1955,7 +1955,6 @@ body.diving #grid { opacity: .25; }
     $('#bDel').disabled = !has || sel === doc.root;
     $('#bParent').disabled = !has || (msel.size < 2 && !N(sel).parent);
     if (msel.size > 1) $('#dockName').textContent = `${msel.size} ideas selected · + Parent groups them`;
-    $('#dockKind').textContent = has && sel === doc.root && !sl && msel.size < 2 ? 'Central idea' : 'Idea';
     $('#bUndo').disabled = !undo.length; $('#bRedo').disabled = !redo.length;
     const c = has ? colorOf(sel) : null;
     $('#bColors').disabled = !has;
