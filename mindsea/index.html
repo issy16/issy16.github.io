@@ -251,6 +251,11 @@ body.diving #grid { opacity: .25; }
 #acStatus[data-state="offline"]::before, #acStatus[data-state="error"]::before { background: var(--pink); }
 .uico { display: block; width: 16px; height: 14px; shape-rendering: crispEdges; fill: currentColor; }
 #bRedo .uico { transform: scaleX(-1); }
+.spark { display: block; width: 10px; height: 10px; margin-right: -2px; shape-rendering: crispEdges; fill: var(--pink-ink); }
+#bExpand { position: relative; }
+.tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); z-index: 30; padding: 4px 8px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 4px; color: var(--ink); font: 12px/1.3 var(--body); letter-spacing: 0; text-transform: none; white-space: nowrap; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+#bExpand:focus-visible .tip { opacity: 1; visibility: visible; }
+@media (hover: hover) { #bExpand:hover .tip { opacity: 1; visibility: visible; } }
 #bAccount .pico { display: none; width: 14px; height: 14px; shape-rendering: crispEdges; fill: currentColor; }
 #acEmail { margin: 0; padding: 0 2px; font-family: var(--mono); font-size: 13px; color: var(--ink); overflow-wrap: anywhere; }
 #acStatus { display: flex; align-items: center; gap: 8px; margin: 0 0 4px; padding: 0 2px; font-family: var(--mono); font-size: 12px; color: var(--muted); }
@@ -507,7 +512,7 @@ body.diving #grid { opacity: .25; }
     <button class="key needsel" id="bEdit" type="button">Edit <kbd>Space</kbd></button>
     <button class="key needsel" id="bLink" type="button">Link <kbd>L</kbd></button>
     <button class="key needsel" id="bFold" type="button">Fold <kbd>F</kbd></button>
-    <button class="key needsel ai-only" id="bExpand" type="button" title="Claude adds ideas under this one">Expand <kbd>E</kbd></button>
+    <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand <kbd>E</kbd><span class="tip" id="expandTip" role="tooltip">Add ideas with AI</span></button>
     <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area <kbd>S</kbd></button>
     <span class="sep needsel"></span>
     <div class="swatches needsel" id="swatches" role="group" aria-label="Branch color"></div>
