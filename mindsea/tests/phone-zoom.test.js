@@ -10,7 +10,7 @@
 
   const ev = new Event('gesturestart', { bubbles: true, cancelable: true });
   document.body.dispatchEvent(ev);
-  check('3 gesturestart is cancelled', ev.defaultPrevented, ev.defaultPrevented);
+  check('3 gesturestart is cancelled (page at normal size)', ev.defaultPrevented || (window.visualViewport && visualViewport.scale > 1.01), { prevented: ev.defaultPrevented, scale: window.visualViewport && visualViewport.scale });
 
   const de = document.documentElement, r = document.getElementById('seaCanvas').getBoundingClientRect();
   const got = { canvas: [Math.round(r.left), Math.round(r.top), Math.round(r.width), Math.round(r.height)], viewport: [de.clientWidth, de.clientHeight] };
@@ -18,6 +18,11 @@
 
   const vp = (document.querySelector('meta[name="viewport"]') || {}).content || '';
   check('4b Viewport has maximum-scale=1 (no iOS auto-zoom on edit)', /maximum-scale=1(\D|$)/.test(vp), vp);
+
+  const bs = getComputedStyle(document.body), hs = getComputedStyle(de);
+  const fit = { bodyMargin: bs.margin, htmlOverflow: hs.overflow, bodyOverflow: bs.overflow, page: [de.scrollWidth, de.scrollHeight], window: [de.clientWidth, de.clientHeight] };
+  check('4c Page never scrolls: no margin, overflow hidden, no taller or wider than the window',
+    bs.margin === '0px' && hs.overflow === 'hidden' && bs.overflow === 'hidden' && de.scrollWidth <= de.clientWidth && de.scrollHeight <= de.clientHeight, fit);
 
   const failed = results.filter(r => r.ok === false).length;
   console[failed ? 'error' : 'log'](`phone-zoom: ${results.filter(r => r.ok).length} passed, ${failed} failed`);

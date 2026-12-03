@@ -40,7 +40,9 @@
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html:not([data-ai="on"]) .ai-only { display: none !important; }
-html, body { height: 100%; }
+/* The page itself never scrolls: on iOS any overflow (even the default 8px body margin) let a swipe scroll the page,
+   which moved Safari's toolbars and slid the top bar and dock off screen. Only the map pans. */
+html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
 body {
   background: var(--abyss); color: var(--ink);
   font-family: var(--body); font-size: 15px; line-height: 1.5;
@@ -3244,8 +3246,16 @@ body.diving #grid { opacity: .25; }
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { sync({ nosave: true }); if (!saveT) persistNow({ baseline: true }); if (!touched) fit(); });
   addEventListener('resize', resize);
   // Safari ignores touch-action for pinch: block its page zoom too, so the toolbar, dock and tour ring stay put.
-  // Pointer events still arrive, so pinching the map zooms the map.
-  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => e.preventDefault(), { passive: false }));
+  // Pointer events still arrive, so pinching the map zooms the map. If the page is already zoomed in (iOS can keep
+  // an old zoom across reloads), let the pinch through so the person can zoom back out, and try to reset it on load.
+  const vv = window.visualViewport, pageZoomed = () => !!vv && vv.scale > 1.01;
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(t => document.addEventListener(t, e => { if (!pageZoomed()) e.preventDefault(); }, { passive: false }));
+  function unzoomPage() {
+    if (!pageZoomed()) return;
+    const m = document.querySelector('meta[name="viewport"]'), c = m.content;
+    m.content = c.replace('maximum-scale=1', 'maximum-scale=1.01'); requestAnimationFrame(() => { m.content = c; });   // re-applying the tag makes iOS refit the page
+  }
+  unzoomPage(); addEventListener('pageshow', unzoomPage);
   requestAnimationFrame(frame);
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
