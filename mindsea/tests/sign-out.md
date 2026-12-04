@@ -1,6 +1,6 @@
 # Sign out: keep a copy or delete
 
-**Rule:** Sign out never acts right away. It opens a small popup, "Sign out", that asks "Keep a copy of your maps in this browser?" with **Yes** (default, focused), **No**, and **Cancel**. Yes leaves the account copy (`mindsea:v1:u:<uid>`) in browser storage. No removes it, but is blocked if any map hasn't reached the server yet. Cancel, Esc or a click outside closes the popup and you stay signed in. Guest maps (`mindsea:v1`) are never touched. The Sync dialog has no sign-out step. Signing out shows no toast: the Sign in button in the top bar is the sign.
+**Rule:** Sign out never acts right away. It opens a small popup, "Sign out", that asks "Keep a copy of your maps in this browser?" with **Yes** (default, focused), **No**, and **Cancel**. Yes leaves the account copy (`mindsea:v1:u:<uid>`) in browser storage. No removes it, but is blocked if any change (an edit or a deletion) hasn't reached the server yet. Cancel, Esc or a click outside closes the popup and you stay signed in. Guest maps (`mindsea:v1`) are never touched. The Sync dialog has no sign-out step. Signing out shows no toast: the Sign in button in the top bar is the sign.
 
 Run [sign-out.test.js](sign-out.test.js) to check cases 1–4. Cases 2–4 need you to be signed in; signed out, they're reported as SKIP. The script never actually signs you out. Check 5–9 by hand.
 

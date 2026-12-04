@@ -846,6 +846,14 @@ body.diving #grid { opacity: .25; }
       localStorage.setItem(KEY, JSON.stringify(g));
     } catch (e) { storageOK = false; }
   }
+  // a map nobody wrote: an untouched blank, or only what the tour's Next filled in (Trip to Japan, Food, Temples)
+  const FILLER = new Set(['', 'central idea', 'trip to japan', 'food', 'temples']);
+  function isFiller(m) {
+    if (!m || m.sample) return true;
+    const d = m.data; if (!d || !d.nodes) return true;
+    const ns = Object.values(d.nodes);
+    return ns.length <= 4 && !(d.links && d.links.length) && ns.every(n => FILLER.has(String(n.text || '').replace(/<[^>]*>/g, '').trim().toLowerCase()));
+  }
   function blankMap() { return { name: 'Central idea', created: Date.now(), updated: Date.now(), data: makeDoc('Central idea'), sample: true }; }
   // Switch to another account's copy (or the guest's, with null). With adopt, the guest's maps move into it.
   function switchStore(u, opts = {}) {
@@ -861,7 +869,8 @@ body.diving #grid { opacity: .25; }
     let adopted = 0;
     if (guest && u) {
       for (const id of Object.keys(guest.maps)) {
-        if (store.maps[id]) continue;
+        if (store.maps[id] || store.tomb[id]) continue;   // a map this account deleted stays deleted
+        if (isFiller(guest.maps[id])) continue;   // blanks and tour demos stay out of the account
         store.maps[id] = guest.maps[id]; store.syncDirty[id] = true;
         if (!guest.maps[id].sample) adopted++;
       }
@@ -2251,7 +2260,7 @@ body.diving #grid { opacity: .25; }
     if (!store.maps[store.current]) {
       store.current = null;
       const rest = Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
-      if (rest.length) openMap(rest[0]); else { const nid = uid(); store.maps[nid] = { name: 'Central idea', created: Date.now(), updated: Date.now(), data: makeDoc('Central idea') }; openMap(nid); }
+      if (rest.length) openMap(rest[0]); else { const nid = uid(); store.maps[nid] = blankMap(); openMap(nid); }
     }
     persistNow(); renderDrawer(); toast(ids.length === 1 ? `Deleted “${name}”` : `Deleted ${ids.length} maps`);
   }
@@ -2808,7 +2817,7 @@ body.diving #grid { opacity: .25; }
   const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
   // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
-  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, starting: false, deferred: null, isOwner: false };
+  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false };
   // AI is owner-only. The `ai` Edge Function enforces it (403 for everyone else); this only decides what the page shows.
   function setAi(on) { cloud.isOwner = !!on; document.documentElement.dataset.ai = on ? 'on' : 'off'; }
   async function checkAi(uid) {
@@ -3078,7 +3087,7 @@ body.diving #grid { opacity: .25; }
     } finally { cloud.starting = false; }
   }
   function teardown() {
-    setAi(false);
+    setAi(false); cloud.pulledFor = null;
     if (cloud.channel) { try { cloud.sb.removeChannel(cloud.channel); } catch (e) {} cloud.channel = null; }
     clearTimeout(cloud.pushT);
   }
@@ -3135,7 +3144,7 @@ body.diving #grid { opacity: .25; }
     store.current = null;
     const rest = Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
     if (rest.length) openMap(rest[0]);
-    else { const nid = uid(); store.maps[nid] = { name: 'Central idea', created: Date.now(), updated: Date.now(), data: makeDoc('Central idea') }; markDirty(nid, true); openMap(nid); }
+    else { const nid = uid(); store.maps[nid] = blankMap(); openMap(nid); }   // a sample: it uploads only once someone writes in it
     if (remote) toast('That map was deleted on another device');
   }
 
@@ -3145,7 +3154,7 @@ body.diving #grid { opacity: .25; }
     const uidNow = cloud.user.id;
     const { data: rows, error } = await cloud.sb.from('maps').select('id,name,data,updated_ms,deleted').eq('user_id', uidNow);
     if (!cloud.user || cloud.user.id !== uidNow) return;   // the account changed while this was loading
-    if (error || !Array.isArray(rows)) { setCloud('offline'); return; }
+    if (error || !Array.isArray(rows)) { setCloud('offline'); if (cloud.pulledFor !== uidNow) { clearTimeout(cloud.pushT); cloud.pushT = setTimeout(pullAll, 30000); } return; }   // uploads wait for this first pull
     const seen = new Set(); let gotMaps = false;
     for (const row of rows) {
       seen.add(row.id); const r = await applyRemote(row);
@@ -3156,16 +3165,17 @@ body.diving #grid { opacity: .25; }
     // an untouched sample or blank map isn't worth uploading if the account already has maps
     for (const id of Object.keys(store.maps)) {
       if (seen.has(id)) continue;
-      if (store.maps[id].sample && gotMaps) dropLocal(id); else markDirty(id, true);
+      if (store.maps[id].sample) { if (gotMaps) dropLocal(id); } else markDirty(id, true);
     }
     for (const id of Object.keys(store.tomb)) if (!seen.has(id) && !store.maps[id]) markDirty(id, true);
-    cloud.lastPull = Date.now(); writeStore();
+    cloud.lastPull = Date.now(); cloud.pulledFor = uidNow; writeStore();
     if (!$('#drawer').hidden) renderDrawer();
     await pushDirty();
   }
   // resolves once every queued change has been tried; callers that must know can await it
   function pushDirty() {
     if (!cloud.user || !cloud.sb) return Promise.resolve();
+    if (cloud.pulledFor !== cloud.user.id) return Promise.resolve();   // never upload before this device has seen the server's copy: a stale map would overwrite a newer edit or deletion
     if (cloud.pushing) { cloud.again = true; return cloud.pushP; }
     if (saveT) persistNow();
     cloud.pushing = true;
@@ -3182,21 +3192,37 @@ body.diving #grid { opacity: .25; }
           const rows = [];
           for (const id of ids.slice(i, i + 8)) {
             const m = store.maps[id];
+            if (m && m.sample) { delete store.syncDirty[id]; continue; }   // an untouched blank never uploads; the first edit marks it again
             if (m) rows.push({ id, user_id: uidNow, name: m.name || '', deleted: false, updated_ms: m.updated || Date.now(), data: { created: m.created || null, map: m.data } });
             else if (store.tomb[id]) rows.push({ id, user_id: uidNow, name: '', deleted: true, updated_ms: store.tomb[id], data: {} });
             else delete store.syncDirty[id];
           }
           if (!rows.length) continue;
-          const { error } = await cloud.sb.from('maps').upsert(rows, { onConflict: 'user_id,id' });
+          // upsert overwrites whatever is there, so first take any newer copy (an edit or a deletion) from the server instead
+          const { data: have, error: e1 } = await cloud.sb.from('maps').select('id,name,data,updated_ms,deleted').eq('user_id', uidNow).in('id', rows.map(r => r.id));
+          if (e1) throw e1;
+          if (!cloud.user || cloud.user.id !== uidNow) return;
+          const there = {}; for (const h of have || []) there[h.id] = h;
+          const send = [];
+          for (const row of rows) {
+            const h = there[row.id], hu = h ? Number(h.updated_ms) || 0 : -1;
+            if (hu > row.updated_ms) { delete store.syncDirty[row.id]; await applyRemote(h); }
+            else if (hu === row.updated_ms && !!h.deleted === row.deleted) delete store.syncDirty[row.id];
+            else send.push(row);
+          }
+          if (!cloud.user || cloud.user.id !== uidNow) return;
+          if (!send.length) continue;
+          const { error } = await cloud.sb.from('maps').upsert(send, { onConflict: 'user_id,id' });
           if (error) throw error;
           if (!cloud.user || cloud.user.id !== uidNow) return;   // signed out or switched account mid-upload
-          for (const row of rows) {   // only clear it if nothing changed while it was uploading
+          for (const row of send) {   // only clear it if nothing changed while it was uploading
             const m = store.maps[row.id], now = m ? m.updated : store.tomb[row.id];
             if (m) m.owner = uidNow;
             if (now === row.updated_ms) delete store.syncDirty[row.id];
           }
         }
         writeStore();
+        if (!$('#drawer').hidden) renderDrawer();
       } while (cloud.again);
       setCloud('synced');
     } catch (e) {
@@ -3236,9 +3262,9 @@ body.diving #grid { opacity: .25; }
   async function signOut(clear) {
     persistNow(); signOutBusy(true, 'Signing out…');
     await pushDirty();
-    const unsynced = Object.keys(store.syncDirty).filter(id => store.maps[id]).length;
+    const unsynced = Object.keys(store.syncDirty).filter(id => store.maps[id] || store.tomb[id]).length;   // an unsent deletion counts too: losing it brings the map back
     if (clear && unsynced) {
-      signOutBusy(false); signOutMsg(`${unsynced} ${unsynced === 1 ? 'map hasn’t' : 'maps haven’t'} reached the server yet, so deleting this browser’s copy would lose them. Reconnect and try again, or choose Yes to keep a copy.`, true);
+      signOutBusy(false); signOutMsg(`${unsynced} ${unsynced === 1 ? 'change hasn’t' : 'changes haven’t'} reached the server yet, so deleting this browser’s copy would lose them. Reconnect and try again, or choose Yes to keep a copy.`, true);
       return;
     }
     const accountKey = storeKey();
@@ -3288,6 +3314,7 @@ body.diving #grid { opacity: .25; }
   requestAnimationFrame(frame);
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
+  window.mindseaSync = { isFiller, cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore };   // for tests/sync-delete.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();
 </script>
