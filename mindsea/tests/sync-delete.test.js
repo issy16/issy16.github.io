@@ -57,19 +57,8 @@
     cloud.user = null; cloud.sb = realSb;
     S.switchStore(null); store().maps.zzG = mapOf('zzG', 1000);
     localStorage.setItem('mindsea:v1:u:' + UID, JSON.stringify({ current: null, maps: {}, auto: true, syncDirty: {}, tomb: { zzG: 2000 } }));
-    S.switchStore(UID, { adopt: true });
+    S.switchStore(UID, { dropGuest: true });
     check('5 Signing in from guest skips a map the account deleted', !store().maps.zzG, { maps: Object.keys(store().maps) });
-
-    // 6, 7
-    S.switchStore(null);
-    const tourDoc = { root: 'r', nodes: { r: { id: 'r', text: 'Trip to Japan', kids: ['a', 'b'] }, a: { id: 'a', text: 'Food', parent: 'r', kids: [] }, b: { id: 'b', text: 'Temples', parent: 'r', kids: [] } }, links: [] };
-    store().maps.zzT = { name: 'Trip to Japan', created: 1, updated: 1000, data: tourDoc };
-    store().maps.zzBlank = mapOf('Central idea', 1000);
-    store().maps.zzReal = mapOf('Groceries', 1000);
-    localStorage.setItem('mindsea:v1:u:' + UID, JSON.stringify({ current: null, maps: {}, auto: true, syncDirty: {}, tomb: {} }));
-    S.switchStore(UID, { adopt: true });
-    check('6 Tour-made and blank guest maps stay out of the account', !store().maps.zzT && !store().maps.zzBlank, { maps: Object.keys(store().maps) });
-    check('7 A guest map someone wrote in moves in and is marked to upload', !!store().maps.zzReal && !!store().syncDirty.zzReal, {});
 
     // 8
     setup(); cloud.pulledFor = UID;

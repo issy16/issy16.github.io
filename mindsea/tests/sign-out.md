@@ -15,7 +15,7 @@ Run [sign-out.test.js](sign-out.test.js) to check cases 1–4. Cases 2–4 need 
 | 7 | Sign out → No | Signed out; no toast; `mindsea:v1:u:<uid>` gone |
 | 8 | Offline, edit a map, Sign out → No | Blocked in the popup with "…would lose them… or choose Yes to keep a copy."; still signed in; popup still shown |
 | 8b | After 8, Sync status changes (e.g. back online) | Popup stays up until Yes, No, Cancel or Esc |
-| 9 | After 5 or 7 | Sign-out never removes `mindsea:v1`; the browser drops back to guest maps (a blank map if signing in had moved them into the account) |
+| 9 | After 5 or 7 | Sign-out never removes `mindsea:v1`; the browser drops back to guest maps (a blank map: signing in deletes the guest maps, see [sign-in-guest.md](sign-in-guest.md)) |
 
 ## Account menu
 

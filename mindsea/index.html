@@ -856,44 +856,25 @@ body.diving #grid { opacity: .25; }
       localStorage.setItem(KEY, JSON.stringify(g));
     } catch (e) { storageOK = false; }
   }
-  // a map nobody wrote: an untouched blank, or only what the tour's Next filled in (Trip to Japan, Food, Temples)
-  const FILLER = new Set(['', 'central idea', 'trip to japan', 'food', 'temples']);
-  function isFiller(m) {
-    if (!m || m.sample) return true;
-    const d = m.data; if (!d || !d.nodes) return true;
-    const ns = Object.values(d.nodes);
-    return ns.length <= 4 && !(d.links && d.links.length) && ns.every(n => FILLER.has(String(n.text || '').replace(/<[^>]*>/g, '').trim().toLowerCase()));
-  }
   function blankMap() { return { name: 'Central idea', created: Date.now(), updated: Date.now(), data: makeDoc('Central idea'), sample: true }; }
-  // Switch to another account's copy (or the guest's, with null). With adopt, the guest's maps move into it.
+  // Switch to another account's copy (or the guest's, with null). With dropGuest, the maps made while signed out are
+  // deleted from this browser: they never go into the account.
   function switchStore(u, opts = {}) {
     u = u || null;
-    if (u === activeUid && !opts.adopt) return 0;
+    if (u === activeUid && !opts.dropGuest) return;
     if (editing) commitEdit(false, true);
     persistNow();
-    const guest = opts.adopt ? freshStore(readStore(KEY)) : null;
     activeUid = u;
     try { if (u) localStorage.setItem(ACTIVE_KEY, u); else localStorage.removeItem(ACTIVE_KEY); } catch (e) {}
     for (const k in lastSaved) delete lastSaved[k];
     loadStore();
-    let adopted = 0;
-    if (guest && u) {
-      for (const id of Object.keys(guest.maps)) {
-        if (store.maps[id] || store.tomb[id]) continue;   // a map this account deleted stays deleted
-        if (isFiller(guest.maps[id])) continue;   // blanks and tour demos stay out of the account
-        store.maps[id] = guest.maps[id]; store.syncDirty[id] = true;
-        if (!guest.maps[id].sample) adopted++;
-      }
-      if (!store.maps[store.current] && guest.maps[guest.current]) store.current = guest.current;
-      try { localStorage.removeItem(KEY); } catch (e) {}
-    }
+    if (opts.dropGuest && u) { try { localStorage.removeItem(KEY); } catch (e) {} }
     doc = null; cloud.deferred = null;
     if (!$('#drawer').hidden) closeDrawer();
     let id = store.maps[store.current] ? store.current : Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0))[0];
     if (!id) { id = uid(); store.maps[id] = blankMap(); }
     store.current = null;
     openMap(id);
-    return adopted;
   }
   // the last saved JSON of each map, so that only real edits (not just opening or laying out) count as changes
   const lastSaved = {};
@@ -3140,12 +3121,11 @@ body.diving #grid { opacity: .25; }
     cloud.user = u; cloud.starting = true; cloud.lastPull = 0;
     tourAccount(u, fromGuest);
     try {
-      const adopted = fromGuest ? switchStore(u.id, { adopt: true }) : 0;
+      if (fromGuest) switchStore(u.id, { dropGuest: true });
       subscribe();
       await pullAll();
       checkAi(u.id);
-      if (adopted) toast(`Moved ${adopted} ${adopted === 1 ? 'map' : 'maps'} from this browser into your account.`);
-      else if (event === 'SIGNED_IN') toast(`Signed in as ${u.email || 'you'}. Your maps now sync across devices.`);
+      if (event === 'SIGNED_IN') toast(`Signed in as ${u.email || 'you'}. Your maps now sync across devices.`);
     } finally { cloud.starting = false; }
   }
   function teardown() {
@@ -3376,7 +3356,7 @@ body.diving #grid { opacity: .25; }
   requestAnimationFrame(frame);
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
-  window.mindseaSync = { isFiller, cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore };   // for tests/sync-delete.test.js
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore };   // for tests/sync-delete.test.js and tests/sign-in-guest.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();
 </script>
