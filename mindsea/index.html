@@ -304,7 +304,7 @@ body.diving #grid { opacity: .25; }
 .syncmsg { min-height: 1.2em; font-family: var(--mono); font-size: 13px; color: var(--sea) !important; }
 .syncmsg.warn { color: var(--pink-ink) !important; }
 #signOutModal .mbox { max-width: 420px; }
-#signOutModal #signOutAsk { color: var(--ink); font-size: 15px; }
+#signOutModal #signOutAsk, #delMapModal #delMapAsk { color: var(--ink); font-size: 15px; }
 #signOutModal .hint { font-size: 12.5px; }
 #signOutMsg:empty { display: none; }
 .privacy { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
@@ -691,6 +691,18 @@ body.diving #grid { opacity: .25; }
     <p class="syncmsg" id="syncMsg" role="status" aria-live="polite"></p>
     <p class="privacy"><b>Privacy.</b> Your maps are stored in Mindsea’s database, linked to the account you sign in with. Through the site, only you can see them. The site owner can technically see stored data, including your maps and your email address.</p>
     <button class="key mclose" type="button" data-close>Close</button>
+  </div>
+</div>
+
+<div class="modal" id="delMapModal" hidden>
+  <div class="mbox panel" role="alertdialog" aria-modal="true" aria-labelledby="delMapTitle" aria-describedby="delMapAsk">
+    <h2 id="delMapTitle">Delete map</h2>
+    <p id="delMapAsk">Delete this map?</p>
+    <p class="hint">This is final. It can't be undone, and it's gone from every device.</p>
+    <div class="row">
+      <button class="key on" id="bDelMapYes" type="button">Delete</button>
+      <button class="key" id="bDelMapNo" type="button" data-close>Cancel</button>
+    </div>
   </div>
 </div>
 
@@ -2028,7 +2040,7 @@ body.diving #grid { opacity: .25; }
       case 'Enter': e.preventDefault(); addSibling(sel); break;
       case 'Delete': case 'Backspace': if (selLink) { e.preventDefault(); removeLink(selLink); } else if (sel) { e.preventDefault(); removeNode(sel); } break;
       case 'F2': case ' ': e.preventDefault(); if (selLink) editLabel(selLink); else startEdit(sel || doc.root); break;
-      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (confirmDel) { confirmDel = null; renderDrawer(); } else if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
+      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
       case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault(); nav(k); break;
       case 'l': case 'L': startLinking(sel); break;
       case 's': case 'S': setBoxMode(!boxMode); break;
@@ -2231,8 +2243,14 @@ body.diving #grid { opacity: .25; }
   $('#bPickDel').addEventListener('click', () => { if (picked.size) { pickAsk = true; renderDrawer(); $('#bPickNo').focus(); } });
   $('#bPickNo').addEventListener('click', () => { pickAsk = false; renderDrawer(); });
   $('#bPickYes').addEventListener('click', () => { const ids = [...picked]; setPicking(false); deleteMaps(ids); });
-  // a single map's Delete has no Keep: pressing anywhere else (or Esc) backs out
-  document.addEventListener('pointerdown', e => { if (confirmDel && !e.target.closest('.delyes')) { confirmDel = null; renderDrawer(); } }, true);
+  // one map's × asks in a box first: deleting is final
+  function askDeleteMap(id) {
+    const m = store.maps[id]; if (!m) return;
+    confirmDel = id; $('#delMapAsk').textContent = `Delete “${m.name || 'map'}”?`;
+    openModalEl('#delMapModal'); $('#bDelMapNo').focus();
+  }
+  $('#bDelMapYes').addEventListener('click', () => { const id = confirmDel; closeModals(); deleteMap(id); });
+  $('#delMapModal').addEventListener('click', e => { if (e.target === e.currentTarget || e.target.closest('[data-close]')) confirmDel = null; });
 
   /* ---------- maps drawer ---------- */
   let confirmDel = null, picking = false, pickAsk = false;
@@ -2293,16 +2311,10 @@ body.diving #grid { opacity: .25; }
       }
       b.addEventListener('click', () => { openMap(id); closeDrawer(); });
       li.appendChild(b);
-      if (confirmDel === id) {
-        const y = document.createElement('button'); y.type = 'button'; y.className = 'key on delyes'; y.textContent = 'Delete';
-        y.addEventListener('click', () => deleteMap(id));
-        li.append(y);
-      } else {
-        const d = document.createElement('button'); d.type = 'button'; d.className = 'key danger'; d.textContent = '×';
-        d.setAttribute('aria-label', 'Delete ' + (m.name || 'map'));
-        d.addEventListener('click', () => { confirmDel = id; renderDrawer(); const y = list.querySelector('.delyes'); if (y) y.focus(); });
-        li.appendChild(d);
-      }
+      const d = document.createElement('button'); d.type = 'button'; d.className = 'key danger'; d.textContent = '×';
+      d.setAttribute('aria-label', 'Delete ' + (m.name || 'map'));
+      d.addEventListener('click', () => askDeleteMap(id));
+      li.appendChild(d);
       list.appendChild(li);
     }
   }
