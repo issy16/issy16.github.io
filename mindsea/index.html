@@ -2735,7 +2735,7 @@ body.diving #grid { opacity: .25; }
     { head: 'Welcome to Mindsea', text: '', big: true, next: 'Start', target: null,
       demo: edges(edge('r', 'f', PINK, anim('t-draw2')), edge('r', 'p', CORAL, anim('t-draw3'))) +
         dn('r', 'My trip', 22, 33, PINK, anim('t-seq1'), true) + dn('f', 'Food', 170, 12, PINK, anim('t-seq2')) + dn('p', 'Places', 170, 58, CORAL, anim('t-seq3')) },
-    { head: 'Name an idea', text: 'Double-click to rename it.', target: 'root', on: 'rename',
+    { head: 'Name an idea', text: 'Double-click or press Space to rename it.', html: `Double-click or press ${kb('Space')} to rename it.`, target: 'root', on: 'rename',
       demo: dn('r', `<span style="position:absolute;left:10px;top:7px;${anim('t-out')}">Central idea</span><span style="${anim('t-in')}">Trip to Japan</span>`, 76, 33, PINK, anim('t-clk'), true) +
         cursor(`left:150px;top:46px;${anim('t-cur1')}`, 'grab', '30') },
     { head: 'Add a branch', text: 'Press Tab, or tap + Branch.', html: `Press ${kb('Tab')}, or tap ${kb('+ Branch', true)}.`, target: '#bChild', on: 'branch',

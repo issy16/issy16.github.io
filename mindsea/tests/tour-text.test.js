@@ -32,6 +32,10 @@
   // 3
   check('3 You’re set: just "All controls are under ?."', txt('You’re set') === 'All controls are under ?.', txt('You’re set'));
 
+  // 4
+  check('4 Name an idea: "Double-click or press Space to rename it."',
+    txt('Name an idea') === 'Double-click or press Space to rename it.', txt('Name an idea'));
+
   window.tourTextResults = results;
   const failed = results.filter(r => !r.ok);
   console[failed.length ? 'error' : 'log'](`${results.length - failed.length}/${results.length} passed`);
