@@ -36,6 +36,15 @@
   check('4 Name an idea: "Double-click or press Space to rename it."',
     txt('Name an idea') === 'Double-click or press Space to rename it.', txt('Name an idea'));
 
+  // 5, 6
+  $('#bHelp').click(); await wait(); $('#bTour').click(); await wait();
+  while (!$('#tourBack').hidden) { $('#tourBack').click(); await wait(); }
+  $('#tourNext').click(); await wait();
+  const chip = $('#tourDemo .kc'), bk = $('#tourBack');
+  check('5 Name an idea demo shows a Space key chip', $('#tourHead').textContent === 'Name an idea' && !!chip && chip.textContent === 'Space', chip && chip.textContent);
+  check('6 Back button is an arrow named "Back"', bk.textContent.trim() === '←' && bk.getAttribute('aria-label') === 'Back' && !bk.hidden, { text: bk.textContent, label: bk.getAttribute('aria-label') });
+  $('#tourSkip').click(); await wait();
+
   window.tourTextResults = results;
   const failed = results.filter(r => !r.ok);
   console[failed.length ? 'error' : 'log'](`${results.length - failed.length}/${results.length} passed`);

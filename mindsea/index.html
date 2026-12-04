@@ -461,6 +461,7 @@ body.diving #grid { opacity: .25; }
 .tbtns { display: flex; gap: 4px; flex-shrink: 0; }
 .tbtns button { font: 11px var(--mono); padding: 4px 10px; white-space: nowrap; cursor: pointer; border-radius: 999px; background: transparent; color: var(--t-mut); border: 1.5px solid var(--t-line); }
 .tbtns button:hover { color: var(--t-ink); border-color: var(--t-mut); }
+#tourBack { font-size: 15px; line-height: 13px; }   /* the ← glyph reads at the label size; same 24px height as Next */
 .tbtns button.go { background: var(--t-ac); color: var(--t-bg); border-color: var(--t-ac); }
 .tbtns button:focus-visible { outline: 2px solid var(--t-ink); outline-offset: 2px; }
 #tourRing { position: fixed; z-index: 37; left: 0; top: 0; pointer-events: none; border: 2px dashed #ff9b6e; border-radius: 12px; animation: tring 1.6s ease-in-out infinite; }
@@ -753,7 +754,7 @@ body.diving #grid { opacity: .25; }
   <div class="tdemo" id="tourDemo" aria-hidden="true"></div>
   <h2 id="tourHead"></h2>
   <p id="tourText" aria-live="polite"></p>
-  <div class="trow"><span class="tdots" id="tourDots" role="img"></span><span class="tbtns"><button type="button" id="tourSkip">Skip tour</button><button type="button" id="tourBack">Back</button><button type="button" class="go" id="tourNext">Next</button></span></div>
+  <div class="trow"><span class="tdots" id="tourDots" role="img"></span><span class="tbtns"><button type="button" id="tourSkip">Skip tour</button><button type="button" id="tourBack" aria-label="Back">←</button><button type="button" class="go" id="tourNext">Next</button></span></div>
 </div>
 <div id="marquee" hidden></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
@@ -2749,7 +2750,7 @@ body.diving #grid { opacity: .25; }
         dn('r', 'My trip', 22, 33, PINK, anim('t-seq1'), true) + dn('f', 'Food', 170, 12, PINK, anim('t-seq2')) + dn('p', 'Places', 170, 58, CORAL, anim('t-seq3')) },
     { head: 'Name an idea', text: 'Double-click or press Space to rename it.', html: `Double-click or press ${kb('Space')} to rename it.`, target: 'root', on: 'rename',
       demo: dn('r', `<span style="position:absolute;left:10px;top:7px;${anim('t-out')}">Central idea</span><span style="${anim('t-in')}">Trip to Japan</span>`, 76, 33, PINK, anim('t-clk'), true) +
-        cursor(`left:150px;top:46px;${anim('t-cur1')}`, 'grab', '30') },
+        cursor(`left:150px;top:46px;${anim('t-cur1')}`, 'grab', '30') + `<div class="kc" style="${anim('t-key')}">Space</div>` },
     { head: 'Add a branch', text: 'Press Tab, or tap + Branch.', html: `Press ${kb('Tab')}, or tap ${kb('+ Branch', true)}.`, target: '#bChild', on: 'branch',
       demo: edges(edge('r', 'f', PINK, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 35, PINK, anim('t-popr')) + `<div class="kc" style="${anim('t-key')}">Tab</div>` },
     { head: 'Add a sibling', text: 'Press Enter, or tap + Sibling.', html: `Press ${kb('Enter')}, or tap ${kb('+ Sibling')}.`, target: '#bSib', on: 'sibling',
