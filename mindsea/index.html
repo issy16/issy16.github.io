@@ -508,6 +508,7 @@ body.diving #grid { opacity: .25; }
       <defs>
         <marker id="arrN" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--link); stroke: none"/></marker>
         <marker id="arrS" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--pink); stroke: none"/></marker>
+        <marker id="arrD" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="11" markerHeight="11" markerUnits="userSpaceOnUse" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" style="fill: var(--link); fill-opacity: .2; stroke: none"/></marker>
       </defs>
       <g id="edgesG"></g><g id="links"></g>
     </svg>
@@ -1329,8 +1330,8 @@ body.diving #grid { opacity: .25; }
     snap();
     const id = uid();
     doc.nodes[id] = { id, text: '', parent: null, kids: [], x, y, side: 1, color: nextColor() };
-    if (diving) diveOnto(id);   // Dive moves to a new free idea; the rest fades
-    sel = id; selLink = null; sync(); startEdit(id, true, null); ensureVisible(id); puff(id);
+    if (diving) { diveOnto(id); centerOn(id, Math.max(cam.s, 1.15)); }   // Dive moves to a new free idea and the camera follows; the rest fades
+    sel = id; selLink = null; sync(); startEdit(id, true, null); if (!diving) ensureVisible(id); puff(id);
   }
   function addFreeCenter() {
     const top = chromeTop(), ah = innerHeight - top - chromeBottom();
@@ -1369,7 +1370,7 @@ body.diving #grid { opacity: .25; }
       lv.path.classList.toggle('sel', on); lv.label.classList.toggle('sel', on);
       lv.path.classList.toggle('dim', dim); lv.label.classList.toggle('dim', dim);
       lv.path.classList.toggle('to', l.dir === 'to');
-      const m = on ? 'url(#arrS)' : 'url(#arrN)';
+      const m = on ? 'url(#arrS)' : dim ? 'url(#arrD)' : 'url(#arrN)';   // a faded link's arrowheads fade with it
       if (l.dir === 'none') { lv.path.removeAttribute('marker-start'); lv.path.removeAttribute('marker-end'); }
       else { lv.path.setAttribute('marker-end', m); if (l.dir === 'both') lv.path.setAttribute('marker-start', m); else lv.path.removeAttribute('marker-start'); }
       if (labelEditing !== l.id) {

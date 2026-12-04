@@ -125,7 +125,17 @@
   // 15 The link counts only from the focused branch, not from the path above it
   await select(byText('Shrine')); await key('d', {}, document.body); await wait(600);
   check('15 diving on Shrine leaves Food and Noodles faded', hud() === 'Shrine' && dim('Food') && dim('Noodles'), { hud: hud(), food: dim('Food'), noodles: dim('Noodles') });
-  await key('Escape', {}, document.body);
+
+  // 16 A faded link's arrowheads fade with it
+  { const lp = $$('#links path').find(p => p.style.display !== 'none' && p.getAttribute('d'));
+    const mk = lp && lp.getAttribute('marker-end'), head = $('#arrD path'), fo = head && getComputedStyle(head).fillOpacity;
+    check('16 faded link has faded arrowheads (.2)', lp.classList.contains('dim') && mk === 'url(#arrD)' && fo === '0.2', { dim: lp.classList.contains('dim'), marker: mk, fillOpacity: fo }); }
+
+  // 17 N in Dive: the camera centers on the new idea
+  await key('n', {}, document.body); await type('Centered'); await wait(1500);
+  { const b = editingEl().getBoundingClientRect(), cx = b.x + b.width / 2, cy = b.y + b.height / 2, wantY = 60 + (innerHeight - 72) / 2;
+    check('17 N in Dive centers the camera on the new idea', hud() === 'untitled' && Math.abs(cx - innerWidth / 2) < 30 && Math.abs(cy - wantY) < 30, { hud: hud(), cx, cy, wantX: innerWidth / 2, wantY }); }
+  await key('Escape'); await key('Escape', {}, document.body);
 
   window.diveResults = results;
   const failed = results.filter(r => !r.ok);
