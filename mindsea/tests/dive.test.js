@@ -1,4 +1,4 @@
-// Dive: fade strength and ways to surface. Cases from dive.md.
+// Dive: fade strength, ways to surface, new ideas and links while diving. Cases from dive.md.
 // Paste into the browser console on http://localhost:8000/mindsea/ and press Enter.
 // Creates a new map (left behind afterwards) and drives the real buttons, keys and pointer events.
 (async () => {
@@ -91,6 +91,41 @@
   // 9
   await startDive(); $('#bSurface').click(); await wait();
   check('9 Surface button surfaces', !diving(), { diving: diving() });
+
+  const dim = t => byText(t).classList.contains('dim');
+  const hud = () => $('#diveName').textContent;
+
+  // 11 Tab: focus stays, the new child is lit
+  await startDive(); await key('Tab', {}, document.body); await type('Noodles');
+  check('11 Tab keeps focus; new child lit', diving() && hud() === 'Food' && !dim('Noodles') && dim('Temples'), { hud: hud(), noodles: dim('Noodles'), temples: dim('Temples') });
+  await key('Escape');
+
+  // 12 Enter: what was lit stays lit, plus the new sibling
+  await select(byText('Food')); await key('Enter', {}, document.body); await type('Markets');
+  check('12 Enter lights the new sibling too', diving() && hud() === 'Food' && !dim('Food') && !dim('Noodles') && !dim('Markets') && dim('Temples'), { hud: hud(), food: dim('Food'), noodles: dim('Noodles'), markets: dim('Markets'), temples: dim('Temples') });
+  await key('Escape');
+
+  // 13 New free idea: focus moves to it, the rest fades
+  { const { x, y } = seaPoint(), s = $('#stage'); pid++; ptr('pointerdown', x, y, s); ptr('pointerup', x, y, s); await wait(60); pid++; ptr('pointerdown', x, y, s); ptr('pointerup', x, y, s); await wait(450); }
+  const litWhileTyping = !!editingEl() && !editingEl().classList.contains('dim');
+  await type('Idea'); await key('Escape');   // the HUD shows the name once the edit is done
+  check('13 a new free idea takes the focus', litWhileTyping && diving() && hud() === 'Idea' && !dim('Idea') && dim('Food') && dim('Temples'), { litWhileTyping, hud: hud(), idea: dim('Idea'), food: dim('Food'), temples: dim('Temples') });
+  await key('Escape', {}, document.body);
+
+  // 14 A linked idea lights (one hop), with its link
+  await select(byText('Temples')); await key('Tab', {}, document.body); await type('Shrine'); await key('Escape');
+  await select(byText('Noodles')); await key('l', {}, document.body); tap(byText('Temples')); await wait(450);
+  await key('Escape', {}, document.body);
+  await startDive();
+  document.getAnimations().forEach(an => { try { an.finish(); } catch (e) {} });
+  const links = $$('#links path').filter(p => p.style.display !== 'none' && p.getAttribute('d'));
+  check('14 linked idea and link lit; its child faded', !dim('Temples') && dim('Shrine') && links.length > 0 && links.every(p => !p.classList.contains('dim')), { temples: dim('Temples'), shrine: dim('Shrine'), links: links.map(p => p.className.baseVal) });
+  await key('Escape', {}, document.body);
+
+  // 15 The link counts only from the focused branch, not from the path above it
+  await select(byText('Shrine')); await key('d', {}, document.body); await wait(600);
+  check('15 diving on Shrine leaves Food and Noodles faded', hud() === 'Shrine' && dim('Food') && dim('Noodles'), { hud: hud(), food: dim('Food'), noodles: dim('Noodles') });
+  await key('Escape', {}, document.body);
 
   window.diveResults = results;
   const failed = results.filter(r => !r.ok);

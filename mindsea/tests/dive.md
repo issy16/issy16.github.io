@@ -1,6 +1,6 @@
 # Dive
 
-**Rule:** Dive (D) focuses one idea. Its own branch (the idea, everything under it, and the path up to the central idea) stays at full strength. Every other branch fades but stays readable. A single click on empty sea lights every idea again, as if diving on the central idea, and stays in Dive; the camera doesn't move. Clicking an idea then focuses it again. Esc or Surface ends Dive. Dragging the sea pans and stays in Dive.
+**Rule:** Dive (D) focuses one idea. Its own branch (the idea, everything under it, and the path up to the central idea) stays at full strength. Every other branch fades but stays readable. A single click on empty sea lights every idea again, as if diving on the central idea, and stays in Dive; the camera doesn't move. Clicking an idea then focuses it again. Esc or Surface ends Dive. Dragging the sea pans and stays in Dive. Editing still works in Dive: Tab adds a child under the focus (already lit); Enter adds a sibling and lights it along with everything already lit; a new free idea takes the focus and the rest fades. An idea linked to an idea in the focused branch (or a sibling added with Enter) lights too, with its link: one hop, not that idea's children, and links from the path above the focus don't count.
 
 Run [dive.test.js](dive.test.js) to check every case below. It creates a new map and leaves it behind.
 
@@ -16,3 +16,8 @@ Run [dive.test.js](dive.test.js) to check every case below. It creates a new map
 | 10 | After case 7 | Click Food | Diving on Food again; Temples faded |
 | 8 | Diving | Esc | Dive ends |
 | 9 | Diving | Surface button | Dive ends |
+| 11 | Diving on Food | Tab, type Noodles | HUD says Food; Noodles lit; Temples faded |
+| 12 | Diving on Food | Enter, type Markets | HUD says Food; Food, Noodles, Markets lit; Temples faded |
+| 13 | Diving | Double-click empty sea, type Idea, finish | Idea lit while typing; HUD then says Idea; Food and Temples faded |
+| 14 | Temples → Shrine; link Noodles ↔ Temples; dive on Food | Look | Temples and the link lit; Shrine faded |
+| 15 | Same map, dive on Shrine | Look | Food and Noodles faded |
