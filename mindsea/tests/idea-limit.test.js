@@ -85,11 +85,16 @@
   await wait(); $('#bLog').click(); await wait();
   $('#logText').value = big + '\n  Short'; $('#bLoadText').click(); await wait(800);
   const root = nodes().find(n => n.classList.contains('root'));
-  check('8 imported long text is kept', root && root.querySelector('.txt').textContent === big, { len: root && root.querySelector('.txt').textContent.length });
+  check('8 imported outline: long idea cut to 200, toast says so', root && root.querySelector('.txt').textContent === big.slice(0, 200) && /cut to 200/.test($('#toast').textContent), { len: root && root.querySelector('.txt').textContent.length, toast: $('#toast').textContent });
 
-  // 9
-  tap(root); await wait(450); await key('F2', {}, document.body); await wait(200); await key('Escape');
-  check('9 unchanged long text saves', !editingEl() && root.querySelector('.txt').textContent === big, { editing: !!editingEl() });
+  // 9 A JSON backup goes through the same cut
+  const deep = 'Deep' + 'f'.repeat(246);
+  if ($('#drawer').hidden) $('#bMaps').click();
+  await wait(); $('#bLog').click(); await wait();
+  $('#logText').value = JSON.stringify({ maps: [{ name: 'Backup', data: { root: 'r', nodes: { r: { id: 'r', text: deep, parent: null, kids: [], x: 0, y: 0 } } } }] });
+  $('#bLoadText').click(); await wait(800);
+  const root9 = nodes().find(n => n.classList.contains('root'));
+  check('9 imported backup: long idea cut to 200', root9 && root9.querySelector('.txt').textContent === deep.slice(0, 200) && /cut to 200/.test($('#toast').textContent), { len: root9 && root9.querySelector('.txt').textContent.length, toast: $('#toast').textContent });
 
   // 10
   if ($('#drawer').hidden) $('#bMaps').click();

@@ -787,7 +787,7 @@ body.diving #grid { opacity: .25; }
   const uid = () => Math.random().toString(36).slice(2, 10);
   const N = id => doc.nodes[id];
   const plain = s => (s || '').replace(/\s+/g, ' ').trim().slice(0, 80);
-  // An idea holds up to 200 visible characters. Older or imported ideas keep their text; the limit applies when text is typed or changed.
+  // An idea holds up to 200 visible characters. Imported files are cut to fit; maps already saved keep their text, and the limit applies when it's typed or changed.
   const IDEA_MAX = 200, ideaLen = s => [...(s || '')].length;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -2363,18 +2363,25 @@ body.diving #grid { opacity: .25; }
   function fixTop(d) {
     d.nodes[d.root].kids.forEach((k, i) => { const n = d.nodes[k]; if (n.side !== 1 && n.side !== -1) n.side = i % 2 ? -1 : 1; if (!n.color) n.color = PALETTE[i % 5][1]; });
   }
+  // Imported files: cut each idea to the limit. Returns how many were cut.
+  function capIdeas(d) {
+    let cut = 0;
+    for (const k in d.nodes) { const n = d.nodes[k]; if (ideaLen(n.text) > IDEA_MAX) { n.text = [...n.text].slice(0, IDEA_MAX).join('').trimEnd(); cut++; } }
+    return cut;
+  }
+  const cutNote = cut => cut ? ` ${cut} long ${cut === 1 ? 'idea was' : 'ideas were'} cut to ${IDEA_MAX} characters.` : '';
   function importMany(list) {
-    let first = null, n = 0;
+    let first = null, n = 0, cut = 0;
     for (const m of list) {
       const d = m && cleanDoc(m.map || m.data || m); if (!d) continue;
-      fixTop(d);
+      cut += capIdeas(d); fixTop(d);
       const id = uid(); store.maps[id] = { name: plain(d.nodes[d.root].text) || 'Imported map', created: Date.now() + n, updated: Date.now() - n, data: d };
       markDirty(id, true); first = first || id; n++;
     }
     if (!n) return toast('No Mindsea maps found in that backup');
     markDirty(first);   // schedules one upload for all of them
     openMap(first); closeModals();
-    toast(n === 1 ? `Opened “${store.maps[first].name}”` : `Brought back ${n} maps. Find them all under Maps.`);
+    toast((n === 1 ? `Opened “${store.maps[first].name}”.` : `Brought back ${n} maps. Find them all under Maps.`) + cutNote(cut));
   }
 
   /* ---------- save to device ---------- */
@@ -2589,11 +2596,11 @@ body.diving #grid { opacity: .25; }
       d = j ? cleanDoc(j.map || j) : null;
       if (!d) return toast('That JSON is not a Mindsea map. Check that it has "root" and "nodes".');
     } else { d = parseOutline(tt); layout = true; if (!d) return toast('No ideas found in that text'); }
-    fixTop(d);
+    const cut = capIdeas(d); fixTop(d);
     const id = uid(); store.maps[id] = { name: plain(d.nodes[d.root].text) || 'Imported map', created: Date.now(), updated: Date.now(), data: d };
     markDirty(id);
     openMap(id, { tidy: layout });
-    closeModals(); toast(`Opened “${store.maps[id].name}” with ${Object.keys(d.nodes).length} ideas`);
+    closeModals(); toast(`Opened “${store.maps[id].name}” with ${Object.keys(d.nodes).length} ideas.` + cutNote(cut));
   }
   $('#bLoadText').addEventListener('click', () => importText($('#logText').value));
   $('#fileLabel').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileIn').click(); } });

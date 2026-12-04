@@ -4,7 +4,8 @@
 - **Editor:** a counter (`185 / 200`) appears once the text reaches 180 characters and turns pink past 200. Changed text over 200 isn't saved: Enter, Esc, Tab, clicking elsewhere and other actions leave the text in the editor and ask for a shorter one. Unchanged text is never blocked.
 - **Canvas:** text wraps inside the idea's width, long strings with no spaces included. Up to four lines show; the full text shows while editing.
 - **Maps drawer:** each title is one line with an ellipsis. The list never scrolls sideways.
-- **Existing and imported maps:** long text is kept as is and shown with the rules above.
+- **Imported files** (outline, JSON backup, file upload): each idea over 200 characters is cut to 200, and the import message says how many were cut.
+- **Maps already saved** (in this browser or synced): long text is kept as is and shown with the rules above. Unchanged text is never blocked when edited.
 - **AI Expand:** generated ideas over 200 characters are not added (the tool result tells Claude), and the prompt asks for short labels or brief questions under 200 characters.
 
 Run [idea-limit.test.js](idea-limit.test.js) to check every case below. It creates new maps and leaves them behind.
@@ -18,7 +19,7 @@ Run [idea-limit.test.js](idea-limit.test.js) to check every case below. It creat
 | 5 | After case 3 | Shorten to 200, press Esc | Saved with all 200 characters |
 | 6 | An idea of 200 characters, no spaces | Look | Wraps inside the idea (no overflow), at most four lines tall |
 | 7 | An idea of 200 characters with words | Edit it | Taller than four lines while editing; back to four lines after |
-| 8 | Imported outline whose central idea has 300 characters | Open it | Text kept in full (300 characters) |
-| 9 | After case 8 | Edit the central idea, change nothing, Esc | Saves (unchanged text isn't blocked) |
+| 8 | Import an outline whose central idea has 300 characters | Open it | Cut to the first 200 characters; toast says 1 long idea was cut |
+| 9 | Import a JSON backup whose idea has 250 characters | Open it | Cut to the first 200 characters; toast says so |
 | 10 | After case 8 | Open the maps drawer | Long title on one line with an ellipsis; the list doesn't scroll sideways |
 | 11 | AI Expand | Read the prompt and tool | Not run here (needs AI). The code rejects ideas over 200 with `tooLong` in the tool result |
