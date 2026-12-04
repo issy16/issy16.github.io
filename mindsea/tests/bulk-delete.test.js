@@ -59,9 +59,9 @@
   const ids = names.map(n => rowByName(n).dataset.id);
   names.forEach(n => rowByName(n).click()); await wait();
   $('#bPickDel').click(); await wait();
-  const ask = !$('#pickConfirm').hidden && $('#pickBar').hidden && $('#pickAsk').textContent === 'Delete 3 maps?' && document.activeElement === $('#bPickNo');
+  const ask = !$('#pickConfirm').hidden && $('#pickBar').hidden && $('#pickAsk').textContent === 'Delete 3 maps?' && document.activeElement === $('#bPickNo') && $('#bPickNo').textContent === 'Cancel';
   $('#bPickNo').click(); await wait();
-  check('5 Delete 3 asks "Delete 3 maps?", Keep focused; Keep goes back, still picked',
+  check('5 Delete 3 asks "Delete 3 maps?", Cancel focused; Cancel goes back, still picked',
     ask && $('#pickConfirm').hidden && !$('#pickBar').hidden && names.every(n => rowByName(n) && rowByName(n).classList.contains('picked')), { ask });
 
   // 6
