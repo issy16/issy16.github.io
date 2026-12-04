@@ -10,12 +10,12 @@
     console[ok ? 'log' : 'error'](`${ok ? 'PASS' : 'FAIL'} ${name}`, got);
   };
   const drawerOpen = () => !$('#drawer').hidden;
+  const boxOpen = () => !$('#delMapModal').hidden;
   const openDrawer = async () => { if (!drawerOpen()) { $('#bMaps').click(); await wait(); } };
   const esc = async () => { document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })); await wait(); };
-  const press = async el => { el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); await wait(); };
   const NAME = 'zz-single';
   const li = () => [...document.querySelectorAll('#mapList .mapitem')].find(l => l.querySelector('strong').textContent === NAME);
-  const keys = () => [...li().querySelectorAll('.key')].map(k => k.textContent);
+  const x = async () => { await openDrawer(); li().querySelector('.key').click(); await wait(); };
   const store = () => { for (const k in localStorage) if (k.startsWith('mindsea:v1') && !k.includes('tour')) { try { const s = JSON.parse(localStorage[k]); if (s && s.maps && s.tomb) return s; } catch (e) {} } return null; };
 
   if (!$('#tour').hidden) { $('#tourSkip').click(); await wait(); }
@@ -24,23 +24,24 @@
   t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); await wait();
   await openDrawer();
   const id = Object.entries(store().maps).find(([, m]) => m.name === NAME)[0];
+  const text = () => $('#delMapModal').textContent;
 
   // 1
-  li().querySelector('.key').click(); await wait();
-  check('1 × shows one focused Delete, no Keep', keys().join() === 'Delete' && document.activeElement === li().querySelector('.key'), keys());
+  await x();
+  check('1 × opens a box saying it is final, Cancel focused', boxOpen() && text().includes(`“${NAME}”`) && /final/i.test(text()) && /can't be undone/.test(text()) && document.activeElement === $('#bDelMapNo') && !!li(), text());
   // 2
   await esc();
-  check('2 Esc brings × back, drawer open', keys().join() === '×' && drawerOpen(), keys());
+  check('2 Esc closes the box, map kept, drawer open', !boxOpen() && !!li() && drawerOpen(), { box: boxOpen(), drawer: drawerOpen() });
   // 3
-  li().querySelector('.key').click(); await wait();
-  await press($('#drawer h2') || $('#drawer'));
-  check('3 pressing elsewhere brings × back', keys().join() === '×', keys());
+  await x(); $('#bDelMapNo').click(); await wait();
+  check('3 Cancel closes the box, map kept', !boxOpen() && !!store().maps[id], { box: boxOpen() });
   // 4
-  li().querySelector('.key').click(); await wait();
-  li().querySelector('.key').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-  li().querySelector('.key').click(); await wait(300);
+  await x(); $('#delMapModal').click(); await wait();
+  check('4 pressing outside closes the box, map kept', !boxOpen() && !!store().maps[id], { box: boxOpen() });
+  // 5
+  await x(); $('#bDelMapYes').click(); await wait(300);
   const s = store();
-  check('4 Delete removes it and leaves a tombstone', !li() && !s.maps[id] && !!s.tomb[id], { inList: !!li() });
+  check('5 Delete removes it and leaves a tombstone', !boxOpen() && !li() && !s.maps[id] && !!s.tomb[id], { box: boxOpen(), inList: !!li() });
 
   window.singleDeleteResults = results;
   console.log(`${results.filter(r => r.ok).length}/${results.length} passed`);
