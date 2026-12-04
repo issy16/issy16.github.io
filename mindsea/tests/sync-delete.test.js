@@ -51,7 +51,23 @@
     // 4
     setup(); cloud.pulledFor = UID; store().maps.zzC = mapOf('zzC', 5000); store().syncDirty.zzC = true; table.zzC = dead('zzC', 4000);
     await S.push();
-    check('4 A newer edit after the deletion uploads as live', upserts.includes('zzC:live') && !table.zzC.deleted, { upserts, server: table.zzC });
+    check('4 A copy edited after the deletion is still removed; nothing uploads live', !upserts.includes('zzC:live') && table.zzC.deleted && !store().maps.zzC && !store().syncDirty.zzC, { upserts, server: table.zzC });
+
+    // 10
+    setup(); cloud.pulledFor = null; store().maps.zzD = mapOf('zzD', 9000); table.zzD = dead('zzD', 4000);
+    await S.pull();
+    check('10 Pull: a deletion older than this copy (clock skew) still removes it', !store().maps.zzD && table.zzD.deleted && !upserts.includes('zzD:live') && store().tomb.zzD === 4000, { upserts, maps: Object.keys(store().maps) });
+
+    // 11
+    setup(); cloud.pulledFor = null; delete store().maps.zzE; store().tomb.zzE = 3000; table.zzE = live('zzE', 8000);
+    await S.pull();
+    check('11 Pull: a live row for a map deleted here stays deleted; the deletion re-uploads stamped newer', !store().maps.zzE && upserts.includes('zzE:deleted') && table.zzE.deleted && table.zzE.updated_ms > 8000, { upserts, server: table.zzE });
+
+    // 12
+    setup(); cloud.pulledFor = UID; store().maps.zzF = mapOf('zzF', 1000);
+    const other = JSON.parse(JSON.stringify(store())); delete other.maps.zzF; other.tomb.zzF = 7000;
+    window.dispatchEvent(new StorageEvent('storage', { key: localStorage.getItem('mindsea:active') ? 'mindsea:v1:u:' + localStorage.getItem('mindsea:active') : 'mindsea:v1', newValue: JSON.stringify(other) }));
+    check('12 Another tab deletes a map: this tab drops it and keeps the tombstone', !store().maps.zzF && store().tomb.zzF === 7000, { maps: Object.keys(store().maps), tomb: store().tomb.zzF });
 
     // 5
     cloud.user = null; cloud.sb = realSb;

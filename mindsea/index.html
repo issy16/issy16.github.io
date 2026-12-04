@@ -3192,15 +3192,16 @@ body.diving #grid { opacity: .25; }
     applyChain = applyChain.then(() => cloud.user && cloud.user.id === uidNow ? applyRemote(row) : null).then(() => { writeStore(); if (!$('#drawer').hidden) renderDrawer(); }).catch(() => {});
   }
 
-  // newest change wins, map by map
+  // newest change wins, map by map; a deletion is final: no live copy brings a deleted map back, whatever the clocks say
   async function applyRemote(row) {
     if (!row || !row.id || !cloud.user) return;
     if (row.id === store.current && (editing || labelEditing)) { cloud.deferred = row; return 'kept'; }   // applied once the edit ends
     if (row.id === store.current && saveT) persistNow();
-    const local = store.maps[row.id];
-    const lu = local ? (local.updated || 0) : (store.tomb[row.id] || 0), ru = Number(row.updated_ms) || 0;
+    const local = store.maps[row.id], ru = Number(row.updated_ms) || 0;
+    if (row.deleted) { delete store.syncDirty[row.id]; store.tomb[row.id] = Math.max(store.tomb[row.id] || 0, ru); if (local) dropLocal(row.id, true); return 'deleted'; }
+    if (store.tomb[row.id]) { markDirty(row.id, true); return 'tomb'; }   // deleted here: the server gets the deletion again
+    const lu = local ? (local.updated || 0) : 0;
     if (ru <= lu) { if (ru < lu) markDirty(row.id, true); return 'kept'; }
-    if (row.deleted) { delete store.syncDirty[row.id]; store.tomb[row.id] = ru; if (local) dropLocal(row.id, true); return 'deleted'; }
     if (!row.data || !row.data.map) {   // large rows can arrive without their body over the live channel
       const uidNow = cloud.user.id;
       const { data, error } = await cloud.sb.from('maps').select('id,name,data,updated_ms,deleted').eq('user_id', uidNow).eq('id', row.id).maybeSingle();
@@ -3295,7 +3296,12 @@ body.diving #grid { opacity: .25; }
           const send = [];
           for (const row of rows) {
             const h = there[row.id], hu = h ? Number(h.updated_ms) || 0 : -1;
-            if (hu > row.updated_ms) { delete store.syncDirty[row.id]; await applyRemote(h); }
+            if (h && h.deleted) { delete store.syncDirty[row.id]; await applyRemote(h); }   // deleted on the server: never send a live copy over it
+            else if (row.deleted) {   // deleted here: the deletion goes up even over a newer live copy, stamped newer so older versions of the app take it too
+              if (hu >= row.updated_ms) { row.updated_ms = hu + 1; store.tomb[row.id] = row.updated_ms; }
+              send.push(row);
+            }
+            else if (hu > row.updated_ms) { delete store.syncDirty[row.id]; await applyRemote(h); }
             else if (hu === row.updated_ms && !!h.deleted === row.deleted) delete store.syncDirty[row.id];
             else send.push(row);
           }
@@ -3364,6 +3370,23 @@ body.diving #grid { opacity: .25; }
     if (clear && accountKey !== KEY) { try { localStorage.removeItem(accountKey); } catch (e) {} }
     signOutBusy(false, ''); setCloud('off'); closeModals(); tourLabel();
   }
+
+  // Another tab of this account deleted maps: take its deletions now, so this tab's next save can't write them back.
+  addEventListener('storage', e => {
+    if (e.key !== storeKey() || !e.newValue || !store) return;
+    let t; try { t = (JSON.parse(e.newValue) || {}).tomb; } catch (err) { return; }
+    if (!t || typeof t !== 'object') return;
+    let changed = false;
+    for (const id in t) {
+      if (!(Number(t[id]) > 0)) continue;
+      if ((store.tomb[id] || 0) < t[id]) { store.tomb[id] = Number(t[id]); changed = true; }
+      if (!store.maps[id] || (id === store.current && (editing || labelEditing))) continue;   // an open edit: the server's deletion takes it once the edit ends
+      delete store.syncDirty[id]; dropLocal(id, true); changed = true;
+    }
+    if (!changed) return;
+    writeStore();
+    if (!$('#drawer').hidden) renderDrawer();
+  });
 
   /* ---------- boot ---------- */
   splitMixedStore();
