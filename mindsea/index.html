@@ -643,7 +643,7 @@ body.diving #grid { opacity: .25; }
   <div class="row pickbar" id="pickConfirm" hidden>
     <span id="pickAsk">Delete 0 maps?</span>
     <button class="key on" id="bPickYes" type="button">Delete</button>
-    <button class="key" id="bPickNo" type="button">Keep</button>
+    <button class="key" id="bPickNo" type="button">Cancel</button>
   </div>
 </aside>
 
@@ -2028,7 +2028,7 @@ body.diving #grid { opacity: .25; }
       case 'Enter': e.preventDefault(); addSibling(sel); break;
       case 'Delete': case 'Backspace': if (selLink) { e.preventDefault(); removeLink(selLink); } else if (sel) { e.preventDefault(); removeNode(sel); } break;
       case 'F2': case ' ': e.preventDefault(); if (selLink) editLabel(selLink); else startEdit(sel || doc.root); break;
-      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
+      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (confirmDel) { confirmDel = null; renderDrawer(); } else if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
       case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault(); nav(k); break;
       case 'l': case 'L': startLinking(sel); break;
       case 's': case 'S': setBoxMode(!boxMode); break;
@@ -2231,6 +2231,8 @@ body.diving #grid { opacity: .25; }
   $('#bPickDel').addEventListener('click', () => { if (picked.size) { pickAsk = true; renderDrawer(); $('#bPickNo').focus(); } });
   $('#bPickNo').addEventListener('click', () => { pickAsk = false; renderDrawer(); });
   $('#bPickYes').addEventListener('click', () => { const ids = [...picked]; setPicking(false); deleteMaps(ids); });
+  // a single map's Delete has no Keep: pressing anywhere else (or Esc) backs out
+  document.addEventListener('pointerdown', e => { if (confirmDel && !e.target.closest('.delyes')) { confirmDel = null; renderDrawer(); } }, true);
 
   /* ---------- maps drawer ---------- */
   let confirmDel = null, picking = false, pickAsk = false;
@@ -2292,15 +2294,13 @@ body.diving #grid { opacity: .25; }
       b.addEventListener('click', () => { openMap(id); closeDrawer(); });
       li.appendChild(b);
       if (confirmDel === id) {
-        const y = document.createElement('button'); y.type = 'button'; y.className = 'key on'; y.textContent = 'Delete';
+        const y = document.createElement('button'); y.type = 'button'; y.className = 'key on delyes'; y.textContent = 'Delete';
         y.addEventListener('click', () => deleteMap(id));
-        const n = document.createElement('button'); n.type = 'button'; n.className = 'key'; n.textContent = 'Keep';
-        n.addEventListener('click', () => { confirmDel = null; renderDrawer(); });
-        li.append(y, n);
+        li.append(y);
       } else {
         const d = document.createElement('button'); d.type = 'button'; d.className = 'key danger'; d.textContent = '×';
         d.setAttribute('aria-label', 'Delete ' + (m.name || 'map'));
-        d.addEventListener('click', () => { confirmDel = id; renderDrawer(); });
+        d.addEventListener('click', () => { confirmDel = id; renderDrawer(); const y = list.querySelector('.delyes'); if (y) y.focus(); });
         li.appendChild(d);
       }
       list.appendChild(li);
