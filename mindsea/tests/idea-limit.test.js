@@ -42,35 +42,35 @@
   tap(nodes()[0]); await wait(450); await key('Tab', {}, document.body);
 
   // 1
-  await type('a'.repeat(90));
-  check('1 no counter below 100', !counter(), { counter: counter() && counter().textContent });
+  await type('a'.repeat(170));
+  check('1 no counter below 180', !counter(), { counter: counter() && counter().textContent });
 
   // 2
-  await type('b'.repeat(105));
-  check('2 counter shows 105 / 120', counter() && counter().textContent === '105 / 120' && !counter().classList.contains('over'), { counter: counter() && counter().textContent });
+  await type('b'.repeat(185));
+  check('2 counter shows 185 / 200', counter() && counter().textContent === '185 / 200' && !counter().classList.contains('over'), { counter: counter() && counter().textContent });
 
   // 3
-  const long = 'c'.repeat(130);
+  const long = 'c'.repeat(210);
   await type(long); await key('Enter');
   const ed3 = editingEl();
-  check('3 Enter over 120 keeps editing and the text', !!ed3 && ed3.querySelector('.txt').textContent === long && counter() && counter().textContent === '130 / 120' && counter().classList.contains('over') && /120/.test($('#toast').textContent), { editing: !!ed3, counter: counter() && counter().textContent, toast: $('#toast').textContent });
+  check('3 Enter over 200 keeps editing and the text', !!ed3 && ed3.querySelector('.txt').textContent === long && counter() && counter().textContent === '210 / 200' && counter().classList.contains('over') && /200/.test($('#toast').textContent), { editing: !!ed3, counter: counter() && counter().textContent, toast: $('#toast').textContent });
 
   // 4
   { const { x, y } = seaPoint(), s = $('#stage'); pid++; ptr('pointerdown', x, y, s); ptr('pointerup', x, y, s); await wait(450); }
   check('4 clicking the sea keeps editing', !!editingEl() && editingEl().querySelector('.txt').textContent === long, { editing: !!editingEl() });
 
   // 5
-  const ok120 = 'd'.repeat(120);
-  await type(ok120); await key('Escape');
-  const saved = nodes().find(n => n.querySelector('.txt').textContent === ok120);
-  check('5 120 characters save', !editingEl() && !!saved, { editing: !!editingEl(), saved: !!saved });
+  const okMax = 'd'.repeat(200);
+  await type(okMax); await key('Escape');
+  const saved = nodes().find(n => n.querySelector('.txt').textContent === okMax);
+  check('5 200 characters save', !editingEl() && !!saved, { editing: !!editingEl(), saved: !!saved });
 
   // 6
   { const t = saved.querySelector('.txt'), cs = getComputedStyle(saved);
     check('6 no-space text wraps inside the idea, max four lines', t.scrollWidth <= t.clientWidth + 1 && saved.offsetWidth <= parseFloat(cs.maxWidth) + 1 && lines(saved) <= 4.05, { scrollW: t.scrollWidth, clientW: t.clientWidth, width: saved.offsetWidth, lines: lines(saved) }); }
 
   // 7
-  const words = 'tidal kelp '.repeat(11).trim().slice(0, 120);
+  const words = 'tidal kelp '.repeat(19).trim().slice(0, 200);
   tap(nodes()[0]); await wait(450); await key('Tab', {}, document.body); await type(words); await key('Escape');
   const w = nodes().find(n => n.querySelector('.txt').textContent === words);
   const closedLines = lines(w);
@@ -79,8 +79,8 @@
   await key('Escape');
   check('7 four lines on the canvas, full text while editing', closedLines <= 4.05 && openLines > 4.05 && lines(w) <= 4.05, { closedLines, openLines, after: lines(w) });
 
-  // 8 Import an outline whose central idea has 200 characters
-  const big = 'Abyss' + 'e'.repeat(195);
+  // 8 Import an outline whose central idea has 300 characters
+  const big = 'Abyss' + 'e'.repeat(295);
   if ($('#drawer').hidden) $('#bMaps').click();
   await wait(); $('#bLog').click(); await wait();
   $('#logText').value = big + '\n  Short'; $('#bLoadText').click(); await wait(800);
