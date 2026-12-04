@@ -343,6 +343,8 @@ body.diving #grid { opacity: .25; }
 .drawer.picking .mapbtn.picked { border-color: var(--pink); background: var(--pink-3); }
 .drawer.picking .mapbtn.picked strong::before { content: "■ "; color: var(--pink-ink); }
 .pickbar { align-items: center; }
+/* full map title for a title cut off with an ellipsis: shows at once on hover or focus (fixed, so the list's overflow can't clip it) */
+#mapTip { position: fixed; z-index: 40; max-width: min(300px, calc(100vw - 16px)); padding: 6px 9px; background: var(--panel); border: 1.5px solid var(--pink-2); border-radius: 4px; color: var(--ink); font: 600 13px/1.4 var(--mono); overflow-wrap: anywhere; pointer-events: none; box-shadow: 3px 3px 0 var(--pink-3); }
 .mapcount { display: inline-flex; align-items: center; gap: 8px; }
 .mapcount .key { padding: 3px 7px; font-size: 10px; }
 .pickbar span { flex: 1; min-width: 0; font-family: var(--label); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
@@ -439,7 +441,6 @@ body.diving #grid { opacity: .25; }
 /* the real ? button, drawn inline in the text */
 #tour .tkey { display: inline-block; vertical-align: 1px; margin: 0 2px; padding: 3px 7px; font: 10px/1.1 var(--label); text-transform: uppercase; letter-spacing: .04em; white-space: nowrap; color: var(--ink); background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 4px; box-shadow: 0 2px 0 var(--line); }
 #tour .tkey.on { background: var(--pink); border-color: var(--pink-ink); color: var(--on-pink); box-shadow: 0 2px 0 var(--pink-2); }
-#tour .tptr { display: inline-block; width: 12px; height: 15px; margin: 0 1px 0 3px; vertical-align: -2px; }
 /* mini top bar for the last card */
 .tdemo .tb { left: 10px; right: 10px; top: 30px; height: 34px; display: flex; align-items: center; gap: 9px; padding: 0 8px; background: var(--panel); border: 1.5px solid var(--line); border-radius: 3px; font: 10px var(--label); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
 .tdemo .tb .dots i { width: 6px; height: 6px; }
@@ -529,7 +530,7 @@ body.diving #grid { opacity: .25; }
       <button class="key" id="bMaps" type="button">Maps <kbd>M</kbd></button>
       <button class="key" id="bTidy" type="button" aria-haspopup="menu" aria-expanded="false">Tidy ▾</button>
       <button class="key" id="bFit" type="button">Fit <kbd>0</kbd></button>
-      <button class="key on" id="bAuto" type="button" aria-pressed="true">Auto <kbd>A</kbd></button>
+      <button class="key on" id="bAuto" type="button" aria-pressed="true" title="Auto arrange">Auto <kbd>A</kbd></button>
       <button class="key" id="bDive" type="button" aria-pressed="false">Dive mode <kbd>D</kbd></button>
       <button class="key dl" id="bExport" type="button" aria-haspopup="menu" aria-expanded="false">Save as ▾</button>
       <button class="key" id="bAccount" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account" hidden><svg class="pico" viewBox="0 0 7 7" aria-hidden="true"><path d="M2 0h3v1h1v2h-1v1h-3v-1h-1v-2h1z M1 5h5v1h1v1h-7v-1h1z"/></svg><span class="acl">Account ▾</span></button>
@@ -583,8 +584,8 @@ body.diving #grid { opacity: .25; }
 
 <div class="tidymenu panel" id="tidyMenu" hidden role="menu" aria-label="Tidy options">
   <div class="panel-label"><span class="hot">Tidy</span></div>
-  <button class="tm" type="button" role="menuitem" data-mode="cleanup" title="Snap to the grid and fix overlaps. Keeps your layout."><b>Clean up <kbd>T</kbd></b><small>Keeps your layout</small></button>
-  <button class="tm" type="button" role="menuitem" data-mode="arrange" title="Lay it out fresh, branches fanning in a gentle curve."><b>Arrange <kbd>Shift T</kbd></b><small>Starts fresh</small></button>
+  <button class="tm" type="button" role="menuitem" data-mode="cleanup"><b>Clean up <kbd>T</kbd></b><small>Keep your layout</small></button>
+  <button class="tm" type="button" role="menuitem" data-mode="arrange"><b>Arrange <kbd>Shift T</kbd></b><small>Apply the default layout</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="sort" title="Order ideas by name, then arrange."><b>Sort A–Z</b></button>
   <button class="tm" type="button" role="menuitem" data-mode="unfold" title="Open every folded idea."><b>Unfold all <kbd>U</kbd></b></button>
   <button class="tm" type="button" role="menuitem" data-mode="foldall" title="Fold so only the next level shows."><b>Fold all <kbd>U</kbd></b></button>
@@ -616,6 +617,7 @@ body.diving #grid { opacity: .25; }
   <button class="tm" type="button" role="menuitem" data-a="signout"><b>Sign out</b></button>
 </div>
 
+<div id="mapTip" role="tooltip" hidden></div>
 <aside class="drawer panel" id="drawer" hidden aria-label="Your maps">
   <div class="panel-label"><span class="hot">Maps</span><span class="mapcount"><span id="mapCount"></span><button class="key" id="bPick" type="button">Select</button></span></div>
   <ul class="maplist" id="mapList"></ul>
@@ -1169,7 +1171,19 @@ body.diving #grid { opacity: .25; }
     if (p.id === doc.root) { n.side = ref.side; n.color = nextColor(); }
     doc.nodes[nid] = n; p.kids.splice(p.kids.indexOf(id) + 1, 0, nid);
     if (diving) diveExtra.add(nid);   // Dive keeps what was lit and lights the new idea too
-    sel = nid; sync(); startEdit(nid, true); ensureVisible(nid); puff(nid);
+    sel = nid; sync();
+    // make room: with Auto on, arrange; otherwise the new idea goes just under this branch, the siblings below it
+    // (with their branches) move down by its height, and makeRoom pushes the branches next to this level aside
+    if (auto) tidy();
+    else {
+      const side = Math.sign(ref.x - p.x) || 1, gap = p.id === doc.root ? VG_ROOT : VG, vis = visibleSet(), h = size(nid).h;
+      let bottom = ref.y + size(id).h / 2;
+      subtree(id).forEach(d => { if (vis.has(d)) bottom = Math.max(bottom, N(d).y + size(d).h / 2); });
+      n.y = bottom + gap + h / 2;
+      p.kids.forEach(k => { if (k !== id && k !== nid && (Math.sign(N(k).x - p.x) || 1) === side && N(k).y > ref.y) subtree(k).forEach(d => { N(d).y += h + gap; }); });
+      makeRoom(nid); dirty = true;
+    }
+    startEdit(nid, true); ensureVisible(nid); puff(nid);
     tourEvent('sibling');
   }
 
@@ -1279,7 +1293,6 @@ body.diving #grid { opacity: .25; }
     sync();
     top.forEach(k => { const v = views[k]; if (v) subtree(k).forEach(d => { if (d !== k && views[d]) { views[d].x = v.x; views[d].y = v.y; } }); });
     tidy('cleanup'); scheduleSave();
-    toast(`Unfolded ${closed.length} ${closed.length === 1 ? 'idea' : 'ideas'}${scope ? ' ' + inName(scope) : ''}`);
     setTimeout(() => fit(), 60);
   }
   function foldAll(scope) {
@@ -1292,7 +1305,6 @@ body.diving #grid { opacity: .25; }
     targets.forEach(k => { N(k).collapsed = true; });
     if (sel && !visibleSet().has(sel)) { let n = N(sel); while (n.parent && !visibleSet().has(n.id)) n = N(n.parent); sel = n.id; }
     sync(); tidy(); scheduleSave();
-    toast(`Folded ${targets.length} ${targets.length === 1 ? 'branch' : 'branches'}${scope ? ' ' + inName(scope) : ''}. U unfolds them.`);
     setTimeout(() => fit(), 60);
   }
 
@@ -2055,7 +2067,7 @@ body.diving #grid { opacity: .25; }
   function updateAuto() { $('#bAuto').classList.toggle('on', auto); $('#bAuto').setAttribute('aria-pressed', String(auto)); }
   function toggleAuto() {
     auto = !auto; updateAuto();
-    if (auto) { snap(); sync(); toast('Auto-arrange on'); } else { scheduleSave(); toast('Auto-arrange off. Place ideas wherever you like.'); }
+    if (auto) { snap(); sync(); } else scheduleSave();   // the button's on/off look says it: no toast
   }
   function tidyNow(mode = 'cleanup') {
     closeTidyMenu();
@@ -2087,6 +2099,7 @@ body.diving #grid { opacity: .25; }
 
   let toastT;
   // Messages show under the top bar (at the bottom while diving, when the bar is hidden).
+  function hideToast() { clearTimeout(toastT); $('#toast').classList.remove('show'); }
   function toast(msg) {
     const t = $('#toast'), top = !document.body.classList.contains('diving');
     t.classList.toggle('top', top);
@@ -2215,7 +2228,27 @@ body.diving #grid { opacity: .25; }
   const picked = new Set();
   function setPicking(on) { picking = on; pickAsk = false; picked.clear(); confirmDel = null; renderDrawer(); }
   function openDrawer() { if (editing && !commitEdit()) return; persistNow(); confirmDel = null; picking = false; pickAsk = false; picked.clear(); renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); if (tourStep >= 0) tourPlace(); }
-  function closeDrawer() { $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); if (tourStep >= 0) tourPlace(); }
+  function closeDrawer() { hideMapTip(); $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); if (tourStep >= 0) tourPlace(); }
+  // a map title cut off with "…" shows in full right away on hover or keyboard focus
+  function hideMapTip() { $('#mapTip').hidden = true; }
+  function showMapTip(b) {
+    const st = b && b.querySelector('strong'), tip = $('#mapTip');
+    if (!st || st.scrollWidth <= st.clientWidth + 1) return hideMapTip();
+    tip.textContent = st.textContent; tip.hidden = false;
+    const r = b.getBoundingClientRect(), t = tip.getBoundingClientRect();
+    const x = Math.max(8, Math.min(r.left, innerWidth - t.width - 8));
+    let y = r.bottom + 6; if (y + t.height > innerHeight - 8) y = r.top - t.height - 6;
+    tip.style.left = x + 'px'; tip.style.top = Math.max(8, y) + 'px';
+  }
+  {
+    const dr = $('#drawer');
+    dr.addEventListener('pointerover', e => { if (e.pointerType !== 'touch') showMapTip(e.target.closest('.mapbtn')); });
+    dr.addEventListener('pointerout', e => { const b = e.target.closest('.mapbtn'); if (b && !b.contains(e.relatedTarget)) hideMapTip(); });
+    dr.addEventListener('focusin', e => { const b = e.target.closest('.mapbtn'); if (b && b.matches(':focus-visible')) showMapTip(b); else hideMapTip(); });
+    dr.addEventListener('focusout', hideMapTip);
+    dr.addEventListener('scroll', hideMapTip, true);
+    dr.addEventListener('click', hideMapTip);
+  }
   function renderDrawer() {
     const list = $('#mapList'); list.textContent = '';
     const ids = Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
@@ -2695,7 +2728,7 @@ body.diving #grid { opacity: .25; }
     (name ? svgc('ca', CUR_ARROW, `opacity:0;${anim('t-a' + swap)}`) + hand(name, anim('t-h' + swap)) : svgc('ca', CUR_ARROW)) + '</div>';
   // the sea drag: arrow, closed hand while the button is held (8%–42% of the loop), arrow again for the zoom
   const dragCursor = style => `<div class="cur" style="${style}">` + svgc('ca', CUR_ARROW, anim('t-ad')) + hand('fist', `opacity:0;${anim('t-hd')}`) + '</div>';
-  const kb = (t, on) => `<span class="tkey${on ? ' on' : ''}">${t}</span>`, ptr = `<svg class="tptr" viewBox="0 0 18 20" aria-hidden="true">${CUR_ARROW}</svg>`;
+  const kb = (t, on) => `<span class="tkey${on ? ' on' : ''}">${t}</span>`;
   const SPARK = '<svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>';
   const japan = (a) => dn('r', 'Trip to Japan', 10, 33, PINK, a, true);
   const TOUR_ALL = [
@@ -2705,22 +2738,22 @@ body.diving #grid { opacity: .25; }
     { head: 'Name an idea', text: 'Double-click to rename it.', target: 'root', on: 'rename',
       demo: dn('r', `<span style="position:absolute;left:10px;top:7px;${anim('t-out')}">Central idea</span><span style="${anim('t-in')}">Trip to Japan</span>`, 76, 33, PINK, anim('t-clk'), true) +
         cursor(`left:150px;top:46px;${anim('t-cur1')}`, 'grab', '30') },
-    { head: 'Add a branch', text: 'Press Tab, or tap + Branch.', html: `Press ${kb('Tab')}, or tap ${ptr} ${kb('+ Branch', true)}.`, target: '#bChild', on: 'branch',
+    { head: 'Add a branch', text: 'Press Tab, or tap + Branch.', html: `Press ${kb('Tab')}, or tap ${kb('+ Branch', true)}.`, target: '#bChild', on: 'branch',
       demo: edges(edge('r', 'f', PINK, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 35, PINK, anim('t-popr')) + `<div class="kc" style="${anim('t-key')}">Tab</div>` },
-    { head: 'Add a sibling', text: 'Press Enter, or tap + Sibling.', html: `Press ${kb('Enter')}, or tap ${ptr} ${kb('+ Sibling')}.`, target: '#bSib', on: 'sibling',
+    { head: 'Add a sibling', text: 'Press Enter, or tap + Sibling.', html: `Press ${kb('Enter')}, or tap ${kb('+ Sibling')}.`, target: '#bSib', on: 'sibling',
       demo: edges(edge('r', 'f'), edge('r', 't', CORAL, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL, anim('t-popd')) + `<div class="kc" style="${anim('t-key')}">Enter</div>` },
     // only for accounts that can use AI (AI Expand is owner-only); tourStart() leaves it out for everyone else
     { head: 'Expand with AI', ai: true, text: 'Select an idea, then press E, or tap AI Expand. AI adds new branches to it.',
-      html: `Select an idea, then press ${kb('E')}, or tap ${ptr} ${kb(SPARK + 'AI Expand')}. AI adds new branches to it.`, target: '#bExpand',
+      html: `Select an idea, then press ${kb('E')}, or tap ${kb(SPARK + 'AI Expand')}. AI adds new branches to it.`, target: '#bExpand',
       demo: edges(edge('r', 'a', PINK, anim('t-aid1')), edge('r', 'b', CORAL, anim('t-aid2')), edge('r', 'c', KELP, anim('t-aid3'))) + japan(anim('t-clk')) +
         dn('a', 'Kyoto', 186, 6, PINK, anim('t-ai1')) + dn('b', 'Ramen', 186, 36, CORAL, anim('t-ai2')) + dn('c', 'Onsen', 186, 66, KELP, anim('t-ai3')) + `<div class="kc" style="${anim('t-key')}">E</div>` },
     { head: 'Move around', text: 'Drag to move. Scroll or pinch to zoom.', target: null, on: 'move',
       demo: `<div class="grp" style="transform:scale(1.3);${anim('t-pan', 'animation-timing-function:ease-in-out;')}">` + edges(edge('r', 'f'), edge('r', 't', CORAL)) +
         japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL) + `</div>` + dragCursor(`left:0;top:0;transform:translate(116px,50px);${anim('t-drag', 'animation-timing-function:ease-in-out;')}`) },
-    { head: 'Your maps', text: 'All your maps are here, under Maps.', html: `All your maps are here, under ${ptr} ${kb('Maps')}.`, target: '#bMaps', drawer: true,
+    { head: 'Your maps', text: 'All your maps are here, under Maps.', html: `All your maps are here, under ${kb('Maps')}.`, target: '#bMaps', drawer: true,
       demo: `<div class="mk" style="${anim('t-key')}">Maps</div>${cursor(`left:40px;top:22px;${anim('t-cur2')}`, 'point', '25')}
         <div class="dw" style="${anim('t-slide')}"><div class="mr now">Trip to Japan<small>3 ideas</small></div><div class="mr">Work ideas<small>12 ideas</small></div><div class="mr">Reading list<small>8 ideas</small></div></div>` },
-    { head: 'You’re set', text: 'Saves automatically. All controls are under the ? button.', html: 'Saves automatically. All controls are under <span class="tkey" role="img" aria-label="the ? button">?</span>.', next: 'Done', target: '#bHelp',
+    { head: 'You’re set', text: 'All controls are under the ? button.', html: 'All controls are under <span class="tkey" role="img" aria-label="the ? button">?</span>.', next: 'Done', target: '#bHelp',
       demo: `<div class="tb"><span class="dots"><i></i><i></i><i></i></span>Mindsea<span class="st">3 ideas <span style="${anim('t-saved')}">Saved</span></span><span class="q" style="${anim('t-qhit')}">?</span></div>` + cursor(`left:252px;top:50px;${anim('t-cur3', 'animation-timing-function:ease-out;')}`, 'point', '70') },
   ];
   // the cards this person sees: the AI card only when AI is on for them (picked at each start, so the list never changes mid-tour)
@@ -3013,7 +3046,8 @@ body.diving #grid { opacity: .25; }
         runLayout('arrange', expandHosts(id));
         scheduleSave(); showArea([id, ...st.added]);
       }
-      toast(st.added.length ? `Added ${st.added.length} idea${st.added.length > 1 ? 's' : ''}` : (st.said || 'No new ideas this time'));
+      // the new ideas gliding in say it: no toast then (and clear "Thinking…"); with none added, say why
+      if (st.added.length) hideToast(); else toast(st.said || 'No new ideas this time');
     } catch (e) {
       toast('AI error');
     } finally {
