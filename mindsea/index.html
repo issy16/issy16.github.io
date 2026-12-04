@@ -327,7 +327,14 @@ body.diving #grid { opacity: .25; }
   top: calc(70px + env(safe-area-inset-top, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px));
   width: min(330px, calc(100% - 32px)); padding: 12px; display: flex; flex-direction: column; gap: 12px;
   box-shadow: 6px 6px 0 rgba(255, 92, 151, .28);
+  transition: opacity .2s ease-out, transform .2s ease-out;
 }
+/* closed drawer stays laid out so it can fade and drift away; [hidden] still means closed for the code */
+#drawer[hidden] {
+  display: flex !important; visibility: hidden; opacity: 0; transform: translateX(-14px); pointer-events: none;
+  transition: opacity .16s ease-in, transform .16s ease-in, visibility 0s .16s;
+}
+@media (prefers-reduced-motion: reduce) { .drawer, #drawer[hidden] { transition: none; } }
 .maplist { list-style: none; margin: 0; padding: 0; overflow-y: auto; overflow-x: hidden; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; align-content: start; flex: 1; min-height: 0; }
 .mapitem { display: flex; gap: 6px; align-items: stretch; min-width: 0; }
 .mapbtn {
@@ -385,7 +392,7 @@ body.diving #grid { opacity: .25; }
   display: flex; flex-direction: column; transition: opacity .2s;
 }
 #tour[hidden], #tourRing[hidden] { display: none; }
-#tour.enter { animation: t-enter .35s cubic-bezier(.2, .9, .3, 1.15) both; }
+#tour.enter { animation: t-enter .35s cubic-bezier(.2, .9, .3, 1.15) backwards; }   /* not "both": a held end frame would keep opacity 1 and beat .away */
 @keyframes t-enter { from { opacity: 0; transform: scale(.85); } to { opacity: 1; transform: none; } }
 #tour.away, #tourRing.away { opacity: 0; pointer-events: none; }
 #tour h2 { margin: 0 0 4px; font-family: var(--label); font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--t-ac); font-weight: 400; }
@@ -1609,6 +1616,7 @@ body.diving #grid { opacity: .25; }
     }
     $('#bDive').classList.toggle('on', !!diving); $('#bDive').setAttribute('aria-pressed', String(!!diving));
     sync({ nosave: true }); refreshSel();
+    if (tourStep >= 0) tourPlace();   // the tour card hides while diving and comes back on surfacing
   }
 
   /* ---------- the sea (canvas) ---------- */
@@ -2216,6 +2224,10 @@ body.diving #grid { opacity: .25; }
   function setPicking(on) { picking = on; pickAsk = false; picked.clear(); confirmDel = null; renderDrawer(); }
   function openDrawer() { if (editing && !commitEdit()) return; persistNow(); confirmDel = null; picking = false; pickAsk = false; picked.clear(); renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); if (tourStep >= 0) tourPlace(); }
   function closeDrawer() { $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); if (tourStep >= 0) tourPlace(); }
+  // clicking, tapping or scrolling on the map hides the drawer (not on the tour's "Your maps" card, which keeps it open)
+  function hideDrawerOnMap() { if (!$('#drawer').hidden && !(tourStep >= 0 && TOUR[tourStep].drawer)) closeDrawer(); }
+  stage.addEventListener('pointerdown', hideDrawerOnMap, true);
+  stage.addEventListener('wheel', hideDrawerOnMap, { capture: true, passive: true });
   function renderDrawer() {
     const list = $('#mapList'); list.textContent = '';
     const ids = Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
