@@ -28,7 +28,7 @@
 
   // 1
   await x();
-  check('1 × opens a box saying it is final, Cancel focused', boxOpen() && text().includes(`“${NAME}”`) && /final/i.test(text()) && /can't be undone/.test(text()) && document.activeElement === $('#bDelMapNo') && !!li(), text());
+  check('1 × opens a box saying "This is final.", Cancel focused', boxOpen() && text().includes(`“${NAME}”`) && text().includes('This is final.') && !/undone|every device/.test(text()) && document.activeElement === $('#bDelMapNo') && !!li(), text());
   // 2
   await esc();
   check('2 Esc closes the box, map kept, drawer open', !boxOpen() && !!li() && drawerOpen(), { box: boxOpen(), drawer: drawerOpen() });
