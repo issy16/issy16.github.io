@@ -295,11 +295,11 @@ body.diving #grid { opacity: .25; }
 .sstep { display: grid; gap: 10px; }
 .sstep form { display: grid; gap: 10px; }
 .sstep .row form, .sstep form.row { display: flex; }
-.mbox input[type="email"], .mbox input[type="password"] {
+.mbox input[type="email"], .mbox input[type="password"], .mbox input[type="search"] {
   flex: 1; min-width: 0; width: 100%; padding: 8px 10px; font: 14px var(--mono);
   background: var(--abyss); color: var(--ink); border: 1.5px solid var(--line); border-radius: 3px;
 }
-.mbox input[type="email"]:focus, .mbox input[type="password"]:focus { border-color: var(--pink-2); outline: none; }
+.mbox input[type="email"]:focus, .mbox input[type="password"]:focus, .mbox input[type="search"]:focus { border-color: var(--pink-2); outline: none; }
 .mbox label.field { display: grid; gap: 4px; font-family: var(--label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .syncmsg { min-height: 1.2em; font-family: var(--mono); font-size: 13px; color: var(--sea) !important; }
 .syncmsg.warn { color: var(--pink-ink) !important; }
@@ -356,6 +356,9 @@ body.diving #grid { opacity: .25; }
 .mapcount .key { padding: 3px 7px; font-size: 10px; }
 .pickbar span { flex: 1; min-width: 0; font-family: var(--label); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
 .row { display: flex; gap: 6px; flex-wrap: wrap; }
+#searchList { max-height: 50vh; }
+#searchList:empty { display: none; }
+#searchList .mapbtn small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .modal { position: fixed; inset: 0; z-index: 40; display: flex; align-items: center; justify-content: center; padding: 16px; background: rgba(2, 4, 10, .72); }
 .mbox { width: 100%; max-width: 620px; max-height: calc(100% - 32px); overflow-y: auto; padding: 14px 18px 18px; display: grid; gap: 12px; box-shadow: 6px 6px 0 var(--pink); }
@@ -536,6 +539,7 @@ body.diving #grid { opacity: .25; }
     <div class="brand"><span class="dots"><i></i><i></i><i></i></span><b>MINDSEA</b><span class="mapname" id="mapName"></span><span class="status" aria-live="polite"><span class="tstat" id="countTxt">0 ideas</span><span class="tstat" id="saveTxt">Saved</span></span></div>
     <nav class="menu" aria-label="Map controls">
       <button class="key" id="bMaps" type="button">Maps <kbd>M</kbd></button>
+      <button class="key ai-only" id="bSearch" type="button">Search <kbd>/</kbd></button>
       <button class="key" id="bTidy" type="button" aria-haspopup="menu" aria-expanded="false">Tidy ▾</button>
       <button class="key" id="bFit" type="button">Fit <kbd>0</kbd></button>
       <button class="key on" id="bAuto" type="button" aria-pressed="true" title="Auto arrange">Auto <kbd>A</kbd></button>
@@ -720,6 +724,19 @@ body.diving #grid { opacity: .25; }
   </div>
 </div>
 
+<div class="modal" id="searchModal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
+    <h2 id="searchTitle">Search</h2>
+    <form class="row" id="searchForm">
+      <input type="search" id="searchText" maxlength="500" autocomplete="off" placeholder="Ask in your own words" aria-label="Search your ideas">
+      <button class="key on" type="submit">Search</button>
+    </form>
+    <p class="syncmsg" id="searchMsg" role="status" aria-live="polite"></p>
+    <ul class="maplist" id="searchList" aria-label="Matching ideas"></ul>
+    <button class="key mclose" type="button" data-close>Close</button>
+  </div>
+</div>
+
 <div class="modal" id="helpModal" hidden>
   <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
     <h2 id="helpTitle">Controls</h2>
@@ -743,6 +760,7 @@ body.diving #grid { opacity: .25; }
       <dt>Shift + T</dt><dd>Arrange fresh. Both work around the selected idea, or the whole map when nothing is selected</dd>
       <dt>F</dt><dd>Fold or unfold the selected idea</dd>
       <dt>0 · A · M</dt><dd>Fit to screen · Auto-arrange · Maps</dd>
+      <dt class="ai-only">/</dt><dd class="ai-only">Search every map by meaning</dd>
       <dt>Ctrl/⌘ Z · Shift Z</dt><dd>Undo · Redo</dd>
       <dt>Sign in</dt><dd>Sync your maps across browsers and devices (website only)</dd>
       <dt>Ctrl/⌘ S</dt><dd>Open Save as. Pick a format with ↑ ↓ and press Enter; your last choice is highlighted, so ⌘S then Enter repeats it</dd>
@@ -2054,7 +2072,8 @@ body.diving #grid { opacity: .25; }
       case '0': fit(); break;
       case 'a': case 'A': toggleAuto(); break;
       case 'm': case 'M': $('#drawer').hidden ? openDrawer() : closeDrawer(); break;
-      case '?': case '/': openModalEl('#helpModal'); break;
+      case '/': if (cloud.isOwner) { e.preventDefault(); openSearch(); break; }   // everyone else: the shortcut list, same as ?
+      case '?': openModalEl('#helpModal'); break;
       default:
         if (/^[1-6]$/.test(k) && sel) setColor(sel, PALETTE[+k - 1][1]);
     }
@@ -2234,6 +2253,8 @@ body.diving #grid { opacity: .25; }
   $('#bSurface').addEventListener('click', () => toggleDive(false));
   $('#bHelp').addEventListener('click', () => openModalEl('#helpModal'));
   $('#bLog').addEventListener('click', () => { closeDrawer(); openModalEl('#logModal'); });
+  $('#bSearch').addEventListener('click', openSearch);
+  $('#searchForm').addEventListener('submit', e => { e.preventDefault(); runSearch(); });
   $('#bMaps').addEventListener('click', () => $('#drawer').hidden ? openDrawer() : closeDrawer());
   $('#bCloseDrawer').addEventListener('click', closeDrawer);
   $('#bNewMap').addEventListener('click', newMap);
@@ -2919,13 +2940,93 @@ body.diving #grid { opacity: .25; }
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
   const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false };
   // AI is owner-only. The `ai` Edge Function enforces it (403 for everyone else); this only decides what the page shows.
-  function setAi(on) { cloud.isOwner = !!on; document.documentElement.dataset.ai = on ? 'on' : 'off'; }
+  const finder = { timer: null, running: false, seq: 0, left: 0 };   // search by meaning, see below
+  function setAi(on) { cloud.isOwner = !!on; document.documentElement.dataset.ai = on ? 'on' : 'off'; if (!on) stopSearch(); }
   async function checkAi(uid) {
     let ok = false;
     try { const { data, error } = await cloud.sb.functions.invoke('ai', { body: { op: 'check' } }); ok = !error && !!data && data.owner === true; } catch (e) {}
-    if (cloud.user && cloud.user.id === uid) setAi(ok);   // ignore a late answer for an account that already left
+    if (cloud.user && cloud.user.id === uid) { setAi(ok); if (ok) indexMaps(); }   // ignore a late answer for an account that already left
   }
   setAi(false);
+
+  /* ---------- search by meaning (owner only) ----------
+     The `search` Edge Function embeds ideas and finds the closest ones. It knows which maps changed since it last read
+     them, so one "index" call covers old maps, edits made elsewhere, and edits made just before a tab closed. */
+  const INDEX_IDLE = 60000, INDEX_CALLS = 200;
+  function indexSoon() { clearTimeout(finder.timer); if (cloud.isOwner) finder.timer = setTimeout(indexMaps, INDEX_IDLE); }
+  async function indexMaps() {
+    if (!cloud.isOwner || !cloud.user || !cloud.sb) return;
+    if (finder.running) return indexSoon();
+    clearTimeout(finder.timer); finder.running = true;
+    const uidNow = cloud.user.id, same = () => cloud.isOwner && cloud.user && cloud.user.id === uidNow;
+    try {
+      for (let i = 0, before = Infinity; i < INDEX_CALLS; i++) {
+        const { data, error } = await cloud.sb.functions.invoke('search', { body: { op: 'index' } });
+        if (!same() || error || !data) break;   // the next save, visit or search tries again
+        finder.left = data.remaining || 0; searchNote();
+        if (data.busy) { indexSoon(); break; }
+        if (!finder.left || (!data.embedded && finder.left >= before)) break;
+        before = finder.left;
+      }
+    } catch (e) {} finally { finder.running = false; }
+  }
+  function searchMsg(text, warn) { const el = $('#searchMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); el.dataset.note = ''; }
+  // while nothing else is being said, tell how many maps can't be found yet
+  function searchNote() {
+    const el = $('#searchMsg'), n = finder.left; if (el.textContent && !el.dataset.note) return;
+    searchMsg(n ? `Still reading ${n} ${n === 1 ? 'map' : 'maps'}. Some ideas may be missing.` : ''); el.dataset.note = n ? '1' : '';
+  }
+  function stopSearch() {
+    clearTimeout(finder.timer); finder.seq++; finder.left = 0;
+    $('#searchList').textContent = ''; $('#searchText').value = ''; searchMsg(''); $('#searchModal').hidden = true;
+  }
+  function openSearch() {
+    if (!cloud.isOwner || (editing && !commitEdit())) return;
+    if (!$('#drawer').hidden) closeDrawer();
+    openModalEl('#searchModal'); const f = $('#searchText'); f.focus(); f.select();
+    searchNote(); indexMaps();
+  }
+  // the names of the ideas above this one, from the center down
+  function pathOf(d, id) {
+    const out = [], seen = new Set([id]); let p = d.nodes[id].parent;
+    while (p && d.nodes[p] && !seen.has(p)) { seen.add(p); out.unshift(plain(d.nodes[p].text) || 'untitled'); p = d.nodes[p].parent; }
+    return out.join(' > ');
+  }
+  async function runSearch() {
+    const query = $('#searchText').value.trim(), list = $('#searchList'); if (!query || !cloud.isOwner) return;
+    const seq = ++finder.seq; list.textContent = ''; searchMsg('Searching…');
+    let res; try { res = await cloud.sb.functions.invoke('search', { body: { op: 'search', query } }); } catch (e) { res = { error: e }; }
+    if (seq !== finder.seq) return;   // a newer search, or signed out
+    if (res.error || !res.data) {
+      const status = res.error && res.error.context && res.error.context.status;
+      return searchMsg(status === 429 ? 'Search is busy. Try again in a minute.' : 'Search isn’t working right now. Try again later.', true);
+    }
+    // show each idea as it is on this device now; skip any that are gone
+    const hits = (res.data.results || []).filter(h => { const m = store.maps[h.map_id]; return m && m.data && m.data.nodes && m.data.nodes[h.idea_id]; });
+    for (const h of hits) {
+      const d = store.maps[h.map_id].data, li = document.createElement('li'); li.className = 'mapitem';
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'mapbtn';
+      const st = document.createElement('strong'); st.textContent = plain(d.nodes[h.idea_id].text) || 'untitled';
+      const sm = document.createElement('small'); sm.textContent = pathOf(d, h.idea_id) || (h.idea_id === d.root ? 'Map' : 'Free idea');
+      b.append(st, sm); b.addEventListener('click', () => openIdea(h.map_id, h.idea_id));
+      li.appendChild(b); list.appendChild(li);
+    }
+    searchMsg(hits.length ? '' : 'No matching ideas.'); if (hits.length) searchNote();
+  }
+  function openIdea(mapId, id) {
+    closeModals(); if (document.activeElement) document.activeElement.blur();
+    const m = store.maps[mapId];
+    if (!m || !m.data.nodes[id]) return toast('That idea is gone');
+    if (mapId !== store.current) openMap(mapId); else if (diving) toggleDive(false);
+    const folded = []; let n = N(id); while (n.parent) { n = N(n.parent); if (n.collapsed) folded.push(n.id); }
+    if (folded.length) {
+      snap(); folded.forEach(k => { N(k).collapsed = false; }); sync();
+      const v = views[folded[folded.length - 1]];   // the hidden ideas glide out of the outermost fold
+      if (v) subtree(folded[folded.length - 1]).forEach(k => { if (k !== folded[folded.length - 1] && views[k]) { views[k].x = v.x; views[k].y = v.y; } });
+      tidy('cleanup'); scheduleSave();
+    }
+    select(id); centerOn(id, Math.max(cam.s, 1)); touched = true;
+  }
 
   /* ---------- AI: Expand (tool use) ----------
      A manual tool-use loop. Claude asks for tools, the page runs them on `doc`, sends back tool_result,
@@ -3321,6 +3422,7 @@ body.diving #grid { opacity: .25; }
           if (!send.length) continue;
           const { error } = await cloud.sb.from('maps').upsert(send, { onConflict: 'user_id,id' });
           if (error) throw error;
+          indexSoon();
           if (!cloud.user || cloud.user.id !== uidNow) return;   // signed out or switched account mid-upload
           for (const row of send) {   // only clear it if nothing changed while it was uploading
             const m = store.maps[row.id], now = m ? m.updated : store.tomb[row.id];
@@ -3438,7 +3540,7 @@ body.diving #grid { opacity: .25; }
   requestAnimationFrame(frame);
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore };   // for tests/sync-delete.test.js and tests/sign-in-guest.test.js
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js and tests/search.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();
 </script>

@@ -13,6 +13,7 @@
   const ids = [...document.querySelectorAll('nav.menu > .key')].filter(visible).map(b => b.id);
   const want = signedIn ? ['bMaps', 'bTidy', 'bFit', 'bAuto', 'bDive', 'bExport', 'bAccount', 'bHelp']
                         : ['bMaps', 'bTidy', 'bFit', 'bAuto', 'bDive', 'bExport', 'bSync', 'bHelp'];
+  if (document.documentElement.dataset.ai === 'on') want.splice(1, 0, 'bSearch');   // owner only
   check(`1 Order (${signedIn ? 'signed in' : 'signed out'})`, ids.join() === want.join(), ids);
 
   // 2
