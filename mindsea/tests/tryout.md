@@ -10,7 +10,7 @@ The page never says how many uses are left. Only when they run out does it say s
 | This visitor's searches | The little fish are tired from searching. Come back tomorrow ~ |
 | The link's, or everyone's, for the day | So many visitors today! The sea needs a nap. See you tomorrow ~ |
 
-**Limits** are counted by the server, before any paid call: 5 Expands and 10 searches per visitor, 25 and 50 per link (can be changed per link), 50 and 100 for everyone together, per day in Taiwan time. A visitor is a network address, so people in one office share. The `tryout` Edge Function ([index.ts](../../supabase/functions/tryout/index.ts)) takes only a map outline, or a question with ideas; the prompt, model and shape of the answer are fixed there. It stores counts and a daily hash of the address, never map text. The owner never goes through it.
+**Limits** are counted by the server, before any paid call: 5 Expands and 10 searches per visitor, 25 and 50 per link (can be changed per link), 50 and 100 for everyone together, per day in Taiwan time. A visitor is a network address, so people in one office share. The `tryout` Edge Function ([index.ts](../../supabase/functions/tryout/index.ts)) takes only a map outline, or a question with ideas; the prompt, model and shape of the answer are fixed there. Each search is one Voyage request, so the free Voyage limit (3 a minute, shared with the owner) allows about 3 searches a minute. It stores counts and a daily hash of the address, never map text. The owner never goes through it.
 
 **Links** are made in the Supabase SQL editor (see the top of [tryout.sql](../../supabase/migrations/20261217120000_tryout.sql)): `select create_tryout_link('Company name');`. Keep codes out of git: the repo is public.
 
@@ -32,6 +32,7 @@ Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/min
 | 12 | Owner with a try-out code | Uses `ai` and `search`, never `tryout` |
 | 12b | A map with more than 300 ideas, or a very long outline | Search sends at most 300 ideas and says some may be missing; the outline stays within 20,000 characters and still marks the idea |
 | 13 | Real link, signed out | A real Expand and a real Search work |
+| 13b | The same question on the sample map through `tryout`, and as the owner on a copy of that map | The same ideas at the top, in nearly the same order |
 | 14 | 20 Expand requests at once from one place | At most 5 go through |
 | 15 | Send made-up `x-forwarded-for` and `cf-connecting-ip` headers | The count doesn't start over |
 | 16 | Add `system`, `messages` or `model` to the request | No effect |

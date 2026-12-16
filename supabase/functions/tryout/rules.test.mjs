@@ -1,7 +1,7 @@
 // Run: node --test supabase/functions/tryout/
 import test from "node:test";
 import assert from "node:assert/strict";
-import { cleanIdeas, cleanOutline, cleanSearch, dayOf, MAX_OUTLINE, rank, visitorOf } from "./rules.mjs";
+import { cleanIdeas, cleanOutline, cleanSearch, dayOf, embedInput, MAX_OUTLINE, rank, visitorOf } from "./rules.mjs";
 
 test("an outline needs a selected idea and has a size limit", () => {
   assert.equal(cleanOutline("- Trip\n  - Food   ◀ SELECTED"), "- Trip\n  - Food   ◀ SELECTED");
@@ -30,6 +30,9 @@ test("one visitor is an IPv4 address or an IPv6 /64", () => {
 test("the day starts at midnight in Taiwan", () => {
   assert.equal(dayOf(Date.parse("2026-12-17T15:59:59Z")), "2026-12-17");
   assert.equal(dayOf(Date.parse("2026-12-17T16:00:00Z")), "2026-12-18");
+});
+test("the question goes first, then every idea in order, each with Voyage's own prompt", () => {
+  assert.deepEqual(embedInput("rain?", ["a", "b"]), ["Represent the query for retrieving supporting documents: rain?", "Represent the document for retrieval: a", "Represent the document for retrieval: b"]);
 });
 test("closest first, with the original positions", () => {
   assert.deepEqual(rank([1, 0], [[0, 1], [1, 0], [.6, .8]], 2), [{ i: 1, score: 1 }, { i: 2, score: .6 }]);

@@ -47,6 +47,14 @@ export function visitorOf(ip) {
 /** The day in Taiwan, when the limits start over: "2026-12-17". */
 export function dayOf(ms) { return new Date(ms + 8 * 3600e3).toISOString().slice(0, 10); }
 
+/**
+ * The question, then the ideas, as one Voyage request. `input_type` covers a whole request, so it is left out and the prompts
+ * Voyage would add for it are written here instead (docs.voyageai.com/docs/embeddings).
+ */
+export function embedInput(query, ideas) {
+  return ["Represent the query for retrieving supporting documents: " + query, ...ideas.map((t) => "Represent the document for retrieval: " + t)];
+}
+
 /** The closest vectors first, as { i, score } with i the position in `docs`. Voyage vectors have length 1, so a dot product is enough. */
 export function rank(query, docs, top) {
   return docs.map((d, i) => ({ i, score: d.reduce((s, x, k) => s + x * query[k], 0) }))

@@ -6,7 +6,7 @@
 // Deploy: supabase functions deploy tryout --no-verify-jwt   (visitors have no account; the code in the link is what's checked)
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { cleanIdeas, cleanOutline, cleanSearch, dayOf, IDEA_MAX, rank, SELECTED, visitorOf } from "./rules.mjs";
+import { cleanIdeas, cleanOutline, cleanSearch, dayOf, embedInput, IDEA_MAX, rank, SELECTED, visitorOf } from "./rules.mjs";
 
 const ORIGINS = ["https://issy16.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
 const MODEL = "claude-haiku-5-5", MAX_TOKENS = 3000;     // thinking counts too
@@ -36,11 +36,11 @@ const FORMAT = {
 
 class VoyageError extends Error { constructor(public status: number) { super("voyage " + status); } }
 
-async function embed(input: string[], input_type: "document" | "query"): Promise<number[][]> {
+async function embed(input: string[]): Promise<number[][]> {
   const res = await fetch(VOYAGE, {
     method: "POST",
     headers: { "Authorization": `Bearer ${Deno.env.get("VOYAGE_API_KEY")}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ model: VOYAGE_MODEL, input, input_type, output_dimension: DIMS }),
+    body: JSON.stringify({ model: VOYAGE_MODEL, input, output_dimension: DIMS }),
     signal: AbortSignal.timeout(30_000),
   });
   if (!res.ok) { console.error("voyage", res.status, (await res.text()).slice(0, 300)); throw new VoyageError(res.status); }
@@ -105,7 +105,7 @@ Deno.serve(async (req) => {
   // 3. The paid call.
   try {
     if (search) {
-      const [docs, [q]] = await Promise.all([embed(search.ideas, "document"), embed([search.query], "query")]);
+      const [q, ...docs] = await embed(embedInput(search.query, search.ideas));   // one request: the free Voyage limit is 3 a minute
       return reply(200, { results: rank(q, docs, TOP) });
     }
     const msg = await anthropic!.messages.create({
