@@ -1,6 +1,6 @@
 # Tour: the AI Expand card
 
-**Rule:** the tour has an "Expand with AI" card, right after "Add a sibling", only for people who can use AI (the page's `data-ai` is `on`; AI Expand is owner-only). Everyone else sees the same 7 cards as before. The list of cards is picked when the tour starts and never changes mid-tour. The card points at the AI Expand button, and Next never calls AI for the user.
+**Rule:** the tour has an "Expand with AI" card, right after "Add a sibling", only for people who can use AI (the page's `data-ai` is `on`; the owner, or a visitor with a try-out link). Everyone else sees the same 7 cards as before. The list of cards is picked when the tour starts and never changes mid-tour. The card points at the AI Expand button, and Next never calls AI for the user.
 
 Run [tour-ai.test.js](tour-ai.test.js) to check every case below. It creates a new, empty map (left behind afterwards) and sets `data-ai` by hand, then puts it back. It never presses AI Expand, so it needs no account.
 
