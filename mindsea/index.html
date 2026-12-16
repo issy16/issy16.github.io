@@ -2067,12 +2067,12 @@ body.diving #grid { opacity: .25; }
       case 'n': case 'N': addFreeCenter(); break;
       case 'd': case 'D': toggleDive(); break;
       case 't': case 'T': tidyNow(e.shiftKey ? 'arrange' : 'cleanup'); break;
-      case 'e': case 'E': if (cloud.isOwner) expandIdea(sel); break;
+      case 'e': case 'E': if (canAi()) expandIdea(sel); break;
       case 'f': case 'F': if (sel) toggleFold(sel); else toast('Select an idea first, then press F to fold or unfold it'); break;
       case '0': fit(); break;
       case 'a': case 'A': toggleAuto(); break;
       case 'm': case 'M': $('#drawer').hidden ? openDrawer() : closeDrawer(); break;
-      case '/': if (cloud.isOwner) { e.preventDefault(); openSearch(); break; }   // everyone else: the shortcut list, same as ?
+      case '/': if (canAi()) { e.preventDefault(); openSearch(); break; }   // everyone else: the shortcut list, same as ?
       case '?': openModalEl('#helpModal'); break;
       default:
         if (/^[1-6]$/.test(k) && sel) setColor(sel, PALETTE[+k - 1][1]);
@@ -2740,6 +2740,7 @@ body.diving #grid { opacity: .25; }
     const settled = await Promise.race([cloudReady.then(() => true, () => true), new Promise(r => setTimeout(() => r(false), 4000))]);
     await new Promise(r => setTimeout(r, 0));
     if (tourStep >= 0) return;   // they already opened it from Help
+    if (tryout.code) return tourLabel();   // a try-out opens on its sample map, with nothing on top
     // sync still loading: use what this browser remembers for whoever was signed in last
     const rec = cloud.user ? tourAccountRec(cloud.user) : !settled && activeUid ? tourRec(activeUid) : tourRec(null);
     let resume = null;
@@ -2788,7 +2789,7 @@ body.diving #grid { opacity: .25; }
       demo: edges(edge('r', 'f', PINK, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 35, PINK, anim('t-popr')) + `<div class="kc" style="${anim('t-key')}">Tab</div>` },
     { head: 'Add a sibling', text: 'Press Enter, or tap + Sibling.', html: `Press ${kb('Enter')}, or tap ${kb('+ Sibling')}.`, target: '#bSib', on: 'sibling',
       demo: edges(edge('r', 'f'), edge('r', 't', CORAL, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL, anim('t-popd')) + `<div class="kc" style="${anim('t-key')}">Enter</div>` },
-    // only for accounts that can use AI (AI Expand is owner-only); tourStart() leaves it out for everyone else
+    // only for people who can use AI (the owner, or a visitor with a try-out link); tourStart() leaves it out for everyone else
     { head: 'Expand with AI', ai: true, text: 'Select an idea, then press E, or tap AI Expand. AI adds new branches to it.',
       html: `Select an idea, then press ${kb('E')}, or tap ${kb(SPARK + 'AI Expand')}. AI adds new branches to it.`, target: '#bExpand',
       demo: edges(edge('r', 'a', PINK, anim('t-aid1')), edge('r', 'b', CORAL, anim('t-aid2')), edge('r', 'c', KELP, anim('t-aid3'))) + japan(anim('t-clk')) +
@@ -2939,9 +2940,13 @@ body.diving #grid { opacity: .25; }
   // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
   const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false };
-  // AI is owner-only. The `ai` Edge Function enforces it (403 for everyone else); this only decides what the page shows.
-  const finder = { timer: null, running: false, seq: 0, left: 0 };   // search by meaning, see below
-  function setAi(on) { cloud.isOwner = !!on; document.documentElement.dataset.ai = on ? 'on' : 'off'; if (!on) stopSearch(); }
+  // AI is for the owner, and for visitors with a try-out link. The Edge Functions enforce it (`ai` and `search` answer 403 to
+  // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
+  const finder = { timer: null, running: false, seq: 0, left: 0, cut: false };   // search by meaning, see below
+  const tryout = { code: null, sampled: false, on: false };   // a try-out link, see below
+  const canAi = () => cloud.isOwner || tryout.on, viaTry = () => !cloud.isOwner && tryout.on;   // the owner never spends try-outs
+  function showAi() { document.documentElement.dataset.ai = canAi() ? 'on' : 'off'; }
+  function setAi(on) { cloud.isOwner = !!on; showAi(); if (!on) stopSearch(); }   // also clears the last account's results
   async function checkAi(uid) {
     let ok = false;
     try { const { data, error } = await cloud.sb.functions.invoke('ai', { body: { op: 'check' } }); ok = !error && !!data && data.owner === true; } catch (e) {}
@@ -2949,7 +2954,78 @@ body.diving #grid { opacity: .25; }
   }
   setAi(false);
 
-  /* ---------- search by meaning (owner only) ----------
+  /* ---------- try-out links ----------
+     ?try=<code> lets someone without an account use AI Expand and Search a few times a day. The `tryout` Edge Function checks
+     the code and counts; the page never says how many uses are left, only when they're used up. */
+  const TRY_KEY = 'mindsea:try';
+  const TRY_IDEAS = 300, TRY_IDEA_CHARS = 1000, TRY_CHARS = 30000, TRY_OUTLINE = 20000;   // same limits as the function
+  const TRY_FULL = 'So many visitors today! The sea needs a nap. See you tomorrow ~';
+  const TRY_TIRED = { expand: 'The sea is sleepy now. Come back tomorrow for more ideas ~', search: 'The little fish are tired from searching. Come back tomorrow ~' };
+  function saveTry() { try { localStorage.setItem(TRY_KEY, JSON.stringify({ code: tryout.code, sampled: tryout.sampled })); } catch (e) {} }
+  function readTry() {
+    try { const r = JSON.parse(localStorage.getItem(TRY_KEY) || 'null'); if (r) { tryout.code = r.code || null; tryout.sampled = !!r.sampled; } } catch (e) {}
+    const c = new URLSearchParams(location.search).get('try');
+    if (c && /^[\w-]{8,64}$/.test(c)) { tryout.code = c; saveTry(); }   // kept, so it still works after a reload without it
+  }
+  // { data } or { status, why }
+  async function tryCall(body) {
+    try {
+      const { data, error } = await cloud.sb.functions.invoke('tryout', { body: Object.assign({ code: tryout.code }, body) });
+      if (!error && data) return { data };
+      const res = error && error.context; let why = ''; try { why = (await res.json()).error || ''; } catch (e) {}
+      if (why === 'link_off') { tryout.on = false; tryout.code = null; saveTry(); showAi(); if (!cloud.isOwner) stopSearch(); }
+      return { status: res && res.status || 0, why };
+    } catch (e) { return { status: 0, why: '' }; }
+  }
+  const tryLimit = (kind, why) => why === 'visitor_limit' ? TRY_TIRED[kind] : why === 'link_limit' || why === 'day_limit' ? TRY_FULL : '';
+  async function startTry() {
+    if (!tryout.code || !cloud.sb) return;
+    const { data } = await tryCall({ op: 'check' });
+    if (!data || !data.ok) return;
+    tryout.on = true; showAi();
+    if (!tryout.sampled && !cloud.user && !activeUid) openSample();   // an account's maps stay as they are
+  }
+  // Something to expand and search right away, next to whatever maps are already here. Added once.
+  function openSample() {
+    if (editing && !commitEdit()) return;
+    const d = makeDoc('Trip to Taiwan'), was = store.current, id = uid();
+    const grow = (pid, list, extra) => list.forEach(t => Array.isArray(t) ? grow(addRaw(d, pid, t[0], extra), t[1]) : addRaw(d, pid, t, extra));
+    const branch = (text, color, side, kids, more) => grow(addRaw(d, d.root, text, Object.assign({ color: PALETTE[color][1], side }, more)), kids);
+    branch('Food', 0, 1, [['Night markets', ['Stinky tofu: dare to try it?', 'Pepper buns straight from the oven']], 'Beef noodle soup', 'Bubble tea where it was invented']);
+    branch('Nature', 1, 1, [['Taroko Gorge', ['Check which trails are open']], 'Sunrise above the clouds at Alishan', 'Snorkel with sea turtles at Xiaoliuqiu']);
+    branch('Slow days', 2, -1, ['Soak in Beitou’s hot springs', 'Read in a 24-hour bookstore', 'Tea houses in Jiufen']);
+    branch('Getting around', 3, -1, ['High-speed rail: Taipei to Kaohsiung in under 2 hours', 'EasyCard for metro, buses and snacks', 'Rent a YouBike by the river']);
+    branch('Before we go', 4, -1, ['Typhoon season is July to September', 'Pack a light rain jacket', 'Learn to say thank you: 謝謝'], { collapsed: true });
+    store.maps[id] = { name: 'Trip to Taiwan', created: Date.now(), updated: Date.now(), data: d, sample: true };
+    openMap(id, { tidy: true });
+    if (was !== id && store.maps[was] && store.maps[was].sample) { delete store.maps[was]; delete lastSaved[was]; writeStore(); }   // the untouched blank map from a first visit
+    tryout.sampled = true; saveTry();
+  }
+  // the outline Expand sends; a map too big to send whole becomes the idea's own surroundings plus as much of the rest as fits
+  function tryOutline(id) {
+    const all = expandOutline(id); if (all.length <= TRY_OUTLINE && all.includes('◀ SELECTED')) return all;
+    const name = k => (N(k).text || '').replace(/\s+/g, ' ').trim() || 'untitled', p = N(id).parent;
+    const near = [`Path: ${[pathOf(doc, id), name(id)].filter(Boolean).join(' > ')}   ◀ SELECTED`, 'Children it already has:', ...N(id).kids.map(k => '- ' + name(k)), 'Siblings:', ...(p ? N(p).kids.filter(k => k !== id).map(k => '- ' + name(k)) : [])].join('\n');
+    return (near + '\n\nThe map (cut to fit):\n' + all).slice(0, TRY_OUTLINE);
+  }
+  // every idea in this browser's maps with its path, the open map first, up to what one search may send
+  function tryIdeas() {
+    persistNow();
+    const ids = Object.keys(store.maps).sort((a, b) => (b === store.current) - (a === store.current) || (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
+    const refs = [], texts = []; let chars = 0;
+    for (const map_id of ids) {
+      const d = store.maps[map_id].data; if (!d || !d.nodes) continue;
+      for (const idea_id in d.nodes) {
+        const own = (d.nodes[idea_id].text || '').replace(/\s+/g, ' ').trim(); if (!own) continue;
+        const path = pathOf(d, idea_id), t = (path ? path + ' > ' + own : own).slice(-TRY_IDEA_CHARS).trim();
+        if (refs.length >= TRY_IDEAS || chars + t.length > TRY_CHARS) return { refs, texts, cut: true };
+        refs.push({ map_id, idea_id }); texts.push(t); chars += t.length;
+      }
+    }
+    return { refs, texts, cut: false };
+  }
+
+  /* ---------- search by meaning ----------
      The `search` Edge Function embeds ideas and finds the closest ones. It knows which maps changed since it last read
      them, so one "index" call covers old maps, edits made elsewhere, and edits made just before a tab closed. */
   const INDEX_IDLE = 60000, INDEX_CALLS = 200;
@@ -2974,14 +3050,16 @@ body.diving #grid { opacity: .25; }
   // while nothing else is being said, tell how many maps can't be found yet
   function searchNote() {
     const el = $('#searchMsg'), n = finder.left; if (el.textContent && !el.dataset.note) return;
-    searchMsg(n ? `Still reading ${n} ${n === 1 ? 'map' : 'maps'}. Some ideas may be missing.` : ''); el.dataset.note = n ? '1' : '';
+    const note = viaTry() ? (finder.cut ? 'Your maps are too big to search whole here. Some ideas may be missing.' : 'Your ideas are sent to AI services to find matches.')
+      : n ? `Still reading ${n} ${n === 1 ? 'map' : 'maps'}. Some ideas may be missing.` : '';
+    searchMsg(note); el.dataset.note = note ? '1' : '';
   }
   function stopSearch() {
-    clearTimeout(finder.timer); finder.seq++; finder.left = 0;
+    clearTimeout(finder.timer); finder.seq++; finder.left = 0; finder.cut = false;
     $('#searchList').textContent = ''; $('#searchText').value = ''; searchMsg(''); $('#searchModal').hidden = true;
   }
   function openSearch() {
-    if (!cloud.isOwner || (editing && !commitEdit())) return;
+    if (!canAi() || (editing && !commitEdit())) return;
     if (!$('#drawer').hidden) closeDrawer();
     openModalEl('#searchModal'); const f = $('#searchText'); f.focus(); f.select();
     searchNote(); indexMaps();
@@ -2993,9 +3071,19 @@ body.diving #grid { opacity: .25; }
     return out.join(' > ');
   }
   async function runSearch() {
-    const query = $('#searchText').value.trim(), list = $('#searchList'); if (!query || !cloud.isOwner) return;
+    const query = $('#searchText').value.trim(), list = $('#searchList'); if (!query || !canAi()) return;
     const seq = ++finder.seq; list.textContent = ''; searchMsg('Searching…');
-    let res; try { res = await cloud.sb.functions.invoke('search', { body: { op: 'search', query } }); } catch (e) { res = { error: e }; }
+    let res;
+    if (viaTry()) {
+      const { refs, texts, cut } = tryIdeas(); finder.cut = cut;
+      if (!texts.length) return searchMsg('No matching ideas.');
+      res = await tryCall({ op: 'search', query, ideas: texts });
+      if (seq !== finder.seq) return;
+      const full = tryLimit('search', res.why); if (full) return searchMsg(full);
+      res = res.data ? { data: { results: (res.data.results || []).map(h => refs[h.i]).filter(Boolean) } } : { error: { context: res } };
+    } else {
+      try { res = await cloud.sb.functions.invoke('search', { body: { op: 'search', query } }); } catch (e) { res = { error: e }; }
+    }
     if (seq !== finder.seq) return;   // a newer search, or signed out
     if (res.error || !res.data) {
       const status = res.error && res.error.context && res.error.context.status;
@@ -3140,14 +3228,20 @@ body.diving #grid { opacity: .25; }
   }
 
   async function expandIdea(id) {
-    if (!cloud.isOwner) return;
+    if (!canAi()) return;
     if (!id || !doc.nodes[id]) return toast('Select an idea first, then press E to expand it');
     if (expanding) return toast('Still expanding…');
     expanding = true; toast('Thinking…');
     const st = { doc, target: id, added: [], snapped: false, turns: 0 };
     const messages = [{ role: 'user', content: `Expand the selected node (id "${id}").` }];
     try {
-      while (st.turns < EXPAND_TURNS) {
+      if (viaTry()) {   // one request: the function holds the prompt and returns only ideas
+        st.turns = 1;
+        const { data, status, why } = await tryCall({ op: 'expand', outline: tryOutline(id) });
+        if (!data) return toast(tryLimit('expand', why) || (why === 'link_off' ? 'This try-out link is closed' : status === 429 ? 'AI is busy. Try again in a moment.' : 'AI isn’t working right now. Try again later.'));
+        if (doc !== st.doc) return;
+        if (Array.isArray(data.ideas) && data.ideas.length) runExpandTool({ id: 'try', name: 'add_ideas', input: { parent_id: id, ideas: data.ideas } }, st);
+      } else while (st.turns < EXPAND_TURNS) {
         st.turns++;
         const { data, error } = await cloud.sb.functions.invoke('ai', { body: { op: 'chat', system: EXPAND_SYSTEM, tools: EXPAND_TOOLS, messages, effort: 'low' } });
         if (error) {
@@ -3270,6 +3364,7 @@ body.diving #grid { opacity: .25; }
     if (authErr && !cloud.user) { openSync(); syncMsg(authErr, true); }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && cloud.user && Date.now() - cloud.lastPull > 15000) pullAll(); });
     addEventListener('online', () => { if (cloud.user) { pullAll(); tourSend(cloud.user); } });
+    await startTry();
   }
   async function onSession(session, event) {
     const u = session && session.user;
@@ -3538,9 +3633,11 @@ body.diving #grid { opacity: .25; }
   }
   unzoomPage(); addEventListener('pageshow', unzoomPage);
   requestAnimationFrame(frame);
+  readTry();
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
   window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js and tests/search.test.js
+  window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();
 </script>
