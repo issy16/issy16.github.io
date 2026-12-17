@@ -30,7 +30,7 @@ Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/min
 | 10 | The link is switched off while in use | AI buttons go away |
 | 11 | Sign in state drops (no account) | The try-out stays on |
 | 12 | Owner with a try-out code | Uses `ai` and `search`, never `tryout` |
-| 12b | A map with more than 300 ideas, or a very long outline | Search sends at most 300 ideas and says some may be missing; the outline stays within 20,000 characters and still marks the idea |
+| 12b | A map with more than 300 ideas, or a very long outline | Search sends at most 300 ideas, the open map's first, and shows only the usual line about AI services; the outline stays within 20,000 characters and still marks the idea |
 | 13 | Real link, signed out | A real Expand and a real Search work |
 | 13b | The same question on the sample map through `tryout`, and as the owner on a copy of that map | The same ideas at the top, in nearly the same order |
 | 14 | 20 Expand requests at once from one place | At most 5 go through |

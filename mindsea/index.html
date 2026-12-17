@@ -2942,7 +2942,7 @@ body.diving #grid { opacity: .25; }
   const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false };
   // AI is for the owner, and for visitors with a try-out link. The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
-  const finder = { timer: null, running: false, seq: 0, left: 0, cut: false };   // search by meaning, see below
+  const finder = { timer: null, running: false, seq: 0, left: 0 };   // search by meaning, see below
   const tryout = { code: null, sampled: false, on: false };   // a try-out link, see below
   const canAi = () => cloud.isOwner || tryout.on, viaTry = () => !cloud.isOwner && tryout.on;   // the owner never spends try-outs
   function showAi() { document.documentElement.dataset.ai = canAi() ? 'on' : 'off'; }
@@ -3018,11 +3018,11 @@ body.diving #grid { opacity: .25; }
       for (const idea_id in d.nodes) {
         const own = (d.nodes[idea_id].text || '').replace(/\s+/g, ' ').trim(); if (!own) continue;
         const path = pathOf(d, idea_id), t = (path ? path + ' > ' + own : own).slice(-TRY_IDEA_CHARS).trim();
-        if (refs.length >= TRY_IDEAS || chars + t.length > TRY_CHARS) return { refs, texts, cut: true };
+        if (refs.length >= TRY_IDEAS || chars + t.length > TRY_CHARS) return { refs, texts };
         refs.push({ map_id, idea_id }); texts.push(t); chars += t.length;
       }
     }
-    return { refs, texts, cut: false };
+    return { refs, texts };
   }
 
   /* ---------- search by meaning ----------
@@ -3052,12 +3052,12 @@ body.diving #grid { opacity: .25; }
   // while nothing else is being said, tell how many maps can't be found yet
   function searchNote() {
     const el = $('#searchMsg'), n = finder.left; if (el.textContent && !el.dataset.note) return;
-    const note = viaTry() ? (finder.cut ? 'Your maps are too big to search whole here. Some ideas may be missing.' : 'Your ideas are sent to AI services to find matches.')
+    const note = viaTry() ? 'Your ideas are sent to AI services to find matches.'
       : n ? `Still reading ${n} ${n === 1 ? 'map' : 'maps'}. Some ideas may be missing.` : '';
     searchMsg(note); el.dataset.note = note ? '1' : '';
   }
   function stopSearch() {
-    clearTimeout(finder.timer); finder.seq++; finder.left = 0; finder.cut = false;
+    clearTimeout(finder.timer); finder.seq++; finder.left = 0;
     $('#searchList').textContent = ''; $('#searchText').value = ''; searchMsg(''); $('#searchModal').hidden = true;
   }
   function openSearch() {
@@ -3077,7 +3077,7 @@ body.diving #grid { opacity: .25; }
     const seq = ++finder.seq; list.textContent = ''; searchMsg('Searching…');
     let res;
     if (viaTry()) {
-      const { refs, texts, cut } = tryIdeas(); finder.cut = cut;
+      const { refs, texts } = tryIdeas();
       if (!texts.length) return searchMsg('No matching ideas.');
       res = await tryCall({ op: 'search', query, ideas: texts });
       if (seq !== finder.seq) return;
