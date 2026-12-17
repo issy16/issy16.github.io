@@ -13,7 +13,7 @@
   const saved = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); saved[k] = localStorage.getItem(k); }
   const realSb = cloud.sb, realUrl = location.href;
   const shown = el => el.getClientRects().length > 0;
-  const ai = () => document.documentElement.dataset.ai === 'on' && shown($('#bSearch'));
+  const ai = () => document.documentElement.dataset.ai === 'on', searchable = () => shown($('#bSearch'));
   const toastShown = () => $('#toast').classList.contains('show') ? $('#toast').textContent : '';
   const quiet = () => $('#toast').classList.remove('show');
   const msg = () => $('#searchMsg').textContent;
@@ -72,7 +72,15 @@
     key('z', { ctrlKey: true }); await wait(600);
     check('6 One undo removes them all', JSON.stringify(kids(food)) === JSON.stringify(before), kids(food));
 
-    // 7
+    // 7a: search is off for visitors
+    calls = []; if (document.activeElement) document.activeElement.blur(); key('/'); await wait();
+    const slash = [...document.querySelectorAll('#helpModal dt')].find(d => d.textContent === '/');
+    check('7a No Search for visitors: no button, / opens the shortcut list without it', ai() && !searchable() && $('#searchModal').hidden && !$('#helpModal').hidden && !shown(slash), { searchable: searchable() });
+    key('Escape'); await wait(); await ask('sneaky');
+    check('7a No idea is sent for a search', !calls.length, calls);
+
+    // 7: the paused path still works once it's switched on
+    T.state.search = true; T.show(); check('7 Switched on, the button shows', searchable(), null);
     answer['tryout:search'] = b => ok({ results: [{ i: b.ideas.findIndex(t => /rain jacket/.test(t)), score: .5 }, { i: b.ideas.length - 1, score: .4 }, { i: 9999, score: .39 }, { i: 0, score: .25 }] });
     $('#bSearch').click(); await wait(); const note = msg(); calls = [];
     await ask('  wet weather  ');
@@ -127,7 +135,7 @@
     quiet(); await X.expand('n1');
     check('10 Link switched off: AI goes away', !ai() && !T.state.code && /closed/.test(toastShown()), toastShown());
   } catch (err) { check('The script ran to the end', false, String(err && err.stack || err)); } finally {
-    T.state.on = false; S.setAi(false); cloud.sb = realSb; history.replaceState(null, '', realUrl);
+    T.state.on = false; T.state.search = false; S.setAi(false); cloud.sb = realSb; history.replaceState(null, '', realUrl);
     const put = () => { localStorage.clear(); for (const k in saved) localStorage.setItem(k, saved[k]); };
     addEventListener('pagehide', put); put();   // last word, after any pending save
     const fail = results.filter(r => !r.ok).length;
