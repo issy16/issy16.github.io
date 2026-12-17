@@ -303,7 +303,11 @@ body.diving #grid { opacity: .25; }
 .mbox label.field { display: grid; gap: 4px; font-family: var(--label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .syncmsg { min-height: 1.2em; font-family: var(--mono); font-size: 13px; color: var(--sea) !important; }
 .syncmsg.warn { color: var(--pink-ink) !important; }
-#signOutModal .mbox { max-width: 420px; }
+#signOutModal .mbox, #guestModal .mbox { max-width: 420px; }
+#guestAsk { color: var(--ink) !important; font-size: 15px !important; overflow-wrap: anywhere; }
+#guestList { margin: 0; padding: 0 0 0 18px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+#guestModal .hint { font-size: 12.5px; }
+#guestMsg:empty { display: none; }
 #signOutModal #signOutAsk, #delMapModal #delMapAsk { color: var(--ink); font-size: 15px; }
 #signOutModal .hint { font-size: 12.5px; }
 #signOutMsg:empty { display: none; }
@@ -626,6 +630,7 @@ body.diving #grid { opacity: .25; }
   <div class="panel-label"><span class="hot">Account</span></div>
   <p id="acEmail"></p>
   <p id="acStatus" data-state="off"></p>
+  <button class="tm" type="button" role="menuitem" data-a="guest" hidden><b id="acGuest"></b></button>
   <button class="tm" type="button" role="menuitem" data-a="signout"><b>Sign out</b></button>
 </div>
 
@@ -676,7 +681,7 @@ body.diving #grid { opacity: .25; }
     <h2 id="syncTitle">Sync</h2>
 
     <div class="sstep" data-step="off">
-      <p>Sign in to keep your maps in step across your browsers and devices. Maps you made in this browser move into the account you sign in with.</p>
+      <p>Sign in to keep your maps in step across your browsers and devices. Maps already in this browser stay here. After you sign in, you can add them to your account.</p>
       <div class="row"><button class="key on" id="bGoogle" type="button">Continue with Google</button></div>
       <p class="subhead">Or get a sign-in link by email</p>
       <form class="row" id="emailForm">
@@ -707,6 +712,20 @@ body.diving #grid { opacity: .25; }
       <button class="key on" id="bDelMapYes" type="button">Delete</button>
       <button class="key" id="bDelMapNo" type="button" data-close>Cancel</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="guestModal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="guestTitle" aria-describedby="guestAsk">
+    <h2 id="guestTitle">Add your maps?</h2>
+    <p id="guestAsk"></p>
+    <ul id="guestList" aria-label="Maps in this browser"></ul>
+    <p class="hint">They join the maps in your account and sync from then on. Nothing is replaced. Wrong account? Keep them here, then sign out.</p>
+    <div class="row">
+      <button class="key on" id="bGuestAdd" type="button">Add</button>
+      <button class="key" id="bGuestKeep" type="button" data-close>Keep in this browser</button>
+    </div>
+    <p class="syncmsg" id="guestMsg" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -897,18 +916,17 @@ body.diving #grid { opacity: .25; }
     } catch (e) { storageOK = false; }
   }
   function blankMap() { return { name: 'Central idea', created: Date.now(), updated: Date.now(), data: makeDoc('Central idea'), sample: true }; }
-  // Switch to another account's copy (or the guest's, with null). With dropGuest, the maps made while signed out are
-  // deleted from this browser: they never go into the account.
-  function switchStore(u, opts = {}) {
+  // Switch to another account's copy (or the guest's, with null). The maps made while signed out stay under KEY:
+  // they go into an account only when the person says so (see askGuest).
+  function switchStore(u) {
     u = u || null;
-    if (u === activeUid && !opts.dropGuest) return;
+    if (u === activeUid) return;
     if (editing) commitEdit(false, true);
     persistNow();
     activeUid = u;
     try { if (u) localStorage.setItem(ACTIVE_KEY, u); else localStorage.removeItem(ACTIVE_KEY); } catch (e) {}
     for (const k in lastSaved) delete lastSaved[k];
     loadStore();
-    if (opts.dropGuest && u) { try { localStorage.removeItem(KEY); } catch (e) {} }
     doc = null; cloud.deferred = null;
     if (!$('#drawer').hidden) closeDrawer();
     let id = store.maps[store.current] ? store.current : Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0))[0];
@@ -2043,7 +2061,7 @@ body.diving #grid { opacity: .25; }
     const menu = ['#exportMenu', '#tidyMenu', '#accountMenu'].map(q => $(q)).find(m => !m.hidden);
     if (menu && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) {
       e.preventDefault();
-      const items = [...menu.querySelectorAll('.tm')]; let i = items.indexOf(document.activeElement);
+      const items = [...menu.querySelectorAll('.tm:not([hidden])')]; let i = items.indexOf(document.activeElement);
       i = e.key === 'ArrowDown' ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
       items[i].focus(); return;
     }
@@ -3303,6 +3321,8 @@ body.diving #grid { opacity: .25; }
   function renderAccountMenu() {
     $('#acEmail').textContent = cloud.user ? cloud.user.email || 'Signed in' : '';
     const s = $('#acStatus'); s.dataset.state = cloud.state; s.textContent = syncStatusText();
+    const n = guestMaps().length; $('#accountMenu [data-a="guest"]').hidden = !n;
+    $('#acGuest').textContent = `Add ${n} ${n === 1 ? 'map' : 'maps'} from this browser`;
   }
   function openAccountMenu() {
     if (!cloud.user) return;
@@ -3312,7 +3332,7 @@ body.diving #grid { opacity: .25; }
     m.hidden = false; $('#bAccount').classList.add('on'); $('#bAccount').setAttribute('aria-expanded', 'true');
     m.style.top = (r.bottom + 8) + 'px';
     m.style.left = clamp(r.right - m.offsetWidth, 16, innerWidth - m.offsetWidth - 16) + 'px';
-    m.querySelector('.tm').focus();
+    m.querySelector('.tm:not([hidden])').focus();
   }
   function closeAccountMenu(returnFocus) {
     if ($('#accountMenu').hidden) return;
@@ -3380,7 +3400,7 @@ body.diving #grid { opacity: .25; }
     cloud.user = u; cloud.starting = true; cloud.lastPull = 0;
     tourAccount(u, fromGuest);
     try {
-      if (fromGuest) switchStore(u.id, { dropGuest: true });
+      if (fromGuest) { switchStore(u.id); cloud.askGuest = u.id; }
       subscribe();
       await pullAll();
       checkAi(u.id);
@@ -3388,7 +3408,7 @@ body.diving #grid { opacity: .25; }
     } finally { cloud.starting = false; }
   }
   function teardown() {
-    setAi(false); cloud.pulledFor = null;
+    setAi(false); cloud.pulledFor = null; cloud.askGuest = null;
     if (cloud.channel) { try { cloud.sb.removeChannel(cloud.channel); } catch (e) {} cloud.channel = null; }
     clearTimeout(cloud.pushT);
   }
@@ -3472,6 +3492,11 @@ body.diving #grid { opacity: .25; }
     for (const id of Object.keys(store.tomb)) if (!seen.has(id) && !store.maps[id]) markDirty(id, true);
     cloud.lastPull = Date.now(); cloud.pulledFor = uidNow; writeStore();
     if (!$('#drawer').hidden) renderDrawer();
+    if (cloud.askGuest === uidNow) {   // just signed in: ask once about the maps made here before
+      const open = document.querySelector('.modal:not([hidden])');
+      if (!guestMaps().length) cloud.askGuest = null;
+      else if (!editing && !labelEditing && (!open || open.id === 'syncModal')) { if (open) closeModals(); askGuest(); }   // busy: the next pull asks
+    }
     await pushDirty();
   }
   // resolves once every queued change has been tried; callers that must know can await it
@@ -3529,7 +3554,7 @@ body.diving #grid { opacity: .25; }
             if (now === row.updated_ms) delete store.syncDirty[row.id];
           }
         }
-        writeStore();
+        writeStore(); settleGuest();
         if (!$('#drawer').hidden) renderDrawer();
       } while (cloud.again);
       setCloud('synced');
@@ -3541,6 +3566,80 @@ body.diving #grid { opacity: .25; }
       cloud.pushing = false;
       if (cloud.user && cloud.user.id !== uidNow) setTimeout(pushDirty, 0);   // the new account's changes waited on this one
     }
+  }
+
+  /* ---------- maps made while signed out ----------
+     They stay in this browser until the person adds them to the account. Adding copies a map into the account and notes its id
+     there on the signed-out copy (addAs); that copy is removed only once the server has the map, so a failure loses nothing. */
+  const isBlank = m => !!m.sample || (Object.keys(m.data.nodes).length === 1 && m.data.nodes[m.data.root] && m.data.nodes[m.data.root].text === 'Central idea');
+  const addedAs = m => cloud.user && m.addAs && m.addAs[cloud.user.id];
+  const sameDoc = (a, b) => {   // same ideas, colors and links; opening a map can shift positions, and the server reorders keys
+    const flat = d => { d = cleanDoc(d); return d && JSON.stringify([d.root, Object.keys(d.nodes).sort().map(k => { const n = d.nodes[k]; return [k, n.text, n.parent, n.kids, n.color || '']; }), d.links.map(l => [l.a, l.b, l.label, l.dir])]); };
+    return flat(a) === flat(b);
+  };
+  // [id, map] for each one still to add, newest first; blanks and maps already on their way up are left out
+  function guestMaps() {
+    const g = cloud.user && activeUid ? readStore(KEY) : null; if (!g) return [];
+    return Object.entries(g.maps).filter(([, m]) => m && m.data && m.data.nodes && !isBlank(m) && !store.maps[addedAs(m)])
+      .sort((a, b) => (b[1].updated || 0) - (a[1].updated || 0));
+  }
+  function guestMsg(text, warn) { const el = $('#guestMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+  function askGuest() {
+    const list = guestMaps(); if (!list.length || !cloud.user) return;
+    const n = list.length, many = n === 1 ? '1 map' : n + ' maps', ul = $('#guestList');
+    $('#guestAsk').textContent = `This browser has ${many} made while signed out. Add ${n === 1 ? 'it' : 'them'} to ${cloud.user.email || 'your account'}?`;
+    ul.textContent = '';
+    const names = list.slice(0, 5).map(([, m]) => m.name || 'Untitled map'); if (n > 5) names.push(`and ${n - 5} more`);
+    for (const t of names) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+    $('#bGuestAdd').textContent = `Add ${many}`; guestMsg('');
+    openModalEl('#guestModal');
+    if (!$('#guestModal').hidden) cloud.askGuest = null;
+  }
+  async function addGuest() {
+    const uidNow = cloud.user && cloud.user.id; if (!uidNow) return closeModals();
+    const gone = () => !cloud.user || cloud.user.id !== uidNow, b = $('#bGuestAdd');
+    b.disabled = true; guestMsg('Adding…');
+    try {
+      if (cloud.pulledFor !== uidNow) await pullAll();   // only the server knows which ids the account already used
+      if (gone()) return closeModals();
+      if (cloud.pulledFor !== uidNow) return guestMsg('Couldn’t reach your account. Your maps are still in this browser. Try again later.', true);
+      const g = readStore(KEY) || { maps: {} }, ids = [];
+      for (const [gid] of guestMaps()) {
+        const m = g.maps[gid], data = m && cleanDoc(JSON.parse(JSON.stringify(m.data))); if (!data) continue;
+        let id = addedAs(m) || gid;
+        const have = store.maps[id];
+        if (!have || !sameDoc(have.data, data)) {
+          if (have || store.tomb[id]) id = uid();   // never over a map the account has, nor one it deleted
+          store.maps[id] = { name: m.name || 'Untitled map', created: m.created || Date.now(), updated: m.updated || Date.now(), data, owner: uidNow };
+          markDirty(id, true);
+        }
+        m.addAs = Object.assign({}, m.addAs, { [uidNow]: id }); ids.push(id);
+      }
+      if (!ids.length) return guestMaps().length ? guestMsg('These maps couldn’t be read. They are still in this browser.', true) : closeModals();
+      try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {}
+      writeStore();
+      const was = store.current;
+      if (store.maps[was] && store.maps[was].sample) { openMap(ids[0]); if (store.current !== was) { dropLocal(was); writeStore(); } }   // an empty account's blank map
+      await pushDirty();
+      if (gone()) return closeModals();
+      settleGuest();
+      if (!$('#drawer').hidden) renderDrawer();
+      const n = ids.length, up = ids.every(id => !store.syncDirty[id]);
+      if (!$('#guestModal').hidden) closeModals();
+      toast(`${n === 1 ? '1 map' : n + ' maps'} added to your account.${up ? '' : ' They’ll upload when you’re back online.'}`);
+    } finally { b.disabled = false; }
+  }
+  // take away the signed-out copy of each added map that the server now has
+  function settleGuest() {
+    const g = cloud.user && activeUid ? readStore(KEY) : null; if (!g) return;
+    let changed = false;
+    for (const gid of Object.keys(g.maps)) {
+      const id = g.maps[gid] && addedAs(g.maps[gid]);
+      if (!id || !store.maps[id] || store.syncDirty[id]) continue;
+      delete g.maps[gid]; if (g.syncDirty) delete g.syncDirty[gid]; if (g.current === gid) g.current = null;
+      changed = true;
+    }
+    if (changed) try { localStorage.setItem(KEY, JSON.stringify(g)); } catch (e) {}
   }
 
   $('#bSync').addEventListener('click', openSync);
@@ -3564,7 +3663,8 @@ body.diving #grid { opacity: .25; }
   $('#bSignOut').addEventListener('click', askSignOut);
   $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
   document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
-  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); askSignOut(); }));
+  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); b.dataset.a === 'guest' ? askGuest() : askSignOut(); }));
+  $('#bGuestAdd').addEventListener('click', addGuest);
   $('#bKeepCopy').addEventListener('click', () => signOut(false));
   $('#bDeleteCopy').addEventListener('click', () => signOut(true));
   async function signOut(clear) {
@@ -3640,7 +3740,7 @@ body.diving #grid { opacity: .25; }
   readTry();
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js and tests/search.test.js
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();

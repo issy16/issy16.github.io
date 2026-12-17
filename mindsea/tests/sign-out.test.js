@@ -61,8 +61,8 @@
     // A3
     acct.click(); await wait();
     const who = ($('#syncWho').textContent.match(/^Signed in as (.+?)\. /) || [])[1];
-    const email = $('#acEmail'), items = [...menu.querySelectorAll('.tm')];
-    const okOpen = !menu.hidden && acct.getAttribute('aria-expanded') === 'true' && document.activeElement === items[0];
+    const email = $('#acEmail'), items = [...menu.querySelectorAll('.tm:not([hidden])')].filter(b => b.dataset.a !== 'guest');   // the guest row: sign-in-guest.test.js
+    const okOpen = !menu.hidden && acct.getAttribute('aria-expanded') === 'true' && document.activeElement === menu.querySelector('.tm:not([hidden])');
     const okEmail = email.textContent === who && email.scrollWidth <= email.clientWidth;
     const okItems = items.map(b => b.querySelector('b').textContent.trim()).join('|') === 'Sign out' && !$('#bSyncNow') && !menu.querySelector('[data-a="sync"]');
     const okStatus = !!$('#acStatus').textContent.trim() && !!$('#acStatus').dataset.state;

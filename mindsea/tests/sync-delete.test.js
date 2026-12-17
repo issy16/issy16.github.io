@@ -73,7 +73,7 @@
     cloud.user = null; cloud.sb = realSb;
     S.switchStore(null); store().maps.zzG = mapOf('zzG', 1000);
     localStorage.setItem('mindsea:v1:u:' + UID, JSON.stringify({ current: null, maps: {}, auto: true, syncDirty: {}, tomb: { zzG: 2000 } }));
-    S.switchStore(UID, { dropGuest: true });
+    S.switchStore(UID);
     check('5 Signing in from guest skips a map the account deleted', !store().maps.zzG, { maps: Object.keys(store().maps) });
 
     // 8

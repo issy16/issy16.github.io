@@ -15,11 +15,11 @@ Run [sign-out.test.js](sign-out.test.js) to check cases 1–4. Cases 2–4 need 
 | 7 | Sign out → No | Signed out; no toast; `mindsea:v1:u:<uid>` gone |
 | 8 | Offline, edit a map, Sign out → No | Blocked in the popup with "…would lose them… or choose Yes to keep a copy."; still signed in; popup still shown |
 | 8b | After 8, Sync status changes (e.g. back online) | Popup stays up until Yes, No, Cancel or Esc |
-| 9 | After 5 or 7 | Sign-out never removes `mindsea:v1`; the browser drops back to guest maps (a blank map: signing in deletes the guest maps, see [sign-in-guest.md](sign-in-guest.md)) |
+| 9 | After 5 or 7 | Sign-out never removes `mindsea:v1`; the browser drops back to guest maps (the ones not added to an account, see [sign-in-guest.md](sign-in-guest.md), or a blank map) |
 
 ## Account menu
 
-**Rule:** Signed out, the top bar shows **Sign in** (opens the sign-in dialog) and no Account button. Signed in, Sign in is replaced by **Account ▾** (a person icon on narrow screens, ≤640px, accessible name "Account"). There is no separate sync button once you're signed in: sync status lives in the Account menu. The menu shows the full email, the sync status and **Sign out** (no Sync now: sync runs by itself; no line of small text under it), which opens the popup above.
+**Rule:** Signed out, the top bar shows **Sign in** (opens the sign-in dialog) and no Account button. Signed in, Sign in is replaced by **Account ▾** (a person icon on narrow screens, ≤640px, accessible name "Account"). There is no separate sync button once you're signed in: sync status lives in the Account menu. The menu shows the full email, the sync status and **Sign out** (no Sync now: sync runs by itself; no line of small text under it), which opens the popup above. While this browser still has maps made signed out, "Add N maps from this browser" sits above Sign out (see [sign-in-guest.md](sign-in-guest.md)).
 
 The script checks A1–A5. A5 checks the layout for the window's current width, so run it once wide and once at phone width.
 
