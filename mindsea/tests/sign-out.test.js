@@ -1,61 +1,100 @@
-// Sign out: keep a copy or delete. Cases from sign-out.md.
-// Paste into the browser console on http://localhost:8000/mindsea/ and press Enter.
-// Never signs you out: it only opens the popup and cancels it. Cases 2–4 and A2–A5 need you signed in.
+// Sign out: at once, nothing left behind. Cases from sign-out.md.
+// Paste into the browser console on http://localhost:8000/mindsea/ while signed out, and press Enter.
+// Uses a fake server and account in memory; restores browser storage and reloads at the end.
 // A5 checks the layout for the current width: run it once wide (>640px) and once narrow (≤640px).
 (async () => {
   const $ = q => document.querySelector(q);
   const wait = (ms = 200) => new Promise(r => setTimeout(r, ms));
   const results = [];
-  const check = (name, ok, got) => {
-    results.push({ ok, name, got });
-    console[ok ? 'log' : 'error'](`${ok ? 'PASS' : 'FAIL'} ${name}`, got);
+  const check = (name, ok, got) => { results.push({ ok: !!ok, name, got }); console[ok ? 'log' : 'error'](`${ok ? 'PASS' : 'FAIL'} ${name}`, got); };
+  const S = window.mindseaSync, cloud = S && S.cloud;
+  if (!S || !S.signOut) return console.error('FAIL window.mindseaSync.signOut missing');
+  if (cloud.user) return console.error('Sign out first: this test swaps in a fake server');
+  const saved = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); saved[k] = localStorage.getItem(k); }
+  const realSb = cloud.sb, UID = 'test-uid', ACCT = 'mindsea:v1:u:' + UID, SESSION = 'sb-wrjmzbpbfstrxcveqked-auth-token';
+
+  let table = {}, down = false, outs = 0, outFails = false;
+  const fakeSb = {
+    auth: { signOut: async () => { outs++; if (outFails) throw new Error('offline'); localStorage.removeItem(SESSION); return { error: null }; } },
+    functions: { invoke: async () => ({ data: null, error: {} }) }, removeChannel() {},
+    from: () => {
+      const q = { ids: null };
+      const run = () => Promise.resolve(down ? { data: null, error: { message: 'offline' } } : { data: Object.values(table).filter(r => !q.ids || q.ids.includes(r.id)).map(r => JSON.parse(JSON.stringify(r))), error: null });
+      const b = { select: () => b, eq: () => b, in: (k, v) => { q.ids = v; return b; }, maybeSingle: () => run().then(r => ({ data: r.data && r.data[0] || null, error: null })), then: (x, c) => run().then(x, c),
+        upsert: rows => { if (down) return Promise.resolve({ error: { message: 'offline' } }); rows.forEach(r => table[r.id] = JSON.parse(JSON.stringify(r))); return Promise.resolve({ error: null }); } };
+      return b;
+    },
   };
-  const skip = name => { results.push({ ok: null, name }); console.warn(`SKIP ${name} (sign in to run)`); };
-  const step = s => $(`#syncModal .sstep[data-step="${s}"]`);
-  const shown = s => step(s) && !step(s).hidden;
-  const close = async () => { $('#syncModal [data-close]').click(); await wait(); };
-  const pop = $('#signOutModal'), popOpen = () => !!pop && !pop.hidden;
-  const key = async k => { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); await wait(); };
-  const askFromMenu = async () => { $('#bAccount').click(); await wait(); $('#accountMenu .tm[data-a="signout"]').click(); await wait(); };
-
-  if (!$('#tour').hidden) { $('#tourSkip').click(); await wait(); }
-
-  // 1
-  const btns = pop ? [...pop.querySelectorAll('button')].map(b => b.textContent.trim()) : [];
-  check('1 No checkbox or sign-out step in Sync; hidden popup with Yes / No / Cancel',
-    !$('#syncModal input[type=checkbox]') && !step('signout') && !!pop && pop.hidden &&
-    pop.querySelector('[role="alertdialog"]') && btns.join('|') === 'Yes|No|Cancel', { btns });
-
-  const signedIn = !$('#bAccount').hidden;
-  if (!signedIn) {
-    ['2 Sign out opens the popup', '3 Cancel closes it', '4 Esc closes it'].forEach(skip);
-  } else {
-    // 2
-    await askFromMenu();
-    const ask = $('#signOutAsk').textContent.trim(), head = $('#signOutTitle').textContent.trim();
-    check('2 Account → Sign out opens the popup, Yes focused',
-      popOpen() && $('#accountMenu').hidden && head === 'Sign out' && ask === 'Keep a copy of your maps in this browser?' && document.activeElement === $('#bKeepCopy'),
-      { head, ask, focus: document.activeElement && document.activeElement.id });
-    // 3
-    $('#bSignOutCancel').click(); await wait();
-    check('3 Cancel closes the popup, still signed in, focus on Account', !popOpen() && !$('#bAccount').hidden && document.activeElement === $('#bAccount'),
-      { focus: document.activeElement && document.activeElement.id });
-    // 4
-    await askFromMenu(); await key('Escape');
-    check('4 Esc closes the popup, still signed in', !popOpen() && !$('#bAccount').hidden);
-  }
-
-  // ---- Account menu ----
-  const acct = $('#bAccount'), menu = $('#accountMenu');
+  const store = () => S.store();
+  const mapOf = (name, updated) => ({ name, created: 1, updated, data: { root: 'r', nodes: { r: { id: 'r', text: name, kids: [], x: 0, y: 0 } }, links: [] } });
+  const toastShown = () => $('#toast').classList.contains('show') ? $('#toast').textContent : '';
+  const anyModal = () => !!document.querySelector('.modal:not([hidden])');
   const visible = el => !!el && el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden';
-  const narrow = innerWidth <= 640;
-  if (!signedIn) {
-    const noAcct = !visible(acct), label = $('#bSync').textContent.trim();
+  const key = async k => { (document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })); await wait(); };
+  const signIn = async () => {
+    down = outFails = false; outs = 0; $('#toast').classList.remove('show');
+    table = { zzMine: { id: 'zzMine', user_id: UID, name: 'Mine', deleted: false, updated_ms: 500, data: { created: 1, map: mapOf('Mine', 500).data } } };
+    localStorage.setItem(ACCT, JSON.stringify({ current: 'zzMine', maps: { zzMine: mapOf('Mine', 500) }, auto: true, syncDirty: {}, tomb: {} }));
+    localStorage.setItem(SESSION, '{"fake":true}');
+    S.switchStore(UID); cloud.sb = fakeSb; cloud.user = { id: UID, email: 'test@example.com' }; cloud.pulledFor = null; cloud.askGuest = null; cloud.outAsked = null;
+    await S.pull(); await wait(50);
+  };
+  const edit = () => { const m = store().maps.zzMine; m.updated = Date.now(); store().syncDirty.zzMine = true; };
+  const out = async (ms = 250) => { $('#bAccount').click(); await wait(50); $('#accountMenu .tm[data-a="signout"]').click(); await wait(ms); };
+  const isOut = () => !cloud.user && !visible($('#bAccount')) && visible($('#bSync'));
+  const has = k => localStorage.getItem(k) !== null;
+
+  try {
+    if (!$('#tour').hidden) { $('#tourSkip').click(); await wait(); }
+    S.switchStore('zz-elsewhere');   // leaving the signed-out copy saves what this tab has, so go elsewhere before putting one in place
+    localStorage.setItem('mindsea:v1', JSON.stringify({ current: 'zzG', maps: { zzG: mapOf('Made here', 900) }, auto: true, syncDirty: {}, tomb: {} }));
+    S.switchStore(null);
+
+    // 1
+    check('1 No sign-out popup in the page', !$('#signOutModal') && !$('#bKeepCopy') && !$('#syncModal input[type=checkbox]'), null);
+
+    // A1
     $('#bSync').click(); await wait();
-    check('A1 Signed out: no Account button; Sign in opens the sign-in dialog', noAcct && label === 'Sign in' && visible($('#bSync')) && shown('off'), { noAcct, label });
-    await close();
-    ['A2 Account button', 'A3 Account menu', 'A4 Sign out item', 'A5 Layout for this width'].forEach(skip);
-  } else {
+    check('A1 Signed out: no Account button; Sign in opens the sign-in dialog', !visible($('#bAccount')) && $('#bSync').textContent.trim() === 'Sign in' && !$('#syncModal').hidden && !$('#syncModal .sstep[data-step="off"]').hidden, null);
+    $('#syncModal [data-close]').click(); await wait();
+
+    // 2-3
+    await signIn();
+    let popped = false; const watch = new MutationObserver(() => { if (anyModal()) popped = true; }); watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
+    await out(); watch.disconnect();
+    check('2 Signed out at once: no popup, no toast, focus on Sign in', isOut() && !popped && !toastShown() && document.activeElement === $('#bSync') && outs === 1, { out: isOut(), popped, toast: toastShown(), focus: document.activeElement.id, outs });
+    const g = JSON.parse(localStorage.getItem('mindsea:v1'));
+    check('3 Account copy, session and active mark gone; signed-out maps as they were', !has(ACCT) && !has(SESSION) && !has('mindsea:active') && Object.keys(g.maps).join() === 'zzG' && g.maps.zzG.updated === 900 && store().current === 'zzG', { keys: Object.keys(localStorage), maps: Object.keys(g.maps) });
+    await wait(700);
+    check('3 Nothing writes the copy back', !has(ACCT), null);
+
+    // 4
+    await signIn(); edit(); await out(400);
+    check('4 An unsent edit goes up before the copy is removed', isOut() && table.zzMine.updated_ms > 500 && !has(ACCT), { server: table.zzMine.updated_ms });
+
+    // 5-6
+    await signIn(); edit(); down = true; await out(400);
+    check('5 Offline: still signed in, copy kept, says why', !!cloud.user && has(ACCT) && outs === 0 && !anyModal() && toastShown() === '1 change hasn’t synced yet. Sign out again to lose it.', toastShown());
+    cloud.outAsked.at -= 31000; await out(400);
+    check('6b Much later it asks again', !!cloud.user && has(ACCT) && /hasn’t synced/.test(toastShown()), toastShown());
+    await out(400);
+    check('6 A second click signs out without it', isOut() && !has(ACCT) && table.zzMine.updated_ms === 500, null);
+
+    // 7
+    await signIn(); outFails = true; await out(400);
+    check('7 The sign-out request fails: signed out here, session gone', isOut() && !has(ACCT) && !has(SESSION), null);
+
+    // 8
+    const elsewhere = () => { localStorage.removeItem(ACCT); dispatchEvent(new StorageEvent('storage', { key: ACCT, newValue: null })); };
+    await signIn(); elsewhere(); await wait(500);
+    check('8 Another tab signed out: this one too, copy not written back', isOut() && !has(ACCT) && outs === 0, null);
+    await signIn(); edit(); elsewhere(); await wait(500);
+    const kept = JSON.parse(localStorage.getItem(ACCT) || 'null');
+    check('8b With an unsent change here, the copy stays, marked to upload', isOut() && !!kept && kept.syncDirty.zzMine && kept.maps.zzMine.updated > 500, kept && kept.syncDirty);
+
+    // ---- Account menu ----
+    await signIn();
+    const acct = $('#bAccount'), menu = $('#accountMenu'), narrow = innerWidth <= 640;
     // A2
     check('A2 Account button shows, named "Account", opens a menu', visible(acct) && acct.getAttribute('aria-label') === 'Account' && acct.getAttribute('aria-haspopup') === 'menu', { visible: visible(acct) });
     // A3
@@ -82,9 +121,13 @@
       rightmost && !visible($('#bSync')) && (narrow ? visible(ico) && !visible(lbl)
                                        : visible(lbl) && lbl.textContent === 'Account ▾' && !visible(ico)),
       { width: innerWidth, rightmost });
+  } catch (err) { check('The script ran to the end', false, String(err && err.stack || err)); } finally {
+    clearTimeout(cloud.pushT); cloud.user = null; cloud.sb = realSb; cloud.pulledFor = null; cloud.askGuest = null; S.switchStore(null); S.setCloud('off');
+    const put = () => { localStorage.clear(); for (const k in saved) localStorage.setItem(k, saved[k]); };
+    addEventListener('pagehide', put); put();   // last word, after any pending save
+    const fail = results.filter(r => !r.ok).length;
+    console.log(`%c${results.length - fail} passed, ${fail} failed`, `font-weight:bold;color:${fail ? '#e33' : '#2a2'}`);
+    window.signOutResults = results;
+    if (!window.keepPage) setTimeout(() => location.reload(), 1500);
   }
-
-  const fail = results.filter(r => r.ok === false).length, sk = results.filter(r => r.ok === null).length;
-  console.log(`%c${results.length - fail - sk} passed, ${fail} failed, ${sk} skipped`, `font-weight:bold;color:${fail ? '#e33' : '#2a2'}`);
-  window.signOutResults = results;
 })();

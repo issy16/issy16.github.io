@@ -39,7 +39,7 @@
 
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html:not([data-ai="on"]) .ai-only { display: none !important; }
+html:not([data-ai="on"]) .ai-only, html:not([data-search="on"]) .search-only { display: none !important; }
 /* The page itself never scrolls: on iOS any overflow (even the default 8px body margin) let a swipe scroll the page,
    which moved Safari's toolbars and slid the top bar and dock off screen. Only the map pans. */
 html, body { height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
@@ -303,14 +303,12 @@ body.diving #grid { opacity: .25; }
 .mbox label.field { display: grid; gap: 4px; font-family: var(--label); font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 .syncmsg { min-height: 1.2em; font-family: var(--mono); font-size: 13px; color: var(--sea) !important; }
 .syncmsg.warn { color: var(--pink-ink) !important; }
-#signOutModal .mbox, #guestModal .mbox { max-width: 420px; }
+#guestModal .mbox { max-width: 420px; }
 #guestAsk { color: var(--ink) !important; font-size: 15px !important; overflow-wrap: anywhere; }
 #guestList { margin: 0; padding: 0 0 0 18px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
 #guestModal .hint { font-size: 12.5px; }
 #guestMsg:empty { display: none; }
-#signOutModal #signOutAsk, #delMapModal #delMapAsk { color: var(--ink); font-size: 15px; }
-#signOutModal .hint { font-size: 12.5px; }
-#signOutMsg:empty { display: none; }
+#delMapModal #delMapAsk { color: var(--ink); font-size: 15px; }
 .privacy { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
 .privacy b { color: var(--ink); font-weight: 500; }
 .linkish { background: none; border: 0; padding: 0; color: var(--pink-ink); font: 13px var(--body); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
@@ -543,7 +541,7 @@ body.diving #grid { opacity: .25; }
     <div class="brand"><span class="dots"><i></i><i></i><i></i></span><b>MINDSEA</b><span class="mapname" id="mapName"></span><span class="status" aria-live="polite"><span class="tstat" id="countTxt">0 ideas</span><span class="tstat" id="saveTxt">Saved</span></span></div>
     <nav class="menu" aria-label="Map controls">
       <button class="key" id="bMaps" type="button">Maps <kbd>M</kbd></button>
-      <button class="key ai-only" id="bSearch" type="button">Search <kbd>/</kbd></button>
+      <button class="key search-only" id="bSearch" type="button">Search <kbd>/</kbd></button>
       <button class="key" id="bTidy" type="button" aria-haspopup="menu" aria-expanded="false">Tidy ▾</button>
       <button class="key" id="bFit" type="button">Fit <kbd>0</kbd></button>
       <button class="key on" id="bAuto" type="button" aria-pressed="true" title="Auto arrange">Auto <kbd>A</kbd></button>
@@ -729,20 +727,6 @@ body.diving #grid { opacity: .25; }
   </div>
 </div>
 
-<div class="modal" id="signOutModal" hidden>
-  <div class="mbox panel" role="alertdialog" aria-modal="true" aria-labelledby="signOutTitle" aria-describedby="signOutAsk">
-    <h2 id="signOutTitle">Sign out</h2>
-    <p id="signOutAsk">Keep a copy of your maps in this browser?</p>
-    <p class="hint">Yes on your own computer, No on a shared one. Your maps stay in your account either way.</p>
-    <div class="row">
-      <button class="key on" id="bKeepCopy" type="button">Yes</button>
-      <button class="key" id="bDeleteCopy" type="button">No</button>
-      <button class="key" id="bSignOutCancel" type="button" data-close>Cancel</button>
-    </div>
-    <p class="syncmsg" id="signOutMsg" role="status" aria-live="polite"></p>
-  </div>
-</div>
-
 <div class="modal" id="searchModal" hidden>
   <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
     <h2 id="searchTitle">Search</h2>
@@ -779,7 +763,7 @@ body.diving #grid { opacity: .25; }
       <dt>Shift + T</dt><dd>Arrange fresh. Both work around the selected idea, or the whole map when nothing is selected</dd>
       <dt>F</dt><dd>Fold or unfold the selected idea</dd>
       <dt>0 · A · M</dt><dd>Fit to screen · Auto-arrange · Maps</dd>
-      <dt class="ai-only">/</dt><dd class="ai-only">Search every map by meaning</dd>
+      <dt class="search-only">/</dt><dd class="search-only">Search every map by meaning</dd>
       <dt>Ctrl/⌘ Z · Shift Z</dt><dd>Undo · Redo</dd>
       <dt>Sign in</dt><dd>Sync your maps across browsers and devices (website only)</dd>
       <dt>Ctrl/⌘ S</dt><dd>Open Save as. Pick a format with ↑ ↓ and press Enter; your last choice is highlighted, so ⌘S then Enter repeats it</dd>
@@ -2090,7 +2074,7 @@ body.diving #grid { opacity: .25; }
       case '0': fit(); break;
       case 'a': case 'A': toggleAuto(); break;
       case 'm': case 'M': $('#drawer').hidden ? openDrawer() : closeDrawer(); break;
-      case '/': if (canAi()) { e.preventDefault(); openSearch(); break; }   // everyone else: the shortcut list, same as ?
+      case '/': if (canSearch()) { e.preventDefault(); openSearch(); break; }   // everyone else: the shortcut list, same as ?
       case '?': openModalEl('#helpModal'); break;
       default:
         if (/^[1-6]$/.test(k) && sel) setColor(sel, PALETTE[+k - 1][1]);
@@ -2954,16 +2938,19 @@ body.diving #grid { opacity: .25; }
   /* ---------- cloud sync (website only) ---------- */
   const SB_URL = 'https://wrjmzbpbfstrxcveqked.supabase.co';
   const SB_KEY = 'sb_publishable_asHonNuHGicSdvhYBITVJw_X2c8lc1X';   // public by design; the database rules do the protecting
+  const SB_SESSION = 'sb-wrjmzbpbfstrxcveqked-auth-token';   // where supabase-js keeps the session
   const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
   // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
-  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false };
-  // AI is for the owner, and for visitors with a try-out link. The Edge Functions enforce it (`ai` and `search` answer 403 to
+  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null };
+  // AI is for the owner, and for visitors with a try-out link (Expand only: see tryout.search). The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
   const finder = { timer: null, running: false, seq: 0, left: 0 };   // search by meaning, see below
-  const tryout = { code: null, sampled: false, on: false };   // a try-out link, see below
+  const tryout = { code: null, sampled: false, on: false, search: false };   // a try-out link, see below
+  // tryout.search: off, because Voyage may train on what it's sent and turning that off needs a paid account. `tryout` refuses it too (SEARCH_ON).
   const canAi = () => cloud.isOwner || tryout.on, viaTry = () => !cloud.isOwner && tryout.on;   // the owner never spends try-outs
-  function showAi() { document.documentElement.dataset.ai = canAi() ? 'on' : 'off'; }
+  const canSearch = () => cloud.isOwner || (tryout.on && tryout.search);
+  function showAi() { document.documentElement.dataset.ai = canAi() ? 'on' : 'off'; document.documentElement.dataset.search = canSearch() ? 'on' : 'off'; }
   function setAi(on) { cloud.isOwner = !!on; showAi(); if (!on) stopSearch(); }   // also clears the last account's results
   async function checkAi(uid) {
     let ok = false;
@@ -2973,7 +2960,7 @@ body.diving #grid { opacity: .25; }
   setAi(false);
 
   /* ---------- try-out links ----------
-     ?try=<code> lets someone without an account use AI Expand and Search a few times a day. The `tryout` Edge Function checks
+     ?try=<code> lets someone without an account use AI Expand a few times a day (Search too, when tryout.search is on). The `tryout` Edge Function checks
      the code and counts; the page never says how many uses are left, only when they're used up. */
   const TRY_KEY = 'mindsea:try';
   const TRY_IDEAS = 300, TRY_IDEA_CHARS = 1000, TRY_CHARS = 30000, TRY_OUTLINE = 20000;   // same limits as the function
@@ -3079,7 +3066,7 @@ body.diving #grid { opacity: .25; }
     $('#searchList').textContent = ''; $('#searchText').value = ''; searchMsg(''); $('#searchModal').hidden = true;
   }
   function openSearch() {
-    if (!canAi() || (editing && !commitEdit())) return;
+    if (!canSearch() || (editing && !commitEdit())) return;
     if (!$('#drawer').hidden) closeDrawer();
     openModalEl('#searchModal'); const f = $('#searchText'); f.focus(); f.select();
     searchNote(); indexMaps();
@@ -3091,7 +3078,7 @@ body.diving #grid { opacity: .25; }
     return out.join(' > ');
   }
   async function runSearch() {
-    const query = $('#searchText').value.trim(), list = $('#searchList'); if (!query || !canAi()) return;
+    const query = $('#searchText').value.trim(), list = $('#searchList'); if (!query || !canSearch()) return;
     const seq = ++finder.seq; list.textContent = ''; searchMsg('Searching…');
     let res;
     if (viaTry()) {
@@ -3339,14 +3326,6 @@ body.diving #grid { opacity: .25; }
     $('#accountMenu').hidden = true; $('#bAccount').classList.remove('on'); $('#bAccount').setAttribute('aria-expanded', 'false');
     if (returnFocus) $('#bAccount').focus();
   }
-  function askSignOut() {
-    if (!cloud.user) return;
-    if (!$('#syncModal').hidden) closeModals();
-    signOutMsg(''); openModalEl('#signOutModal');   // focus lands on Yes
-  }
-  function signOutMsg(text, warn) { const el = $('#signOutMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
-  function signOutBusy(on, text) { document.querySelectorAll('#signOutModal button').forEach(b => b.disabled = on); if (text !== undefined) signOutMsg(text);
-  }
   function syncMsg(text, warn) { const el = $('#syncMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
   function renderSyncPanel() {
     const step = cloud.user ? 'on' : 'off';
@@ -3394,7 +3373,7 @@ body.diving #grid { opacity: .25; }
     const u = session && session.user;
     if (!u) { if (cloud.user) teardown(); setAi(false); cloud.user = null; setCloud('off'); switchStore(null); tourLabel(); return; }
     if (cloud.user && cloud.user.id === u.id) return;
-    if (cloud.starting) return;
+    if (cloud.starting || cloud.leaving) return;
     if (cloud.user) teardown();   // another account signed in without signing out first
     const fromGuest = activeUid !== u.id;
     cloud.user = u; cloud.starting = true; cloud.lastPull = 0;
@@ -3660,29 +3639,50 @@ body.diving #grid { opacity: .25; }
     if (error) syncMsg(/rate|seconds|too many/i.test(error.message) ? 'Too many sign-in emails just now. Wait a few minutes and try again.' : error.message, true);
     else syncMsg(`Check ${email} for a sign-in link. Open it in this browser.`);
   });
-  $('#bSignOut').addEventListener('click', askSignOut);
+  $('#bSignOut').addEventListener('click', signOut);
   $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
   document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
-  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); b.dataset.a === 'guest' ? askGuest() : askSignOut(); }));
+  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); b.dataset.a === 'guest' ? askGuest() : signOut(); }));
   $('#bGuestAdd').addEventListener('click', addGuest);
-  $('#bKeepCopy').addEventListener('click', () => signOut(false));
-  $('#bDeleteCopy').addEventListener('click', () => signOut(true));
-  async function signOut(clear) {
-    persistNow(); signOutBusy(true, 'Signing out…');
-    await pushDirty();
-    const unsynced = Object.keys(store.syncDirty).filter(id => store.maps[id] || store.tomb[id]).length;   // an unsent deletion counts too: losing it brings the map back
-    if (clear && unsynced) {
-      signOutBusy(false); signOutMsg(`${unsynced} ${unsynced === 1 ? 'change hasn’t' : 'changes haven’t'} reached the server yet, so deleting this browser’s copy would lose them. Reconnect and try again, or choose Yes to keep a copy.`, true);
-      return;
-    }
-    const accountKey = storeKey();
-    teardown();
-    try { await cloud.sb.auth.signOut(); } catch (e) {}
-    cloud.user = null;
-    switchStore(null);
-    if (clear && accountKey !== KEY) { try { localStorage.removeItem(accountKey); } catch (e) {} }
-    signOutBusy(false, ''); setCloud('off'); closeModals(); tourLabel();
+  /* Signing out acts at once and leaves nothing of the account in this browser. What hasn't been uploaded yet goes up first;
+     if it can't, the first click only says so and a second one within 30 seconds signs out without it. */
+  const OUT_WAIT = 8000, OUT_AGAIN = 30000;
+  const within = (p, ms) => Promise.race([p, new Promise(r => setTimeout(r, ms))]);
+  const unsent = () => Object.keys(store.syncDirty).filter(id => store.maps[id] ? !store.maps[id].sample : store.tomb[id]).length;   // an unsent deletion counts too: losing it brings the map back
+  function clearAccount() {   // this browser's copy of the account's maps; the signed-out maps stay
+    const key = storeKey(); cloud.user = null; switchStore(null);
+    if (key !== KEY) { try { localStorage.removeItem(key); } catch (e) {} }
   }
+  async function signOut() {
+    if (!cloud.user || cloud.leaving || (editing && !commitEdit())) return;
+    const uidNow = cloud.user.id, again = cloud.outAsked && cloud.outAsked.uid === uidNow && Date.now() - cloud.outAsked.at < OUT_AGAIN;
+    cloud.leaving = true; cloud.outAsked = null; closeModals();
+    const slow = setTimeout(() => toast('Signing out…'), 400);
+    try {
+      persistNow(); cloud.askGuest = null;
+      if (unsent()) await within((cloud.pulledFor === uidNow ? pushDirty() : pullAll()).catch(() => {}), OUT_WAIT);
+      clearTimeout(slow);
+      if (!cloud.user || cloud.user.id !== uidNow) return;
+      if (editing) commitEdit(false, true);
+      persistNow();
+      const n = unsent();
+      if (n && !again) {
+        cloud.outAsked = { uid: uidNow, at: Date.now() };
+        return toast(`${n} ${n === 1 ? 'change hasn’t' : 'changes haven’t'} synced yet. Sign out again to lose ${n === 1 ? 'it' : 'them'}.`);
+      }
+      teardown(); clearAccount(); setCloud('off'); tourLabel(); $('#toast').classList.remove('show'); $('#bSync').focus();
+      try { await within(cloud.sb.auth.signOut(), OUT_WAIT); } catch (e) {}
+      try { localStorage.removeItem(SB_SESSION); } catch (e) {}   // if that never got an answer, a reload must not sign back in
+    } finally { clearTimeout(slow); cloud.leaving = false; }
+  }
+  // Another tab signed out and cleared the account's copy: leave it here too, or this tab would write it back. Unsent changes are kept for the next sign-in.
+  addEventListener('storage', e => {
+    if (!cloud.user || cloud.leaving || e.key !== storeKey() || e.newValue !== null) return;
+    if (editing) commitEdit(false, true);
+    persistNow(); const keep = unsent();
+    teardown(); if (keep) { cloud.user = null; switchStore(null); } else clearAccount();
+    setCloud('off'); closeModals(); tourLabel();
+  });
 
   // Another tab of this account deleted maps: take its deletions now, so this tab's next save can't write them back.
   addEventListener('storage', e => {
@@ -3740,8 +3740,8 @@ body.diving #grid { opacity: .25; }
   readTry();
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js and tests/search.test.js
-  window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas };   // for tests/tryout.test.js
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
+  window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();
 </script>
