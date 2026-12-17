@@ -4,6 +4,8 @@
 
 **Search is off for visitors.** Voyage may train on the text it receives, and turning that off in Atlas needs a payment method on file. So the page shows visitors no Search, and the `tryout` function answers 403 `search_off` before counting or sending anything. The owner's own Search is unchanged. The code is kept behind two switches: to bring it back, first turn off "Help Improve Voyage AI Models" in Atlas, then set `SEARCH_ON` in the function and `tryout.search` in the page. What this file says about visitors' searches applies only then; the script turns the page's switch on to check it.
 
+**Asked before the first AI Expand.** A visitor's first Expand opens "Send this map to AI?", which says the map's text goes to Anthropic (Claude) and links to the Privacy Policy. Nothing is sent until they choose **Send and expand**. The answer is remembered in that browser. The owner isn't asked.
+
 The page never says how many uses are left. Only when they run out does it say so, kindly:
 
 | Limit | Message |
@@ -24,7 +26,8 @@ Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/min
 | 2 | Wrong code | No AI Expand, no sample map; the code is forgotten |
 | 3 | Working code, first time | AI Expand shows; "Trip to Taiwan" opens with "Before we go" folded; the untouched blank map is gone, other maps stay; no toast, no tour |
 | 4 | Come back with the same code | AI Expand shows; no second sample |
-| 5 | Expand an idea | One request holding only the code and the outline; new ideas under it; an idea already in the map is skipped; no message about uses left |
+| 4b | First Expand; Cancel or Esc | Asks first; nothing is sent; asks again next time |
+| 5 | Send and expand | One request holding only the code and the outline; new ideas under it; an idea already in the map is skipped; no message about uses left |
 | 6 | Undo once after 5 | All the new ideas are gone |
 | 7a | Look for Search, or press / | No Search button; / opens the shortcut list, with no / row; nothing is sent |
 | 7 | Search, switched on | One request with the question and every idea with its path, the open map first; only related ideas are listed (same cutoff as [search.md](search.md)), and they open the right idea; the popup says ideas are sent to AI services |

@@ -309,8 +309,12 @@ body.diving #grid { opacity: .25; }
 #guestModal .hint { font-size: 12.5px; }
 #guestMsg:empty { display: none; }
 #delMapModal #delMapAsk { color: var(--ink); font-size: 15px; }
-.privacy { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
-.privacy b { color: var(--ink); font-weight: 500; }
+.facts { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
+.agree { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
+.mbox a { color: var(--pink-ink); text-underline-offset: 3px; }
+#termsModal .mbox, #aiAskModal .mbox { max-width: 420px; }
+#termsAsk, #aiAsk { color: var(--ink) !important; font-size: 15px !important; }
+#termsMsg:empty { display: none; }
 .linkish { background: none; border: 0; padding: 0; color: var(--pink-ink); font: 13px var(--body); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
 
 /* ---------- tidy menu ---------- */
@@ -679,13 +683,22 @@ body.diving #grid { opacity: .25; }
     <h2 id="syncTitle">Sync</h2>
 
     <div class="sstep" data-step="off">
-      <p>Sign in to keep your maps in step across your browsers and devices. Maps already in this browser stay here. After you sign in, you can add them to your account.</p>
-      <div class="row"><button class="key on" id="bGoogle" type="button">Continue with Google</button></div>
-      <p class="subhead">Or get a sign-in link by email</p>
-      <form class="row" id="emailForm">
-        <input type="email" id="syncEmail" autocomplete="email" placeholder="you@example.com" required aria-label="Email address">
-        <button class="key" type="submit">Email me a link</button>
-      </form>
+      <p>Keep your maps in sync across devices. New here? Your account is created the first time you sign in.</p>
+      <div class="row"><button class="key on" id="bGoogle" type="button">Continue with Google</button><button class="key" id="bNoAccount" type="button" data-close>Continue without an account</button></div>
+      <div class="sstep" id="emailSignIn" hidden>
+        <p class="subhead">Or get a sign-in link by email</p>
+        <form class="row" id="emailForm">
+          <input type="email" id="syncEmail" autocomplete="email" placeholder="you@example.com" required aria-label="Email address">
+          <button class="key" type="submit">Email me a link</button>
+        </form>
+      </div>
+      <p class="subhead">Your data</p>
+      <ul class="facts">
+        <li>We store your email, your Google name and photo link, and the maps you sync.</li>
+        <li>Other users can’t see your maps. The site owner technically can.</li>
+        <li>Maps already in this browser stay here until you choose.</li>
+      </ul>
+      <p class="agree">By signing in you agree to the <a href="terms/" target="_blank" rel="noopener">Terms</a>. See how your data is handled in the <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     </div>
 
     <div class="sstep" data-step="on" hidden>
@@ -696,7 +709,6 @@ body.diving #grid { opacity: .25; }
     </div>
 
     <p class="syncmsg" id="syncMsg" role="status" aria-live="polite"></p>
-    <p class="privacy"><b>Privacy.</b> Your maps are stored in Mindsea’s database, linked to the account you sign in with. Through the site, only you can see them. The site owner can technically see stored data, including your maps and your email address.</p>
     <button class="key mclose" type="button" data-close>Close</button>
   </div>
 </div>
@@ -724,6 +736,29 @@ body.diving #grid { opacity: .25; }
       <button class="key" id="bGuestKeep" type="button" data-close>Keep in this browser</button>
     </div>
     <p class="syncmsg" id="guestMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="modal" id="termsModal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-describedby="termsAsk">
+    <h2 id="termsTitle">Terms and privacy</h2>
+    <p id="termsAsk">Mindsea now has <a href="terms/" target="_blank" rel="noopener">Terms</a> and a <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a>. Your maps are unchanged. Do you agree to the Terms?</p>
+    <div class="row">
+      <button class="key on" id="bTermsYes" type="button">Agree</button>
+      <button class="key" id="bTermsOut" type="button">Sign out</button>
+    </div>
+    <p class="syncmsg" id="termsMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="modal" id="aiAskModal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="aiAskTitle" aria-describedby="aiAsk">
+    <h2 id="aiAskTitle">Send this map to AI?</h2>
+    <p id="aiAsk">AI Expand sends this map’s text to Anthropic (Claude) to suggest ideas. Don’t use it for private maps. <a href="privacy/#ai" target="_blank" rel="noopener">What is sent and kept</a></p>
+    <div class="row">
+      <button class="key on" id="bAiYes" type="button">Send and expand</button>
+      <button class="key" type="button" data-close>Cancel</button>
+    </div>
   </div>
 </div>
 
@@ -778,6 +813,7 @@ body.diving #grid { opacity: .25; }
       <dt>Tap a link</dt><dd>Change its arrows, label or delete it. Double-click the line to name it</dd>
     </dl>
     <div class="row"><button class="key on" id="bTour" type="button">Take the tour</button></div>
+    <p class="agree"><a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms/" target="_blank" rel="noopener">Terms</a></p>
     <button class="key mclose" type="button" data-close>Close</button>
   </div>
 </div>
@@ -2032,7 +2068,7 @@ body.diving #grid { opacity: .25; }
     if (openModal) {
       if (e.key === 'Escape') { e.preventDefault(); closeModals(); return; }
       if (e.key === 'Tab') {
-        const f = [...openModal.querySelectorAll('button, input, textarea, [tabindex]')].filter(el => !el.disabled && !el.hidden && el.offsetParent !== null);
+        const f = [...openModal.querySelectorAll('a[href], button, input, textarea, [tabindex]')].filter(el => !el.disabled && !el.hidden && el.offsetParent !== null);
         if (f.length) {
           const i = f.indexOf(document.activeElement);
           if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
@@ -2942,11 +2978,14 @@ body.diving #grid { opacity: .25; }
   const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
   // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
-  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null };
+  const EMAIL_SIGN_IN = false;   // turn on once custom SMTP is set up in Supabase: its own sender only reaches the project's team
+  // The date on terms/ and privacy/. A new date asks everyone signed in to agree again, so only change it when what people agree to changes.
+  const TERMS = '2026-12-17', AGREED_KEY = 'mindsea:agreed';
+  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false };
   // AI is for the owner, and for visitors with a try-out link (Expand only: see tryout.search). The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
   const finder = { timer: null, running: false, seq: 0, left: 0 };   // search by meaning, see below
-  const tryout = { code: null, sampled: false, on: false, search: false };   // a try-out link, see below
+  const tryout = { code: null, sampled: false, aiOk: false, on: false, search: false };   // a try-out link, see below
   // tryout.search: off, because Voyage may train on what it's sent and turning that off needs a paid account. `tryout` refuses it too (SEARCH_ON).
   const canAi = () => cloud.isOwner || tryout.on, viaTry = () => !cloud.isOwner && tryout.on;   // the owner never spends try-outs
   const canSearch = () => cloud.isOwner || (tryout.on && tryout.search);
@@ -2966,9 +3005,9 @@ body.diving #grid { opacity: .25; }
   const TRY_IDEAS = 300, TRY_IDEA_CHARS = 1000, TRY_CHARS = 30000, TRY_OUTLINE = 20000;   // same limits as the function
   const TRY_FULL = 'So many visitors today! The sea needs a nap. See you tomorrow ~';
   const TRY_TIRED = { expand: 'The sea is sleepy now. Come back tomorrow for more ideas ~', search: 'The little fish are tired from searching. Come back tomorrow ~' };
-  function saveTry() { try { localStorage.setItem(TRY_KEY, JSON.stringify({ code: tryout.code, sampled: tryout.sampled })); } catch (e) {} }
+  function saveTry() { try { localStorage.setItem(TRY_KEY, JSON.stringify({ code: tryout.code, sampled: tryout.sampled, aiOk: tryout.aiOk })); } catch (e) {} }
   function readTry() {
-    try { const r = JSON.parse(localStorage.getItem(TRY_KEY) || 'null'); if (r) { tryout.code = r.code || null; tryout.sampled = !!r.sampled; } } catch (e) {}
+    try { const r = JSON.parse(localStorage.getItem(TRY_KEY) || 'null'); if (r) { tryout.code = r.code || null; tryout.sampled = !!r.sampled; tryout.aiOk = !!r.aiOk; } } catch (e) {}
     const c = new URLSearchParams(location.search).get('try');
     if (c && /^[\w-]{8,64}$/.test(c)) { tryout.code = c; saveTry(); }   // kept, so it still works after a reload without it
   }
@@ -3236,10 +3275,12 @@ body.diving #grid { opacity: .25; }
     return out('Unknown tool.', true);
   }
 
+  let aiAskFor = null;
   async function expandIdea(id) {
     if (!canAi()) return;
     if (!id || !doc.nodes[id]) return toast('Select an idea first, then press E to expand it');
     if (expanding) return toast('Still expanding…');
+    if (viaTry() && !tryout.aiOk) { aiAskFor = id; return openModalEl('#aiAskModal'); }   // visitors are told once, before anything is sent
     expanding = true; toast('Thinking…');
     const st = { doc, target: id, added: [], snapped: false, turns: 0 };
     const messages = [{ role: 'user', content: `Expand the selected node (id "${id}").` }];
@@ -3328,9 +3369,9 @@ body.diving #grid { opacity: .25; }
   }
   function syncMsg(text, warn) { const el = $('#syncMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
   function renderSyncPanel() {
-    const step = cloud.user ? 'on' : 'off';
-    document.querySelectorAll('#syncModal .sstep').forEach(el => { el.hidden = el.dataset.step !== step; });
-    $('#syncTitle').textContent = step === 'on' ? 'Sync is on' : 'Sync across devices';
+    const step = cloud.user ? 'on' : 'off'; $('#emailSignIn').hidden = !EMAIL_SIGN_IN;
+    document.querySelectorAll('#syncModal .sstep').forEach(el => { if (el.dataset.step) el.hidden = el.dataset.step !== step; });
+    $('#syncTitle').textContent = step === 'on' ? 'Sync is on' : 'Sign in';
     if (step === 'on') {
       const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
       $('#syncWho').textContent = `Signed in as ${cloud.user.email || 'you'}. ${cloud.state === 'offline' ? 'Offline right now: changes will upload when the connection is back.' : 'Your maps are in step across your devices' + (when ? ` (last checked ${when}).` : '.')}`;
@@ -3339,7 +3380,7 @@ body.diving #grid { opacity: .25; }
   function openSync() {
     if (editing && !commitEdit()) return;
     renderSyncPanel(); openModalEl('#syncModal');
-    const f = $('#syncModal .sstep:not([hidden]) input[type=email]'); if (f) setTimeout(() => f.focus(), 30);
+    const f = $('#syncModal .sstep:not([hidden]) input[type=email]'); if (f && f.offsetParent) setTimeout(() => f.focus(), 30);
   }
   function busy(on, text) { document.querySelectorAll('#syncModal button, #syncModal input').forEach(el => { if (!el.hasAttribute('data-close')) el.disabled = on; }); if (text !== undefined) syncMsg(text); }
   function loadScript(src, integrity) { return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.async = true; if (integrity) { sc.integrity = integrity; sc.crossOrigin = 'anonymous'; } sc.onload = res; sc.onerror = () => rej(new Error('load failed')); document.head.appendChild(sc); }); }
@@ -3352,7 +3393,7 @@ body.diving #grid { opacity: .25; }
     if (!code) return '';
     const desc = (h.get('error_description') || q.get('error_description') || '').replace(/\+/g, ' ');
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    if (/otp_expired/.test(code) || /expired|invalid/i.test(desc)) return 'This sign-in link has expired or was already used. Request a new one below.';
+    if (/otp_expired/.test(code) || /expired|invalid/i.test(desc)) return 'This sign-in link has expired or was already used. ' + (EMAIL_SIGN_IN ? 'Request a new one below.' : 'Continue with Google instead.');
     if (code === 'access_denied') return 'Sign-in was cancelled or not allowed. Try again.';
     return 'Sign-in didn’t work. Try again.';   // never echo text from the address bar: anyone can craft that link
   }
@@ -3382,12 +3423,12 @@ body.diving #grid { opacity: .25; }
       if (fromGuest) { switchStore(u.id); cloud.askGuest = u.id; }
       subscribe();
       await pullAll();
-      checkAi(u.id);
+      checkAi(u.id); checkTerms();
       if (event === 'SIGNED_IN') toast(`Signed in as ${u.email || 'you'}. Your maps now sync across devices.`);
     } finally { cloud.starting = false; }
   }
   function teardown() {
-    setAi(false); cloud.pulledFor = null; cloud.askGuest = null;
+    setAi(false); cloud.pulledFor = null; cloud.askGuest = null; cloud.termsDue = false;
     if (cloud.channel) { try { cloud.sb.removeChannel(cloud.channel); } catch (e) {} cloud.channel = null; }
     clearTimeout(cloud.pushT);
   }
@@ -3471,12 +3512,44 @@ body.diving #grid { opacity: .25; }
     for (const id of Object.keys(store.tomb)) if (!seen.has(id) && !store.maps[id]) markDirty(id, true);
     cloud.lastPull = Date.now(); cloud.pulledFor = uidNow; writeStore();
     if (!$('#drawer').hidden) renderDrawer();
-    if (cloud.askGuest === uidNow) {   // just signed in: ask once about the maps made here before
-      const open = document.querySelector('.modal:not([hidden])');
-      if (!guestMaps().length) cloud.askGuest = null;
-      else if (!editing && !labelEditing && (!open || open.id === 'syncModal')) { if (open) closeModals(); askGuest(); }   // busy: the next pull asks
-    }
+    askNext();
     await pushDirty();
+  }
+  // the questions that can follow a sign-in, one at a time and never over an edit or another popup; if busy, the next pull asks
+  function askNext() {
+    if (!cloud.user || editing || labelEditing) return;
+    const open = document.querySelector('.modal:not([hidden])'); if (open && open.id !== 'syncModal') return;
+    const guest = cloud.askGuest === cloud.user.id && cloud.pulledFor === cloud.user.id;
+    if (guest && !cloud.termsDue && !guestMaps().length) { cloud.askGuest = null; return; }
+    if (!cloud.termsDue && !guest) return;
+    if (open) closeModals();
+    if (!cloud.termsDue) return askGuest();
+    cloud.termsDue = false; termsMsg(''); openModalEl('#termsModal');   // closed without an answer: asked again next visit
+  }
+  /* Agreeing to the Terms. Continuing from the sign-in dialog is agreeing: it leaves a mark in this browser, and the account's row
+     is written once the person is back and signed in. Accounts with no row for these Terms are asked once per visit. */
+  function termsMsg(text, warn) { const el = $('#termsMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+  function markAgreed() { try { localStorage.setItem(AGREED_KEY, TERMS); } catch (e) {} }
+  async function saveTerms() {
+    const { error } = await cloud.sb.from('policy_acceptances').upsert([{ document: 'terms', version: TERMS, action: 'accepted' }, { document: 'privacy', version: TERMS, action: 'acknowledged' }], { onConflict: 'user_id,document,version', ignoreDuplicates: true });   // the server adds who and when
+    if (!error) try { localStorage.removeItem(AGREED_KEY); } catch (e) {}
+    return !error;
+  }
+  async function checkTerms() {
+    const uidNow = cloud.user && cloud.user.id; if (!uidNow) return;
+    try {
+      let mark = null; try { mark = localStorage.getItem(AGREED_KEY); } catch (e) {}
+      if (mark === TERMS) return void await saveTerms();   // if that fails, the mark stays for the next visit
+      const { data, error } = await cloud.sb.from('policy_acceptances').select('version').eq('user_id', uidNow).eq('document', 'terms');
+      if (error || !Array.isArray(data) || !cloud.user || cloud.user.id !== uidNow || data.some(r => r.version >= TERMS)) return;
+      cloud.termsDue = true; askNext();
+    } catch (e) {}
+  }
+  async function agreeTerms() {
+    const b = $('#bTermsYes'); b.disabled = true; termsMsg('');
+    let ok = false; try { ok = await saveTerms(); } catch (e) {} b.disabled = false;
+    if (!ok) return termsMsg('Couldn’t save that. Check your connection and try again.', true);
+    closeModals(); askNext();
   }
   // resolves once every queued change has been tried; callers that must know can await it
   function pushDirty() {
@@ -3624,7 +3697,7 @@ body.diving #grid { opacity: .25; }
   $('#bSync').addEventListener('click', openSync);
   $('#bGoogle').addEventListener('click', async () => {
     if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
-    persistNow(); tourAway(); busy(true, 'Opening Google…');
+    persistNow(); tourAway(); markAgreed(); busy(true, 'Opening Google…');
     const { error } = await cloud.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT(), queryParams: { prompt: 'select_account' } } });   // let people pick a different Google account after signing out
     if (error) { busy(false); syncMsg(error.message, true); }
     else setTimeout(() => busy(false, ''), 8000);   // in case the browser comes back here without signing in
@@ -3633,13 +3706,16 @@ body.diving #grid { opacity: .25; }
     e.preventDefault();
     if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
     const email = $('#syncEmail').value.trim();
-    tourAway(); busy(true, 'Sending…');
+    tourAway(); markAgreed(); busy(true, 'Sending…');
     const { error } = await cloud.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: REDIRECT() } });
     busy(false);
     if (error) syncMsg(/rate|seconds|too many/i.test(error.message) ? 'Too many sign-in emails just now. Wait a few minutes and try again.' : error.message, true);
     else syncMsg(`Check ${email} for a sign-in link. Open it in this browser.`);
   });
   $('#bSignOut').addEventListener('click', signOut);
+  $('#bTermsYes').addEventListener('click', agreeTerms);
+  $('#bTermsOut').addEventListener('click', signOut);
+  $('#bAiYes').addEventListener('click', () => { const id = aiAskFor; tryout.aiOk = true; saveTry(); closeModals(); expandIdea(id); });
   $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
   document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
   document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); b.dataset.a === 'guest' ? askGuest() : signOut(); }));
@@ -3740,7 +3816,7 @@ body.diving #grid { opacity: .25; }
   readTry();
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, TERMS, AGREED_KEY };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();

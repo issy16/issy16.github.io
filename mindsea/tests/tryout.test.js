@@ -33,7 +33,7 @@
   const visit = async code => { history.replaceState(null, '', location.pathname + (code ? '?try=' + code : '')); T.state.on = false; S.setAi(false); calls = []; T.read(); await T.start(); await wait(); };
 
   try {
-    cloud.sb = fakeSb; localStorage.removeItem('mindsea:try'); T.state.code = null; T.state.sampled = false;
+    cloud.sb = fakeSb; localStorage.removeItem('mindsea:try'); T.state.code = null; T.state.sampled = T.state.aiOk = false;
     S.switchStore('test-try'); localStorage.removeItem('mindsea:v1'); S.switchStore(null);   // as on a real first visit: one untouched blank map
     const store = S.store(), blank = store.current;
     store.maps.mine = { name: 'My own map', created: 1, updated: 2, data: { root: 'r', links: [], nodes: { r: node('r', 'My own map', null, ['a']), a: node('a', 'Secret plan', 'r') } } };
@@ -62,7 +62,12 @@
     // 5
     const food = idOf('Food'), before = kids(food);
     answer['tryout:expand'] = () => ok({ ideas: ['Mango shaved ice', 'beef noodle soup', 'Breakfast shops'] });
-    calls = []; quiet(); await X.expand(food); await wait(200);
+    calls = []; quiet(); const asking = () => !$('#aiAskModal').hidden;
+    await X.expand(food); await wait();
+    check('4b The first Expand asks, naming Anthropic, and sends nothing', asking() && !calls.length && /Anthropic/.test($('#aiAsk').textContent), calls);
+    key('Escape'); await wait();
+    check('4b Cancelling sends nothing and it asks again next time', !asking() && !calls.length && (await X.expand(food), asking()) && !calls.length, calls);
+    $('#bAiYes').click(); await wait(200);
     await wait(500);   // the save that follows
     const sent = calls[0] && calls[0].body;
     check('5 One request with only the code and outline', calls.length === 1 && calls[0].fn === 'tryout' && Object.keys(sent).sort().join() === 'code,op,outline' && /- Food   ◀ SELECTED/.test(sent.outline), calls);
@@ -70,6 +75,7 @@
     check('5 No message after a normal use', !toastShown(), toastShown());
     // 6
     key('z', { ctrlKey: true }); await wait(600);
+    check('5 The answer is remembered in this browser', JSON.parse(localStorage.getItem('mindsea:try')).aiOk === true, null);
     check('6 One undo removes them all', JSON.stringify(kids(food)) === JSON.stringify(before), kids(food));
 
     // 7a: search is off for visitors
