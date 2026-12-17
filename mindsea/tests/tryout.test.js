@@ -73,12 +73,12 @@
     check('6 One undo removes them all', JSON.stringify(kids(food)) === JSON.stringify(before), kids(food));
 
     // 7
-    answer['tryout:search'] = b => ok({ results: [{ i: b.ideas.findIndex(t => /rain jacket/.test(t)), score: .9 }, { i: b.ideas.length - 1, score: .5 }, { i: 9999, score: .1 }] });
+    answer['tryout:search'] = b => ok({ results: [{ i: b.ideas.findIndex(t => /rain jacket/.test(t)), score: .5 }, { i: b.ideas.length - 1, score: .4 }, { i: 9999, score: .39 }, { i: 0, score: .25 }] });
     $('#bSearch').click(); await wait(); const note = msg(); calls = [];
     await ask('  wet weather  ');
     const q = calls[0] && calls[0].body, rows = [...document.querySelectorAll('#searchList .mapbtn')].map(b => b.querySelector('strong').textContent);
     check('7 One request: question and ideas with paths, open map first', calls.length === 1 && q.query === 'wet weather' && Object.keys(q).sort().join() === 'code,ideas,op,query' && q.ideas[0].startsWith('Trip to Taiwan') && q.ideas.includes('Trip to Taiwan > Food > Night markets') && q.ideas[q.ideas.length - 1] === 'My own map > Secret plan', q);
-    check('7 Says ideas go to AI services; results listed', /sent to AI services/.test(note) && JSON.stringify(rows) === JSON.stringify(['Pack a light rain jacket', 'Secret plan']), { note, rows });
+    check('7 Says ideas go to AI services; related results listed, others left out', /sent to AI services/.test(note) && JSON.stringify(rows) === JSON.stringify(['Pack a light rain jacket', 'Secret plan']), { note, rows });
     document.querySelector('#searchList .mapbtn').click(); await wait(200);
     check('7 Picking one unfolds and selects it', $('#searchModal').hidden && !cur().data.nodes[idOf('Before we go')].collapsed && ($('#world .node.sel') || {}).textContent.includes('rain jacket'), null);
 
