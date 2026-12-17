@@ -114,7 +114,9 @@
     for (let i = 0; i < 390; i++) { big['n' + i] = node('n' + i, 'Idea ' + i + ' ' + 'x'.repeat(80), 'r'); big.r.kids.push('n' + i); }
     S.store().maps.mine.data = { root: 'r', links: [], nodes: big };
     const li = T.ideas();
-    check('12b Search sends at most 300 ideas and 30,000 characters', li.cut && li.refs.length === li.texts.length && li.texts.length <= 300 && li.texts.join('').length <= 30000 && li.texts[0].startsWith('Trip to Taiwan'), { n: li.texts.length });
+    check('12b Search sends at most 300 ideas and 30,000 characters', li.refs.length === li.texts.length && li.texts.length <= 300 && li.texts.join('').length <= 30000 && li.texts[0].startsWith('Trip to Taiwan'), { n: li.texts.length });
+    answer['tryout:search'] = () => ok({ results: [{ i: 0, score: .5 }] }); $('#bSearch').click(); await ask('x');
+    check('12b Nothing is said about the size', msg() === 'Your ideas are sent to AI services to find matches.', msg()); key('Escape'); await wait();
     S.openMap ? S.openMap('mine') : ($('#bMaps').click(), await wait(300), [...document.querySelectorAll('#drawer .mapbtn')].find(b => /My own map|Big/.test(b.textContent)).click());
     await wait(600);
     const o = T.outline('n389');
