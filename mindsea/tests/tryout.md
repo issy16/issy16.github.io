@@ -24,7 +24,7 @@ Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/min
 | 4 | Come back with the same code | AI buttons show; no second sample |
 | 5 | Expand an idea | One request holding only the code and the outline; new ideas under it; an idea already in the map is skipped; no message about uses left |
 | 6 | Undo once after 5 | All the new ideas are gone |
-| 7 | Search | One request with the question and every idea with its path, the open map first; results open the right idea; the popup says ideas are sent to AI services |
+| 7 | Search | One request with the question and every idea with its path, the open map first; only related ideas are listed (same cutoff as [search.md](search.md)), and they open the right idea; the popup says ideas are sent to AI services |
 | 8 | Each limit | The message above, in a toast for Expand and in the popup for Search; nothing is added |
 | 9 | AI is busy or broken | The usual short messages |
 | 10 | The link is switched off while in use | AI buttons go away |

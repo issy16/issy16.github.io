@@ -55,7 +55,7 @@
     onIndex = () => ({ embedded: 0, busy: false, remaining: 0 }); await S.index();
 
     // 5
-    calls = []; onSearch = () => ({ error: null, data: { results: [['zzS', 'v', .8], ['zzS', 'gone', .7], ['nomap', 'x', .6], ['zzS', 'f', .5], ['zzS', 'r', .4]].map(([map_id, idea_id, score]) => ({ map_id, idea_id, score, content: '' })) } });
+    calls = []; onSearch = () => ({ error: null, data: { results: [['zzS', 'v', .5], ['zzS', 'gone', .48], ['nomap', 'x', .46], ['zzS', 'f', .44], ['zzS', 'r', .42]].map(([map_id, idea_id, score]) => ({ map_id, idea_id, score, content: '' })) } });
     await ask('  how do agents remember?  ');
     check('5 One request; closest first with paths; missing ideas skipped', calls.length === 1 && calls[0].fn === 'search' && calls[0].query === 'how do agents remember?' && JSON.stringify(rows()) === JSON.stringify([['Vector store', 'AI agents > Memory'], ['Loose thought', 'Free idea'], ['AI agents', 'Map']]) && msg() === '', { calls, rows: rows() });
 
@@ -70,6 +70,15 @@
     // 8
     $('#bSearch').click(); onSearch = () => ({ error: null, data: { results: [] } }); await ask('nothing');
     check('8 No match', msg() === 'No matching ideas.' && !rows().length, msg());
+
+    // 8b
+    const scored = list => { onSearch = () => ({ error: null, data: { results: list.map(([idea_id, score]) => ({ map_id: 'zzS', idea_id, score })) } }); };
+    scored([['r', .249], ['m', .238], ['v', .21]]); await ask('AI');
+    check('8b Nothing related: no ideas listed', msg() === 'No matching ideas.' && !rows().length, rows());
+    scored([['v', .52], ['m', .37], ['f', .35], ['r', .31]]); await ask('memory');
+    check('8b Ideas far behind the best match are left out', JSON.stringify(rows().map(r => r[0])) === JSON.stringify(['Vector store', 'Memory']), rows());
+    scored([['v', .35], ['m', .3], ['f', .29]]); await ask('weak');
+    check('8b Nothing under the lowest score', JSON.stringify(rows().map(r => r[0])) === JSON.stringify(['Vector store', 'Memory']), rows());
 
     // 9
     onSearch = () => ({ data: null, error: { context: { status: 429 } } }); await ask('a'); const busy = msg();

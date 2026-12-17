@@ -3029,6 +3029,8 @@ body.diving #grid { opacity: .25; }
      The `search` Edge Function embeds ideas and finds the closest ones. It knows which maps changed since it last read
      them, so one "index" call covers old maps, edits made elsewhere, and edits made just before a tab closed. */
   const INDEX_IDLE = 60000, INDEX_CALLS = 200;
+  // Measured with voyage-4 on the sample map: unrelated questions score up to about .30, real matches .35 to .52. Another model needs new numbers.
+  const SEARCH_MIN = .3, SEARCH_NEAR = .7;   // the lowest score shown, and how close to the best match the others must be
   function indexSoon() { clearTimeout(finder.timer); if (cloud.isOwner) finder.timer = setTimeout(indexMaps, INDEX_IDLE); }
   async function indexMaps() {
     if (!cloud.isOwner || !cloud.user || !cloud.sb) return;
@@ -3080,7 +3082,7 @@ body.diving #grid { opacity: .25; }
       res = await tryCall({ op: 'search', query, ideas: texts });
       if (seq !== finder.seq) return;
       const full = tryLimit('search', res.why); if (full) return searchMsg(full);
-      res = res.data ? { data: { results: (res.data.results || []).map(h => refs[h.i]).filter(Boolean) } } : { error: { context: res } };
+      res = res.data ? { data: { results: (res.data.results || []).filter(h => refs[h.i]).map(h => ({ ...refs[h.i], score: h.score })) } } : { error: { context: res } };
     } else {
       try { res = await cloud.sb.functions.invoke('search', { body: { op: 'search', query } }); } catch (e) { res = { error: e }; }
     }
@@ -3089,8 +3091,10 @@ body.diving #grid { opacity: .25; }
       const status = res.error && res.error.context && res.error.context.status;
       return searchMsg(status === 429 ? 'Search is busy. Try again in a minute.' : 'Search isn’t working right now. Try again later.', true);
     }
+    // the server always returns its 10 closest, however far off: keep only the ones that are really about the question
+    const found = res.data.results || [], bar = Math.max(SEARCH_MIN, SEARCH_NEAR * (found[0] ? found[0].score : 0));
     // show each idea as it is on this device now; skip any that are gone
-    const hits = (res.data.results || []).filter(h => { const m = store.maps[h.map_id]; return m && m.data && m.data.nodes && m.data.nodes[h.idea_id]; });
+    const hits = found.filter(h => h.score >= bar).filter(h => { const m = store.maps[h.map_id]; return m && m.data && m.data.nodes && m.data.nodes[h.idea_id]; });
     for (const h of hits) {
       const d = store.maps[h.map_id].data, li = document.createElement('li'); li.className = 'mapitem';
       const b = document.createElement('button'); b.type = 'button'; b.className = 'mapbtn';
