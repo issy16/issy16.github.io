@@ -67,6 +67,14 @@
     await visit('');
     check('4 Coming back without ?try=: still on, no second sample', ai() && calls[0].body.code === 'good-code-123' && names().filter(n => n === 'Trip to Taiwan').length === 1, names());
 
+    // 1c: sign-in doesn't change a try-out (signed in here stands for any account that isn't the owner)
+    { const n0 = names().filter(n => n === 'Trip to Taiwan').length, realUser = cloud.user;
+      cloud.user = { id: 'not-the-owner' }; T.state.sampled = false;
+      await visit('good-code-123'); await wait(300);
+      check('1c Signed in, then a code: AI and Search on, no sample added', ai() && searchable() && calls.length === 1 && calls[0].fn === 'tryout' && names().filter(n => n === 'Trip to Taiwan').length === n0, { calls, names: names() });
+      cloud.user = null; await visit(''); cloud.user = { id: 'not-the-owner' }; S.setAi(false);   // as a sign-in that isn't the owner does
+      check('1c A code, then signed in: still on', ai() && searchable(), null);
+      cloud.user = realUser; T.state.sampled = true; }
     // 5
     const food = idOf('Food'), before = kids(food);
     answer['tryout:expand'] = () => ok({ ideas: ['Mango shaved ice', 'beef noodle soup', 'Breakfast shops'] });
