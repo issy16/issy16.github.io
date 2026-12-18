@@ -3,5 +3,6 @@
 {
   "name": "mindsea",
   "compatibility_date": "2026-12-01",
-  "assets": { "directory": "./mindsea" }
+  "assets": { "directory": "./mindsea" },
+  "routes": [{ "pattern": "mindsea.issy16.com", "custom_domain": true }]
 }
