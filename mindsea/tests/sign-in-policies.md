@@ -32,6 +32,7 @@ Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http:
 | 8 | Maps made while signed out, and no row | Terms first; "Add your maps?" after Agree |
 | 9 | Open both pages | Both languages; the date matches `TERMS`; links between them work; no placeholders left |
 | 9b | Read the privacy page's AI part | Search is open to try-out visitors; it sends the question and ideas to Voyage AI, which may train on them; Voyage is listed among the companies and under how long it is kept; both languages |
+| 9c | Read the privacy page's company list | Cloudflare and GitHub both host the site and see visitors' IP addresses (mindsea.issy16.com is on Cloudflare); both languages |
 | 10 | By hand: sign in with Google on the live site | Rows appear in `policy_acceptances` with the right time |
 | 11 | By hand: cancel at Google | Back on the page, signed out, maps unchanged |
 | 12 | By hand, phone width | Dialogs and both pages fit, nothing scrolls sideways |

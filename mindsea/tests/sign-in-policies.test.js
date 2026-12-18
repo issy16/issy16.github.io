@@ -92,6 +92,7 @@
       if (p === 'privacy/') {
         const en = d.querySelector('#en').textContent, zh = d.querySelector('#zh').textContent;
         check('9b Privacy: Search sends to Voyage AI, which may train on it, in both languages', /Voyage AI/.test(en) && /train its AI models/.test(en) && /Voyage AI/.test(zh) && /訓練/.test(zh) && !/works only in the operator’s own account/.test(en), null);
+        check('9c Privacy: Cloudflare is named as a host, in both languages', /Cloudflare and GitHub host the website/.test(en) && /Cloudflare、GitHub/.test(zh), null);
       }
     }
     if (todo) { results.todo = todo; console.warn(`TODO 9 ${todo} placeholders or draft notices left on the policy pages: don't put this live yet`); }
