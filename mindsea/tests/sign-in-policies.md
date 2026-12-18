@@ -2,7 +2,7 @@
 
 **Sign-in dialog:** One dialog for new and returning people, "Sign in". It offers Google, lists what is stored and who can see it, says that signing in means agreeing to the Terms, and links to both policies (new tab). **Continue without an account** closes it.
 
-**Email sign-in is hidden** until the site has its own domain and custom SMTP: Supabase's built-in sender only reaches the project's own team. Then set `EMAIL_SIGN_IN` to `true` in `index.html`.
+**Email sign-in is hidden** until the site has its own domain and custom SMTP: Supabase's built-in sender only reaches the project's own team. The domain is issy16.com (Cloudflare). It receives mail only, through Email Routing; sending needs an SMTP provider set up in Supabase first. Then set `EMAIL_SIGN_IN` to `true` in `index.html`.
 
 **Agreeing:** Continuing from the dialog leaves a mark in the browser (`mindsea:agreed`). Once signed in, two rows go to `policy_acceptances` ([migration](../../supabase/migrations/20261217130000_policy_acceptances.sql)): Terms accepted, Privacy Policy acknowledged. The server fills in who and when. If that fails, the mark stays and the next visit tries again. An account with no row for the current Terms (for example, one that was already signed in) is asked once per visit: "Terms and privacy", with **Agree** and **Sign out**. Esc closes it until the next visit. It never opens over an edit or another popup, and "Add your maps?" waits for it.
 
@@ -11,7 +11,7 @@
 **The version** is the date on both pages and `TERMS` in `index.html`; all three must match. Change it only when what people agree to changes: a new date asks every account again.
 
 ## Before this goes live
-1. Replace every `<mark data-fill="operator">` and `<mark data-fill="email">` on both pages, in both languages.
+1. Replace every `<mark data-fill="operator">` on both pages, in both languages. (The contact email is filled in: privacy@issy16.com.)
 2. Remove the `data-draft` notice on both pages.
 3. Set the date on both pages and `TERMS` to the day it goes live.
 
