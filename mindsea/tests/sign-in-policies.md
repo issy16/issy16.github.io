@@ -11,11 +11,7 @@
 **The version** is the date on both pages and `TERMS` in `index.html`; all three must match. Change it only when what people agree to changes: a new date asks every account again.
 
 ## Before this goes live
-1. Replace every `<mark data-fill="operator">` on both pages, in both languages. (The contact email is filled in: privacy@issy16.com.)
-2. Remove the `data-draft` notice on both pages.
-3. Set the date on both pages and `TERMS` to the day it goes live.
-
-Case 9 reports TODO until 1 and 2 are done.
+The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. On the day it goes live, set the date on both pages and `TERMS` in `index.html` to that day. Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
 
 Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http://localhost:8000/mindsea/. It uses a fake server in memory, and restores browser storage and reloads when done. Check 10–12 by hand.
 
