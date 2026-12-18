@@ -1,0 +1,7 @@
+// Cloudflare Workers: serves the Mindsea app at mindsea.issy16.com, built from this repo's main branch.
+// Only the mindsea/ folder is published; the rest of the repo (portfolio, supabase/, mindsea-mcp/) is not.
+{
+  "name": "mindsea",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./mindsea" }
+}
