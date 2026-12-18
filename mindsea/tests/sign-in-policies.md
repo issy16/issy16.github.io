@@ -11,7 +11,7 @@
 **The version** is the date on both pages and `TERMS` in `index.html`; all three must match. Change it only when what people agree to changes: a new date asks every account again.
 
 ## Before this goes live
-The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. On the day it goes live, set the date on both pages and `TERMS` in `index.html` to that day. Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
+The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Live since 2026-12-18 (the date on both pages and `TERMS`). Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
 
 Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http://localhost:8000/mindsea/. It uses a fake server in memory, and restores browser storage and reloads when done. Check 10–12 by hand.
 
