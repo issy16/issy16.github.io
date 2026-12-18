@@ -1,0 +1,17 @@
+/* Privacy Policy and Terms. Same colors and fonts as the app (index.html). */
+:root { color-scheme: dark; --abyss: #050914; --panel: #0d1528; --line: #2d3c60; --ink: #e8ecf8; --muted: #8392b5; --pink: #ff5c97; --pink-ink: #ff8db6; }
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--abyss); color: var(--ink); font: 16px/1.65 "IBM Plex Sans", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+main { max-width: 720px; margin: 0 auto; padding: 32px max(20px, env(safe-area-inset-right)) 64px max(20px, env(safe-area-inset-left)); overflow-wrap: break-word; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; }
+h1 { display: flex; align-items: center; gap: 12px; margin: 28px 0 4px; font: 400 26px/1.25 Silkscreen, "PingFang TC", "Microsoft JhengHei", monospace; }
+h1::before { content: ""; flex: none; width: 14px; height: 14px; background: var(--pink); }
+h2 { margin: 32px 0 8px; font-size: 19px; font-weight: 600; line-height: 1.35; }
+p, ul { margin: 0 0 12px; }
+ul { padding-left: 22px; }
+li { margin-bottom: 6px; }
+a { color: var(--pink-ink); text-underline-offset: 3px; }
+:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+.date { color: var(--muted); font-size: 14px; }
+section + section { margin-top: 56px; padding-top: 24px; border-top: 1px dashed var(--line); }

@@ -4,6 +4,8 @@
 
 **Search asks once.** Voyage may train on the text it receives (the owner chose to allow this rather than pay to turn it off in Atlas). So a visitor's first Search shows, instead of the search box: "Search sends your question and your ideas to Voyage AI to find matches. Voyage may use them to train its AI models. Leave out anything private." with **OK, search** and **Not now**. Nothing is sent until OK; OK is remembered in that browser (`mindsea:search-ok`; like the try-out code, it stays after Sign out). The popup then keeps the line "Your ideas are sent to Voyage AI, which may train on them." The owner never sees the notice. Two switches turn visitors' Search off again: `SEARCH_ON` in the function (then it answers 403 `search_off` before counting or sending anything) and `tryout.search` in the page.
 
+**Asked before the first AI Expand.** A visitor's first Expand opens "Send this map to AI?", which says the map's text goes to Anthropic (Claude) and links to the Privacy Policy. Nothing is sent until they choose **Send and expand**. The answer is remembered in that browser. The owner isn't asked.
+
 The page never says how many uses are left. Only when they run out does it say so, kindly:
 
 | Limit | Message |
@@ -26,7 +28,8 @@ Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/min
 | 2 | Wrong code | No AI Expand, no sample map; the code is forgotten |
 | 3 | Working code, first time | AI Expand shows; "Trip to Taiwan" opens with "Before we go" folded; the untouched blank map is gone, other maps stay; no toast, no tour |
 | 4 | Come back with the same code | AI Expand shows; no second sample |
-| 5 | Expand an idea | One request holding only the code and the outline; new ideas under it; an idea already in the map is skipped; no message about uses left |
+| 4b | First Expand; Cancel or Esc | Asks first; nothing is sent; asks again next time |
+| 5 | Send and expand | One request holding only the code and the outline; new ideas under it; an idea already in the map is skipped; no message about uses left |
 | 6 | Undo once after 5 | All the new ideas are gone |
 | 7a | First Search (button or /) | The Voyage notice, no search box; nothing is sent. Not now closes and asks again next time; OK shows the box, focused, and isn't asked again |
 | 7 | Search | One request with the question and every idea with its path, the open map first; only related ideas are listed (same cutoff as [search.md](search.md)), and they open the right idea; the popup says ideas go to Voyage AI, which may train on them |
