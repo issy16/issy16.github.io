@@ -4,14 +4,16 @@
 
 **Email sign-in is hidden** until the site has its own domain and custom SMTP: Supabase's built-in sender only reaches the project's own team. The domain is issy16.com (Cloudflare). It receives mail only, through Email Routing; sending needs an SMTP provider set up in Supabase first. Then set `EMAIL_SIGN_IN` to `true` in `index.html`.
 
-**Agreeing:** Continuing from the dialog leaves a mark in the browser (`mindsea:agreed`). Once signed in, two rows go to `policy_acceptances` ([migration](../../supabase/migrations/20261217130000_policy_acceptances.sql)): Terms accepted, Privacy Policy acknowledged. The server fills in who and when. If that fails, the mark stays and the next visit tries again. An account with no row for the current Terms (for example, one that was already signed in) is asked once per visit: "Terms and privacy", with **Agree** and **Sign out**. Esc closes it until the next visit. It never opens over an edit or another popup, and "Add your maps?" waits for it.
+**Agreeing:** Continuing from the dialog leaves a mark in the browser (`mindsea:agreed`). Once signed in, two rows go to `policy_acceptances` ([migration](../../supabase/migrations/20261217130000_policy_acceptances.sql), [version number](../../supabase/migrations/20261219120000_policy_doc_version.sql)): Terms accepted (`version` = the Terms date), Privacy Policy acknowledged (`version` = its effective date, `doc_version` = its number, e.g. `0.0.1`). Rows from before the number have `doc_version` empty and are left as they are. The server fills in who and when. If that fails, the mark stays and the next visit tries again. An account with no row for the current Terms (for example, one that was already signed in) is asked once per visit: "Terms and privacy", with **Agree** and **Sign out**. Esc closes it until the next visit. It never opens over an edit or another popup, and "Add your maps?" waits for it.
 
 **Pages:** [privacy/](../privacy/index.html) and [terms/](../terms/index.html), each in English and Traditional Chinese, readable without signing in, linked from the dialogs and **?**.
 
-**The version** is the date on both pages and `TERMS` in `index.html`; all three must match. Change it only when what people agree to changes: a new date asks every account again.
+**Versions.** The Terms version is the date on terms/ and `TERMS` in `index.html`; they must match. Change it only when what people agree to changes: a new date asks every account again. The Privacy Policy shows "Version 0.0.1 · Effective <date>"; both come from `PRIVACY` in `index.html` and must match the page. A new privacy version asks no one again: an editorial change just gets a new number. A change to what is collected, why, or who receives it also needs a new `TERMS` date, because the policy promises signed-in people will be asked to review such a change.
+
+**Order when publishing a privacy version:** run the `doc_version` migration first (the page sends that column; without it every agreement fails to save), then set `PRIVACY.effective` to the publication day, put the same date on the page and remove its `data-fill`.
 
 ## Before this goes live
-The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Live since 2026-12-18 (the date on both pages and `TERMS`). Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
+The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Terms live since 2026-12-18 (`TERMS`). Privacy Policy 0.0.1 is prepared for review: its effective date is a placeholder (`data-fill`) and one sentence on why the operator accesses data waits for the operator (`data-draft`), so case 9 reports TODO until both are settled. Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
 
 Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http://localhost:8000/mindsea/. It uses a fake server in memory, and restores browser storage and reloads when done. Check 10–12 by hand.
 
@@ -30,9 +32,11 @@ Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http:
 | 7b | A row for an older version | Asks |
 | 7c | The table can't be read | No question |
 | 8 | Maps made while signed out, and no row | Terms first; "Add your maps?" after Agree |
-| 9 | Open both pages | Both languages; the date matches `TERMS`; links between them work; no placeholders left |
-| 9b | Read the privacy page's AI part | Search is open to try-out visitors; it sends the question and ideas to Voyage AI, which may train on them; Voyage is listed among the companies and under how long it is kept; both languages |
-| 9c | Read the privacy page's company list | Cloudflare and GitHub both host the site and see visitors' IP addresses (mindsea.issy16.com is on Cloudflare); both languages |
+| 9 | Open both pages | Both languages; terms/ date matches `TERMS`; privacy/ version and effective date match `PRIVACY`; links between them work; no placeholders left |
+| 9a | Read the privacy page's headings | The twelve numbered sections (Introduction and Scope … Contact Information), the same in both languages |
+| 9b | Read the privacy page's AI part | Search is open to try-out visitors; it sends the question and ideas to Voyage AI (MongoDB), which may use them to improve its models and can't give them back; both languages |
+| 9c | Read the privacy page's provider list | Cloudflare hosts mindsea.issy16.com and GitHub hosts issy16.github.io; both languages |
+| 9d | Read the privacy page's security and rights parts | The operator can technically access all stored data; no end-to-end encryption; the MCP connector is covered; account deletion is by email, no in-app option; both languages |
 | 10 | By hand: sign in with Google on the live site | Rows appear in `policy_acceptances` with the right time |
 | 11 | By hand: cancel at Google | Back on the page, signed out, maps unchanged |
 | 12 | By hand, phone width | Dialogs and both pages fit, nothing scrolls sideways |
