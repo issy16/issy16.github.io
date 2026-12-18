@@ -41,6 +41,14 @@
     // 1
     await visit('');
     check('1 No code: no AI, function not called', !ai() && !calls.length, calls);
+    if (document.activeElement) document.activeElement.blur(); key('/'); await wait();
+    check('1 No code: no AI Expand or Search button; / opens the shortcut list, not Search', !searchable() && getComputedStyle($('#bExpand')).display === 'none' && $('#searchModal').hidden && !$('#helpModal').hidden, { search: searchable() });
+    key('Escape'); await wait();
+    await X.expand(S.store().maps[S.store().current].data.root); await ask('sneaky');
+    check('1 No code: Expand and Search send nothing anywhere', !calls.length, calls);
+    // 1b: a signed-in account that isn't the owner, with no code, is the same
+    S.setAi(false); T.state.on = false; T.show();
+    check('1b Not the owner, no code: no AI', !ai() && !searchable(), null);
 
     // 2
     answer['tryout:check'] = () => bad(403, 'link_off');

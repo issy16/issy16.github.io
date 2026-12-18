@@ -1,6 +1,6 @@
 # Try-out links
 
-**Rule:** Someone without an account can try AI Expand and Search by opening `/mindsea/?try=<code>`. The code is remembered in that browser, so a reload without it still works. With a working code the AI Expand and Search buttons show, and a sample map, "Trip to Taiwan", opens once, next to any maps already there (an untouched blank map from a first visit is replaced). Nothing pops up on opening: no toast, and the tour doesn't start by itself (? still has it). Someone already signed in gets the button but not the sample. A missing, wrong or switched-off code gives the normal app without AI.
+**Rule:** AI Expand and Search are only for the owner (tw.isabel@gmail.com's account, checked by the server) and for browsers that opened a working try-out link. Everyone else, signed in or not, gets neither. Someone without an account can try AI Expand and Search by opening `/mindsea/?try=<code>`. The code is remembered in that browser, so a reload without it still works. With a working code the AI Expand and Search buttons show, and a sample map, "Trip to Taiwan", opens once, next to any maps already there (an untouched blank map from a first visit is replaced). Nothing pops up on opening: no toast, and the tour doesn't start by itself (? still has it). Someone already signed in gets the button but not the sample. A missing, wrong or switched-off code gives the normal app without AI.
 
 **Search asks once.** Voyage may train on the text it receives (the owner chose to allow this rather than pay to turn it off in Atlas). So a visitor's first Search shows, instead of the search box: "Search sends your question and your ideas to Voyage AI to find matches. Voyage may use them to train its AI models. Leave out anything private." with **OK, search** and **Not now**. Nothing is sent until OK; OK is remembered in that browser (`mindsea:search-ok`, cleared with everything else on Sign out). The popup then keeps the line "Your ideas are sent to Voyage AI, which may train on them." The owner never sees the notice. Two switches turn visitors' Search off again: `SEARCH_ON` in the function (then it answers 403 `search_off` before counting or sending anything) and `tryout.search` in the page.
 
@@ -16,11 +16,12 @@ The page never says how many uses are left. Only when they run out does it say s
 
 **Links** are made in the Supabase SQL editor (see the top of [tryout.sql](../../supabase/migrations/20261217120000_tryout.sql)): `select create_tryout_link('Company name');`. Keep codes out of git: the repo is public.
 
-Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/mindsea/ (without `?try=`). It uses a fake server in memory, never calls AI, and restores browser storage and reloads when done. The server's rules: `node --test supabase/functions/` from the repo root. Check 13–19 by hand after deploying.
+Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/mindsea/ (without `?try=`). It uses a fake server in memory, never calls AI, and restores browser storage and reloads when done. The server's rules: `node --test supabase/functions/` from the repo root. Check 13–19 by hand after deploying. After every function deploy, also run `LIVE=1 node --test supabase/functions/access.live.test.mjs`: it asks the live functions for AI with no code, a made-up code, no sign-in and a made-up sign-in, and each must be refused (cases L1–L4). Nothing reaches Anthropic or Voyage and nothing is counted.
 
 | # | Do | Expected |
 |---|---|---|
-| 1 | No code | No AI Expand; the function isn't called |
+| 1 | No code | No AI Expand or Search button, / opens the shortcut list; Expand and Search send nothing; no function is called |
+| 1b | Signed in, not the owner, no code | The same: no AI |
 | 2 | Wrong code | No AI Expand, no sample map; the code is forgotten |
 | 3 | Working code, first time | AI Expand shows; "Trip to Taiwan" opens with "Before we go" folded; the untouched blank map is gone, other maps stay; no toast, no tour |
 | 4 | Come back with the same code | AI Expand shows; no second sample |
