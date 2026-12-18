@@ -38,13 +38,15 @@
 <li><b>AI Expand</b> is available to people with a try-out link, and to the operator. When you use it, the open map’s text is sent to Anthropic, the company that makes Claude, to suggest ideas. Long maps are cut to fit. Nothing is sent until you choose it.</li>
 <li>By default Anthropic doesn’t use this text to train its models and deletes it within about 30 days, with exceptions such as legal duties and misuse checks. Mindsea doesn’t keep a copy of what was sent.</li>
 <li>To limit try-outs, Mindsea counts uses per day against a code made from your IP address. The code changes every day, and the IP address itself isn’t saved in these counts.</li>
-<li><b>Search by meaning</b> works only in the operator’s own account. Nobody else’s maps are sent to the service behind it.</li>
+<li><b>Search by meaning</b> is available to people with a try-out link, and to the operator. Before your first search, Mindsea tells you what is sent and waits for your OK. Each search then sends your question and the ideas in the maps in your browser (up to 300, each with the names of the ideas above it) to Voyage AI, part of MongoDB, to find matches.</li>
+<li><b>Voyage may use what you send to train its AI models.</b> Text used for training can’t be taken back, so leave out anything private. Mindsea doesn’t keep a copy of what was sent.</li>
 </ul>
 <h2>Companies involved</h2>
 <ul>
 <li><b>Supabase</b> stores accounts and synced maps, on servers in Tokyo, Japan.</li>
 <li><b>Google</b> handles sign-in and serves the fonts.</li>
 <li><b>Anthropic</b> receives map text when AI Expand is used.</li>
+<li><b>Voyage AI</b> (part of MongoDB) receives your question and map ideas when Search is used, and may use them to train its models.</li>
 <li><b>GitHub</b> hosts the website, and <b>jsDelivr</b> serves the code library used for sync.</li>
 </ul>
 <p>Like any website, opening Mindsea shows your IP address to the companies that deliver it: GitHub, Google and jsDelivr, and Supabase once the page connects to it. These companies may process data in other countries, including the United States, under their own policies.</p>
@@ -55,6 +57,7 @@
 <li><b>Synced maps:</b> until you delete them. A deleted map’s content is erased; only its ID and times remain, so other devices remove it too.</li>
 <li><b>Your account:</b> until you ask for it to be deleted. That also deletes your synced maps and agreement records, and can’t be undone.</li>
 <li><b>Try-out counts:</b> no fixed end date yet.</li>
+<li><b>What Search sent to Voyage AI:</b> kept and used under Voyage’s own policy. Mindsea can’t delete it.</li>
 </ul>
 <h2>Your choices</h2>
 <p>You can save a copy of any map with “Save as”. Write to <a href="mailto:privacy@issy16.com">privacy@issy16.com</a> from your account’s email address to see, get a copy of, correct or delete your data, or to ask that it no longer be used. There is no delete-account button yet, so deletion is done by email for now.</p>
@@ -89,13 +92,15 @@
 <li><b>AI Expand</b> 提供給持有試用連結的人與營運者使用。使用時，目前開啟的心智圖文字會傳送給 Claude 的開發公司 Anthropic，以產生建議。過長的心智圖會截短。在你選擇傳送之前，不會送出任何內容。</li>
 <li>依預設，Anthropic 不會用這些文字訓練模型，並會在約 30 天內刪除，但有例外，例如法律義務與濫用檢查。Mindsea 不會保留送出內容的副本。</li>
 <li>為了限制試用次數，Mindsea 會以你的 IP 位址產生一組代碼，計算每天的使用次數。代碼每天更換，這些計數中不會儲存 IP 位址本身。</li>
-<li><b>語意搜尋</b>只在營運者自己的帳號中運作，其他人的心智圖不會傳送給該功能使用的服務。</li>
+<li><b>語意搜尋</b>提供給持有試用連結的人與營運者使用。第一次搜尋前，Mindsea 會說明會送出哪些內容，並等你按下同意。之後每次搜尋，都會把你的問題，以及瀏覽器中心智圖的想法（最多 300 個，每個附上它上層想法的名稱）傳送給 MongoDB 旗下的 Voyage AI，以找出相符的想法。</li>
+<li><b>Voyage 可能會用你送出的內容訓練其 AI 模型。</b>用於訓練的內容無法收回，請不要放入私人資訊。Mindsea 不會保留送出內容的副本。</li>
 </ul>
 <h2>相關的公司</h2>
 <ul>
 <li><b>Supabase</b>：儲存帳號與同步的心智圖，伺服器位於日本東京。</li>
 <li><b>Google</b>：處理登入，並提供字型。</li>
 <li><b>Anthropic</b>：在使用 AI Expand 時接收心智圖文字。</li>
+<li><b>Voyage AI</b>（MongoDB 旗下）：在使用搜尋時接收你的問題與心智圖想法，並可能用來訓練其模型。</li>
 <li><b>GitHub</b> 代管網站；<b>jsDelivr</b> 提供同步所用的程式庫。</li>
 </ul>
 <p>和其他網站一樣，開啟 Mindsea 時，提供網頁的公司會看到你的 IP 位址，包括 GitHub、Google 與 jsDelivr，以及網頁連線後的 Supabase。這些公司可能依其政策在其他國家（包括美國）處理資料。</p>
@@ -106,6 +111,7 @@
 <li><b>同步的心智圖：</b>直到你刪除。刪除後內容會清除，只留下 ID 與時間，讓其他裝置也能一併移除。</li>
 <li><b>你的帳號：</b>直到你要求刪除。同步的心智圖與同意紀錄也會一併刪除，且無法復原。</li>
 <li><b>試用次數：</b>目前沒有固定的刪除期限。</li>
+<li><b>搜尋時送給 Voyage AI 的內容：</b>依 Voyage 自己的政策保存與使用，Mindsea 無法刪除。</li>
 </ul>
 <h2>你的選擇</h2>
 <p>你可以用「Save as」儲存任何心智圖的副本。若要查詢、取得副本、更正或刪除你的資料，或要求停止使用，請用帳號的 Email 來信：<a href="mailto:privacy@issy16.com">privacy@issy16.com</a>。目前還沒有刪除帳號的按鈕，因此暫時以 Email 處理。</p>

@@ -89,6 +89,10 @@
       const ids = [...d.querySelectorAll('a[href^="#"]')].every(a => d.querySelector(a.getAttribute('href')));
       check(`9 ${p} both languages, date matches TERMS, links work`, d.querySelector('#en h1') && d.querySelector('#zh[lang="zh-Hant"] h1') && d.querySelectorAll('#en h2').length === d.querySelectorAll('#zh h2').length && dates.length === 2 && dates.every(x => x === S.TERMS) && ids && d.querySelector(`nav a[href="${other}"]`) && d.querySelector('nav a[href="../"]') && (p !== 'privacy/' || d.querySelector('#ai')), { dates, ids });
       todo += d.querySelectorAll('[data-fill], [data-draft]').length;
+      if (p === 'privacy/') {
+        const en = d.querySelector('#en').textContent, zh = d.querySelector('#zh').textContent;
+        check('9b Privacy: Search sends to Voyage AI, which may train on it, in both languages', /Voyage AI/.test(en) && /train its AI models/.test(en) && /Voyage AI/.test(zh) && /訓練/.test(zh) && !/works only in the operator’s own account/.test(en), null);
+      }
     }
     if (todo) { results.todo = todo; console.warn(`TODO 9 ${todo} placeholders or draft notices left on the policy pages: don't put this live yet`); }
   } catch (err) { check('The script ran to the end', false, String(err && err.stack || err)); } finally {
