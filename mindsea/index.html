@@ -765,6 +765,10 @@ body.diving #grid { opacity: .25; }
 <div class="modal" id="searchModal" hidden>
   <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
     <h2 id="searchTitle">Search</h2>
+    <div id="searchAsk" hidden>
+      <p class="hint">Search sends your question and your ideas to Voyage AI to find matches. Voyage may use them to train its AI models. Leave out anything private.</p>
+      <div class="row"><button class="key on" id="bSearchOk" type="button">OK, search</button><button class="key" type="button" data-close>Not now</button></div>
+    </div>
     <form class="row" id="searchForm">
       <input type="search" id="searchText" maxlength="500" autocomplete="off" placeholder="Ask in your own words" aria-label="Search your ideas">
       <button class="key on" type="submit">Search</button>
@@ -2982,11 +2986,11 @@ body.diving #grid { opacity: .25; }
   // The date on terms/ and privacy/. A new date asks everyone signed in to agree again, so only change it when what people agree to changes.
   const TERMS = '2026-12-17', AGREED_KEY = 'mindsea:agreed';
   const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false };
-  // AI is for the owner, and for visitors with a try-out link (Expand only: see tryout.search). The Edge Functions enforce it (`ai` and `search` answer 403 to
+  // AI is for the owner, and for visitors with a try-out link (Expand, and Search while tryout.search is on). The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
   const finder = { timer: null, running: false, seq: 0, left: 0 };   // search by meaning, see below
-  const tryout = { code: null, sampled: false, aiOk: false, on: false, search: false };   // a try-out link, see below
-  // tryout.search: off, because Voyage may train on what it's sent and turning that off needs a paid account. `tryout` refuses it too (SEARCH_ON).
+  const tryout = { code: null, sampled: false, aiOk: false, on: false, search: true };   // a try-out link, see below
+  // tryout.search: on. Voyage may train on what it's sent, so a visitor says OK once before the first search (SEARCH_OK_KEY). `tryout` has its own switch (SEARCH_ON).
   const canAi = () => cloud.isOwner || tryout.on, viaTry = () => !cloud.isOwner && tryout.on;   // the owner never spends try-outs
   const canSearch = () => cloud.isOwner || (tryout.on && tryout.search);
   function showAi() { document.documentElement.dataset.ai = canAi() ? 'on' : 'off'; document.documentElement.dataset.search = canSearch() ? 'on' : 'off'; }
@@ -3096,7 +3100,7 @@ body.diving #grid { opacity: .25; }
   // while nothing else is being said, tell how many maps can't be found yet
   function searchNote() {
     const el = $('#searchMsg'), n = finder.left; if (el.textContent && !el.dataset.note) return;
-    const note = viaTry() ? 'Your ideas are sent to AI services to find matches.'
+    const note = viaTry() ? 'Your ideas are sent to Voyage AI, which may train on them.'
       : n ? `Still reading ${n} ${n === 1 ? 'map' : 'maps'}. Some ideas may be missing.` : '';
     searchMsg(note); el.dataset.note = note ? '1' : '';
   }
@@ -3104,12 +3108,23 @@ body.diving #grid { opacity: .25; }
     clearTimeout(finder.timer); finder.seq++; finder.left = 0;
     $('#searchList').textContent = ''; $('#searchText').value = ''; searchMsg(''); $('#searchModal').hidden = true;
   }
+  // a visitor says OK once, on this device, before any idea goes to Voyage
+  const SEARCH_OK_KEY = 'mindsea:search-ok';
+  const searchOk = () => { try { return localStorage.getItem(SEARCH_OK_KEY) === '1'; } catch (e) { return false; } };
+  function searchAsk(on) { $('#searchAsk').hidden = !on; $('#searchForm').hidden = on; }
   function openSearch() {
     if (!canSearch() || (editing && !commitEdit())) return;
     if (!$('#drawer').hidden) closeDrawer();
-    openModalEl('#searchModal'); const f = $('#searchText'); f.focus(); f.select();
+    const ask = viaTry() && !searchOk(); searchAsk(ask);
+    openModalEl('#searchModal');
+    if (ask) { searchMsg(''); $('#bSearchOk').focus(); return; }
+    const f = $('#searchText'); f.focus(); f.select();
     searchNote(); indexMaps();
   }
+  $('#bSearchOk').addEventListener('click', () => {
+    try { localStorage.setItem(SEARCH_OK_KEY, '1'); } catch (e) {}
+    searchAsk(false); const f = $('#searchText'); f.focus(); searchNote();
+  });
   // the names of the ideas above this one, from the center down
   function pathOf(d, id) {
     const out = [], seen = new Set([id]); let p = d.nodes[id].parent;
@@ -3117,7 +3132,7 @@ body.diving #grid { opacity: .25; }
     return out.join(' > ');
   }
   async function runSearch() {
-    const query = $('#searchText').value.trim(), list = $('#searchList'); if (!query || !canSearch()) return;
+    const query = $('#searchText').value.trim(), list = $('#searchList'); if (!query || !canSearch() || (viaTry() && !searchOk())) return;
     const seq = ++finder.seq; list.textContent = ''; searchMsg('Searching…');
     let res;
     if (viaTry()) {

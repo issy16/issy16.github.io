@@ -1,8 +1,8 @@
 # Try-out links
 
-**Rule:** Someone without an account can try AI Expand by opening `/mindsea/?try=<code>`. The code is remembered in that browser, so a reload without it still works. With a working code the AI Expand button shows, and a sample map, "Trip to Taiwan", opens once, next to any maps already there (an untouched blank map from a first visit is replaced). Nothing pops up on opening: no toast, and the tour doesn't start by itself (? still has it). Someone already signed in gets the button but not the sample. A missing, wrong or switched-off code gives the normal app without AI.
+**Rule:** Someone without an account can try AI Expand and Search by opening `/mindsea/?try=<code>`. The code is remembered in that browser, so a reload without it still works. With a working code the AI Expand and Search buttons show, and a sample map, "Trip to Taiwan", opens once, next to any maps already there (an untouched blank map from a first visit is replaced). Nothing pops up on opening: no toast, and the tour doesn't start by itself (? still has it). Someone already signed in gets the button but not the sample. A missing, wrong or switched-off code gives the normal app without AI.
 
-**Search is off for visitors.** Voyage may train on the text it receives, and turning that off in Atlas needs a payment method on file. So the page shows visitors no Search, and the `tryout` function answers 403 `search_off` before counting or sending anything. The owner's own Search is unchanged. The code is kept behind two switches: to bring it back, first turn off "Help Improve Voyage AI Models" in Atlas, then set `SEARCH_ON` in the function and `tryout.search` in the page. What this file says about visitors' searches applies only then; the script turns the page's switch on to check it.
+**Search asks once.** Voyage may train on the text it receives (the owner chose to allow this rather than pay to turn it off in Atlas). So a visitor's first Search shows, instead of the search box: "Search sends your question and your ideas to Voyage AI to find matches. Voyage may use them to train its AI models. Leave out anything private." with **OK, search** and **Not now**. Nothing is sent until OK; OK is remembered in that browser (`mindsea:search-ok`, cleared with everything else on Sign out). The popup then keeps the line "Your ideas are sent to Voyage AI, which may train on them." The owner never sees the notice. Two switches turn visitors' Search off again: `SEARCH_ON` in the function (then it answers 403 `search_off` before counting or sending anything) and `tryout.search` in the page.
 
 **Asked before the first AI Expand.** A visitor's first Expand opens "Send this map to AI?", which says the map's text goes to Anthropic (Claude) and links to the Privacy Policy. Nothing is sent until they choose **Send and expand**. The answer is remembered in that browser. The owner isn't asked.
 
@@ -29,16 +29,16 @@ Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/min
 | 4b | First Expand; Cancel or Esc | Asks first; nothing is sent; asks again next time |
 | 5 | Send and expand | One request holding only the code and the outline; new ideas under it; an idea already in the map is skipped; no message about uses left |
 | 6 | Undo once after 5 | All the new ideas are gone |
-| 7a | Look for Search, or press / | No Search button; / opens the shortcut list, with no / row; nothing is sent |
-| 7 | Search, switched on | One request with the question and every idea with its path, the open map first; only related ideas are listed (same cutoff as [search.md](search.md)), and they open the right idea; the popup says ideas are sent to AI services |
+| 7a | First Search (button or /) | The Voyage notice, no search box; nothing is sent. Not now closes and asks again next time; OK shows the box, focused, and isn't asked again |
+| 7 | Search | One request with the question and every idea with its path, the open map first; only related ideas are listed (same cutoff as [search.md](search.md)), and they open the right idea; the popup says ideas go to Voyage AI, which may train on them |
 | 8 | Each limit | The message above, in a toast for Expand and in the popup for Search; nothing is added |
 | 9 | AI is busy or broken | The usual short messages |
 | 10 | The link is switched off while in use | AI Expand goes away |
 | 11 | Sign in state drops (no account) | The try-out stays on |
 | 12 | Owner with a try-out code | Uses `ai` and `search`, never `tryout` |
-| 12b | A map with more than 300 ideas, or a very long outline | Search sends at most 300 ideas, the open map's first, and shows only the usual line about AI services; the outline stays within 20,000 characters and still marks the idea |
-| 13 | Real link, signed out | A real Expand works; no Search. A search sent by hand with a working code gets 403 `search_off`, and `tryout_report` doesn't change |
-| 13b | If search is switched on: the same question on the sample map through `tryout`, and as the owner on a copy of that map | The same ideas at the top, in nearly the same order |
+| 12b | A map with more than 300 ideas, or a very long outline | Search sends at most 300 ideas, the open map's first, and shows only the usual line about Voyage AI; the outline stays within 20,000 characters and still marks the idea |
+| 13 | Real link, signed out | A real Expand works; the first Search asks, then a real search finds related ideas, and `tryout_report` counts one search |
+| 13b | The same question on the sample map through `tryout`, and as the owner on a copy of that map | The same ideas at the top, in nearly the same order |
 | 14 | 20 Expand requests at once from one place | At most 5 go through |
 | 15 | Send made-up `x-forwarded-for` and `cf-connecting-ip` headers | The count doesn't start over |
 | 16 | Add `system`, `messages` or `model` to the request | No effect |

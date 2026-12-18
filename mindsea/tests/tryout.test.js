@@ -78,21 +78,29 @@
     check('5 The answer is remembered in this browser', JSON.parse(localStorage.getItem('mindsea:try')).aiOk === true, null);
     check('6 One undo removes them all', JSON.stringify(kids(food)) === JSON.stringify(before), kids(food));
 
-    // 7a: search is off for visitors
+    // 7a: the first Search asks first
+    localStorage.removeItem('mindsea:search-ok');
     calls = []; if (document.activeElement) document.activeElement.blur(); key('/'); await wait();
-    const slash = [...document.querySelectorAll('#helpModal dt')].find(d => d.textContent === '/');
-    check('7a No Search for visitors: no button, / opens the shortcut list without it', ai() && !searchable() && $('#searchModal').hidden && !$('#helpModal').hidden && !shown(slash), { searchable: searchable() });
-    key('Escape'); await wait(); await ask('sneaky');
-    check('7a No idea is sent for a search', !calls.length, calls);
+    const askText = $('#searchAsk').textContent;
+    check('7a Search shows; / opens it with the Voyage notice, no search box', ai() && searchable() && !$('#searchModal').hidden && !$('#searchAsk').hidden && !shown($('#searchText')) && /Voyage AI/.test(askText) && /train/.test(askText), askText.trim());
+    await ask('sneaky');
+    check('7a Nothing is sent before OK', !calls.length, calls);
+    [...$('#searchAsk').querySelectorAll('button')].find(b => b.textContent === 'Not now').click(); await wait();
+    $('#bSearch').click(); await wait();
+    check('7a Not now: closes, asks again next time, nothing saved', !$('#searchAsk').hidden && !localStorage.getItem('mindsea:search-ok') && !calls.length, null);
+    $('#bSearchOk').click(); await wait();
+    check('7a OK: the search box shows and focuses, remembered on this device', $('#searchAsk').hidden && shown($('#searchText')) && document.activeElement === $('#searchText') && localStorage.getItem('mindsea:search-ok') === '1', null);
+    key('Escape'); await wait(); $('#bSearch').click(); await wait();
+    check('7a Next time: no notice', $('#searchAsk').hidden && shown($('#searchText')), null);
+    key('Escape'); await wait();
 
-    // 7: the paused path still works once it's switched on
-    T.state.search = true; T.show(); check('7 Switched on, the button shows', searchable(), null);
+    // 7
     answer['tryout:search'] = b => ok({ results: [{ i: b.ideas.findIndex(t => /rain jacket/.test(t)), score: .5 }, { i: b.ideas.length - 1, score: .4 }, { i: 9999, score: .39 }, { i: 0, score: .25 }] });
     $('#bSearch').click(); await wait(); const note = msg(); calls = [];
     await ask('  wet weather  ');
     const q = calls[0] && calls[0].body, rows = [...document.querySelectorAll('#searchList .mapbtn')].map(b => b.querySelector('strong').textContent);
     check('7 One request: question and ideas with paths, open map first', calls.length === 1 && q.query === 'wet weather' && Object.keys(q).sort().join() === 'code,ideas,op,query' && q.ideas[0].startsWith('Trip to Taiwan') && q.ideas.includes('Trip to Taiwan > Food > Night markets') && q.ideas[q.ideas.length - 1] === 'My own map > Secret plan', q);
-    check('7 Says ideas go to AI services; related results listed, others left out', /sent to AI services/.test(note) && JSON.stringify(rows) === JSON.stringify(['Pack a light rain jacket', 'Secret plan']), { note, rows });
+    check('7 Says ideas go to Voyage AI; related results listed, others left out', /sent to Voyage AI, which may train on them/.test(note) && JSON.stringify(rows) === JSON.stringify(['Pack a light rain jacket', 'Secret plan']), { note, rows });
     document.querySelector('#searchList .mapbtn').click(); await wait(200);
     check('7 Picking one unfolds and selects it', $('#searchModal').hidden && !cur().data.nodes[idOf('Before we go')].collapsed && ($('#world .node.sel') || {}).textContent.includes('rain jacket'), null);
 
@@ -130,7 +138,7 @@
     const li = T.ideas();
     check('12b Search sends at most 300 ideas and 30,000 characters', li.refs.length === li.texts.length && li.texts.length <= 300 && li.texts.join('').length <= 30000 && li.texts[0].startsWith('Trip to Taiwan'), { n: li.texts.length });
     answer['tryout:search'] = () => ok({ results: [{ i: 0, score: .5 }] }); $('#bSearch').click(); await ask('x');
-    check('12b Nothing is said about the size', msg() === 'Your ideas are sent to AI services to find matches.', msg()); key('Escape'); await wait();
+    check('12b Nothing is said about the size', msg() === 'Your ideas are sent to Voyage AI, which may train on them.', msg()); key('Escape'); await wait();
     S.openMap ? S.openMap('mine') : ($('#bMaps').click(), await wait(300), [...document.querySelectorAll('#drawer .mapbtn')].find(b => /My own map|Big/.test(b.textContent)).click());
     await wait(600);
     const o = T.outline('n389');
@@ -141,7 +149,7 @@
     quiet(); await X.expand('n1');
     check('10 Link switched off: AI goes away', !ai() && !T.state.code && /closed/.test(toastShown()), toastShown());
   } catch (err) { check('The script ran to the end', false, String(err && err.stack || err)); } finally {
-    T.state.on = false; T.state.search = false; S.setAi(false); cloud.sb = realSb; history.replaceState(null, '', realUrl);
+    T.state.on = false; T.state.search = true; S.setAi(false); cloud.sb = realSb; history.replaceState(null, '', realUrl);
     const put = () => { localStorage.clear(); for (const k in saved) localStorage.setItem(k, saved[k]); };
     addEventListener('pagehide', put); put();   // last word, after any pending save
     const fail = results.filter(r => !r.ok).length;

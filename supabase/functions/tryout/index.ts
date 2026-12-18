@@ -1,5 +1,5 @@
 // Mindsea try-outs: lets someone with a try-out link (?try=<code>) use AI Expand a few times a day, without an account.
-// Search is off (SEARCH_ON): Voyage may train on what it's sent, and turning that off in Atlas needs a payment method on file.
+// Search is on (SEARCH_ON). Voyage may train on what it's sent; the page asks each visitor to say OK once before the first search.
 // The page only sends a map outline, or a question and ideas. The prompt, model and output shape are fixed here, so this can't
 // be used as a general Claude or Voyage proxy. Every limit is counted in the database (tryout_take) before any paid call.
 // The owner doesn't use this: `ai` and `search` stay owner-only.
@@ -13,7 +13,7 @@ const ORIGINS = ["https://issy16.github.io", "http://localhost:8000", "http://12
 const MODEL = "claude-haiku-5-5", MAX_TOKENS = 3000;     // thinking counts too
 const VOYAGE = "https://ai.mongodb.com/v1/embeddings", VOYAGE_MODEL = "voyage-4", DIMS = 1024;   // same as `search`
 const MAX_BODY = 60_000, TOP = 10;
-const SEARCH_ON = false;   // before turning it on: "Help Improve Voyage AI Models" off in Atlas, then tryout.search in index.html
+const SEARCH_ON = true;   // turning it off: set false here, and tryout.search in index.html
 
 const SERVICE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const db = createClient(Deno.env.get("SUPABASE_URL")!, SERVICE, { auth: { persistSession: false, autoRefreshToken: false } });
