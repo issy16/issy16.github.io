@@ -41,6 +41,14 @@
     // 1
     await visit('');
     check('1 No code: no AI, function not called', !ai() && !calls.length, calls);
+    if (document.activeElement) document.activeElement.blur(); key('/'); await wait();
+    check('1 No code: no AI Expand or Search button; / opens the shortcut list, not Search', !searchable() && getComputedStyle($('#bExpand')).display === 'none' && $('#searchModal').hidden && !$('#helpModal').hidden, { search: searchable() });
+    key('Escape'); await wait();
+    await X.expand(S.store().maps[S.store().current].data.root); await ask('sneaky');
+    check('1 No code: Expand and Search send nothing anywhere', !calls.length, calls);
+    // 1b: a signed-in account that isn't the owner, with no code, is the same
+    S.setAi(false); T.state.on = false; T.show();
+    check('1b Not the owner, no code: no AI', !ai() && !searchable(), null);
 
     // 2
     answer['tryout:check'] = () => bad(403, 'link_off');
@@ -59,6 +67,14 @@
     await visit('');
     check('4 Coming back without ?try=: still on, no second sample', ai() && calls[0].body.code === 'good-code-123' && names().filter(n => n === 'Trip to Taiwan').length === 1, names());
 
+    // 1c: sign-in doesn't change a try-out (signed in here stands for any account that isn't the owner)
+    { const n0 = names().filter(n => n === 'Trip to Taiwan').length, realUser = cloud.user;
+      cloud.user = { id: 'not-the-owner' }; T.state.sampled = false;
+      await visit('good-code-123'); await wait(300);
+      check('1c Signed in, then a code: AI and Search on, no sample added', ai() && searchable() && calls.length === 1 && calls[0].fn === 'tryout' && names().filter(n => n === 'Trip to Taiwan').length === n0, { calls, names: names() });
+      cloud.user = null; await visit(''); cloud.user = { id: 'not-the-owner' }; S.setAi(false);   // as a sign-in that isn't the owner does
+      check('1c A code, then signed in: still on', ai() && searchable(), null);
+      cloud.user = realUser; T.state.sampled = true; }
     // 5
     const food = idOf('Food'), before = kids(food);
     answer['tryout:expand'] = () => ok({ ideas: ['Mango shaved ice', 'beef noodle soup', 'Breakfast shops'] });
