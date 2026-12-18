@@ -1,0 +1,11 @@
+# Cloudflare reads this file and serves these headers with every page of mindsea.issy16.com (GitHub Pages ignores it).
+# The page's own Content-Security-Policy is in the <meta> tag of index.html; a header adds what a <meta> tag can't:
+# frame-ancestors, so no other site can show Mindsea inside a frame. Browsers apply both policies.
+# No Cross-Origin-Opener-Policy: the hand-over from the old address needs the new tab to answer the tab that opened it.
+/*
+  Content-Security-Policy: frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
+  Strict-Transport-Security: max-age=31536000

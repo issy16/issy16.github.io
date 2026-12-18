@@ -8,7 +8,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 const OWNERS = (Deno.env.get("OWNER_IDS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-const ORIGINS = ["https://issy16.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
+const ORIGINS = ["https://mindsea.issy16.com", "https://issy16.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
 const MODEL = "claude-haiku-5-5";   // cheapest; no server-side refusal fallback on Haiku
 const MAX_TOKENS = 8000;          // hard cap per call, whatever the page asks for
 const MAX_BODY = 200_000;         // bytes
