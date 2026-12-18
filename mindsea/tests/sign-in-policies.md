@@ -13,7 +13,7 @@
 **Order when publishing a privacy version:** run the `doc_version` migration first (the page sends that column; without it every agreement fails to save), then set `PRIVACY.effective` to the publication day, put the same date on the page and remove its `data-fill`.
 
 ## Before this goes live
-The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Terms live since 2026-12-18 (`TERMS`). Privacy Policy 0.0.1 is prepared for review: its effective date is a placeholder (`data-fill`) and one sentence on why the operator accesses data waits for the operator (`data-draft`), so case 9 reports TODO until both are settled. Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
+The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Terms live since 2026-12-18 (`TERMS`). Privacy Policy 0.0.1 is prepared for review: its effective date is a placeholder (`data-fill`), so case 9 reports TODO until it is set on the day it goes live. Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
 
 Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http://localhost:8000/mindsea/. It uses a fake server in memory, and restores browser storage and reloads when done. Check 10–12 by hand.
 
@@ -36,7 +36,7 @@ Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http:
 | 9a | Read the privacy page's headings | The twelve numbered sections (Introduction and Scope … Contact Information), the same in both languages |
 | 9b | Read the privacy page's AI part | Search is open to try-out visitors; it sends the question and ideas to Voyage AI (MongoDB), which may use them to improve its models and can't give them back; both languages |
 | 9c | Read the privacy page's provider list | Cloudflare hosts mindsea.issy16.com and GitHub hosts issy16.github.io; both languages |
-| 9d | Read the privacy page's security and rights parts | The operator can technically access all stored data; no end-to-end encryption; the MCP connector is covered; account deletion is by email, no in-app option; both languages |
+| 9d | Read the privacy page's security and rights parts | Administrative access is limited to operation, maintenance, support, security and legal duties; user content is not end-to-end encrypted; the MCP connector is covered; account deletion is by email, no in-app option; both languages |
 | 10 | By hand: sign in with Google on the live site | Rows appear in `policy_acceptances` with the right time |
 | 11 | By hand: cancel at Google | Back on the page, signed out, maps unchanged |
 | 12 | By hand, phone width | Dialogs and both pages fit, nothing scrolls sideways |
