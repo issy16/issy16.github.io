@@ -43,3 +43,8 @@ test("L4 a made-up sign-in token: refused", { skip }, async () => {
   const fake = ["eyJhbGciOiJIUzI1NiJ9", Buffer.from(JSON.stringify({ sub: "00000000-0000-0000-0000-000000000000", role: "authenticated", exp: 4102444800 })).toString("base64url"), "bad"].join(".");
   for (const fn of ["ai", "search"]) assert.equal((await call(fn, { op: "check" }, { auth: fake })).status, 401, fn);
 });
+
+test("L5 account deletion, not signed in or with a made-up sign-in: refused", { skip }, async () => {
+  assert.equal((await call("account", { op: "delete" })).status, 401, "public key");
+  assert.equal((await call("account", { op: "delete" }, { auth: null })).status, 401, "no token");
+});

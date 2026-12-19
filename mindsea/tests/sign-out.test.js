@@ -103,12 +103,13 @@
     const email = $('#acEmail'), items = [...menu.querySelectorAll('.tm:not([hidden])')].filter(b => b.dataset.a !== 'guest');   // the guest row: sign-in-guest.test.js
     const okOpen = !menu.hidden && acct.getAttribute('aria-expanded') === 'true' && document.activeElement === menu.querySelector('.tm:not([hidden])');
     const okEmail = email.textContent === who && email.scrollWidth <= email.clientWidth;
-    const okItems = items.map(b => b.querySelector('b').textContent.trim()).join('|') === 'Sign out' && !$('#bSyncNow') && !menu.querySelector('[data-a="sync"]');
+    const okItems = items.map(b => b.querySelector('b').textContent.trim()).join('|') === 'Sign out|Delete account' && !$('#bSyncNow') && !menu.querySelector('[data-a="sync"]');
     const okStatus = !!$('#acStatus').textContent.trim() && !!$('#acStatus').dataset.state;
     const mr = menu.getBoundingClientRect(), onScreen = mr.left >= 0 && mr.right <= innerWidth;
-    await key('ArrowDown'); const moved = document.activeElement === items[0];
+    const all = [...menu.querySelectorAll('.tm:not([hidden])')], from = all.indexOf(document.activeElement);
+    await key('ArrowDown'); const moved = document.activeElement === all[(from + 1) % all.length];   // the next row down
     await key('Escape');
-    check('A3 Menu: full email, status, only Sign out (no Sync now), arrows, Esc returns focus',
+    check('A3 Menu: full email, status, Sign out then Delete account (no Sync now), arrows, Esc returns focus',
       okOpen && okEmail && okItems && okStatus && onScreen && moved && menu.hidden && document.activeElement === acct && acct.getAttribute('aria-expanded') === 'false',
       { okOpen, okEmail, okItems, okStatus, onScreen, moved, closed: menu.hidden, focusBack: document.activeElement === acct });
     // A4

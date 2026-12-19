@@ -308,7 +308,9 @@ body.diving #grid { opacity: .25; }
 #guestList { margin: 0; padding: 0 0 0 18px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
 #guestModal .hint { font-size: 12.5px; }
 #guestMsg:empty { display: none; }
-#delMapModal #delMapAsk { color: var(--ink); font-size: 15px; }
+#delMapModal #delMapAsk, #delAcctAsk { color: var(--ink); font-size: 15px; }
+#delAcctModal .mbox { max-width: 420px; }
+#delAcctMsg:empty { display: none; }
 .facts { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
 .agree { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
 .mbox a { color: var(--pink-ink); text-underline-offset: 3px; }
@@ -634,6 +636,7 @@ body.diving #grid { opacity: .25; }
   <p id="acStatus" data-state="off"></p>
   <button class="tm" type="button" role="menuitem" data-a="guest" hidden><b id="acGuest"></b></button>
   <button class="tm" type="button" role="menuitem" data-a="signout"><b>Sign out</b></button>
+  <button class="tm" type="button" role="menuitem" data-a="delete"><b>Delete account</b></button>
 </div>
 
 <div id="mapTip" role="tooltip" hidden></div>
@@ -722,6 +725,19 @@ body.diving #grid { opacity: .25; }
       <button class="key on" id="bDelMapYes" type="button">Delete</button>
       <button class="key" id="bDelMapNo" type="button" data-close>Cancel</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="delAcctModal" hidden>
+  <div class="mbox panel" role="alertdialog" aria-modal="true" aria-labelledby="delAcctTitle" aria-describedby="delAcctAsk">
+    <h2 id="delAcctTitle">Delete account</h2>
+    <p id="delAcctAsk">Delete your account and the maps synced to it?</p>
+    <p class="hint">This is final, on every device. Maps made in this browser without an account stay here.</p>
+    <div class="row">
+      <button class="key on" id="bDelAcctYes" type="button">Delete account</button>
+      <button class="key" id="bDelAcctNo" type="button" data-close>Cancel</button>
+    </div>
+    <p class="syncmsg" id="delAcctMsg" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -3733,7 +3749,8 @@ body.diving #grid { opacity: .25; }
   $('#bAiYes').addEventListener('click', () => { const id = aiAskFor; tryout.aiOk = true; saveTry(); closeModals(); expandIdea(id); });
   $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
   document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
-  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); b.dataset.a === 'guest' ? askGuest() : signOut(); }));
+  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); const a = b.dataset.a; a === 'guest' ? askGuest() : a === 'delete' ? askDeleteAccount() : signOut(); }));
+  $('#bDelAcctYes').addEventListener('click', deleteAccount);
   $('#bGuestAdd').addEventListener('click', addGuest);
   /* Signing out acts at once and leaves nothing of the account in this browser. What hasn't been uploaded yet goes up first;
      if it can't, the first click only says so and a second one within 30 seconds signs out without it. */
@@ -3765,6 +3782,33 @@ body.diving #grid { opacity: .25; }
       try { await within(cloud.sb.auth.signOut(), OUT_WAIT); } catch (e) {}
       try { localStorage.removeItem(SB_SESSION); } catch (e) {}   // if that never got an answer, a reload must not sign back in
     } finally { clearTimeout(slow); cloud.leaving = false; }
+  }
+  /* Deleting the account: one confirm, then the `account` Edge Function deletes the auth user, and the database's cascades
+     remove its maps, records and sessions. This browser then forgets the account like Sign out does; maps made without an account stay. */
+  function delAcctMsg(text, warn) { const el = $('#delAcctMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+  function askDeleteAccount() {
+    if (!cloud.user || cloud.leaving) return;
+    delAcctMsg(''); $('#bDelAcctYes').disabled = false;
+    openModalEl('#delAcctModal'); $('#bDelAcctNo').focus();
+  }
+  async function deleteAccount() {
+    if (!cloud.user || cloud.leaving) return;
+    const uidNow = cloud.user.id, b = $('#bDelAcctYes'); b.disabled = true; delAcctMsg('');
+    let ok = false;
+    try { const { data, error } = await cloud.sb.functions.invoke('account', { body: { op: 'delete' } }); ok = !error && !!data && data.deleted === true; } catch (e) {}
+    b.disabled = false;
+    if (!ok) return delAcctMsg('Couldn’t delete the account. Check your connection and try again.', true);
+    if (!cloud.user || cloud.user.id !== uidNow) return;
+    cloud.leaving = true;
+    try {
+      if (editing) commitEdit(false, true);
+      closeModals(); teardown(); clearAccount();
+      try { localStorage.removeItem(tourKey(uidNow)); localStorage.removeItem(AGREED_KEY); } catch (e) {}
+      setCloud('off'); tourLabel();
+      try { await within(cloud.sb.auth.signOut({ scope: 'local' }), OUT_WAIT); } catch (e) {}
+      try { localStorage.removeItem(SB_SESSION); } catch (e) {}
+      toast('Account deleted.'); $('#bSync').focus();
+    } finally { cloud.leaving = false; }
   }
   // Another tab signed out and cleared the account's copy: leave it here too, or this tab would write it back. Unsent changes are kept for the next sign-in.
   addEventListener('storage', e => {
@@ -3831,7 +3875,7 @@ body.diving #grid { opacity: .25; }
   readTry();
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, TERMS, AGREED_KEY };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, TERMS, AGREED_KEY, askDeleteAccount, deleteAccount };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();
