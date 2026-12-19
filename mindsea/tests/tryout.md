@@ -16,6 +16,8 @@ The page never says how many uses are left. Only when they run out does it say s
 
 **Limits** are counted by the server, before any paid call: 5 Expands and 10 searches per visitor, 25 and 50 per link (can be changed per link), 50 and 100 for everyone together, per day in Taiwan time. A visitor is a network address, so people in one office share. The `tryout` Edge Function ([index.ts](../../supabase/functions/tryout/index.ts)) takes only a map outline, or a question with ideas; the prompt, model and shape of the answer are fixed there. Each search is one Voyage request, so the free Voyage limit (3 a minute, shared with the owner) allows about 3 searches a minute. It stores counts and a daily hash of the address, never map text. The owner never goes through it.
 
+**Counts are kept 90 days.** A pg_cron job (`mindsea-tryout-forget`, every day at 03:15 Taiwan time) deletes `tryout_usage` rows more than 90 days old ([tryout_forget.sql](../../supabase/migrations/20261219130000_tryout_forget.sql)). The Privacy Policy states this period, so change both together.
+
 **Links** are made in the Supabase SQL editor (see the top of [tryout.sql](../../supabase/migrations/20261217120000_tryout.sql)): `select create_tryout_link('Company name');`. Keep codes out of git: the repo is public.
 
 Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/mindsea/ (without `?try=`). It uses a fake server in memory, never calls AI, and restores browser storage and reloads when done. The server's rules: `node --test supabase/functions/` from the repo root. Check 13–19 by hand after deploying. After every function deploy, also run `LIVE=1 node --test supabase/functions/access.live.test.mjs`: it asks the live functions for AI with no code, a made-up code, no sign-in and a made-up sign-in, and each must be refused (cases L1–L4). Nothing reaches Anthropic or Voyage and nothing is counted.
@@ -47,3 +49,4 @@ Run [tryout.test.js](tryout.test.js) **signed out** on http://localhost:8000/min
 | 17 | `update tryout_links set enabled = false …` | The next request answers 403 `link_off` |
 | 18 | With the public key, read `tryout_links` or call `tryout_take` | Permission denied |
 | 19 | Owner, signed in | Expand and Search work; `tryout_report` doesn't change |
+| 20 | By hand, after applying the migration, in the SQL editor: `select jobname, schedule, command from cron.job;` then `select public.tryout_forget();` | One job `mindsea-tryout-forget`, `15 19 * * *`; the function returns how many old rows it deleted (0 until rows are 90 days old), and `select min(day) from tryout_usage;` is never more than 90 days ago |
