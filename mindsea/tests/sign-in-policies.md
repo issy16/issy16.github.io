@@ -10,10 +10,10 @@
 
 **Versions.** The Terms version is the date on terms/ and `TERMS` in `index.html`; they must match. Change it only when what people agree to changes: a new date asks every account again. The Privacy Policy shows "Version 0.0.1 · Effective <date>"; both come from `PRIVACY` in `index.html` and must match the page. A new privacy version asks no one again: an editorial change just gets a new number. A change to what is collected, why, or who receives it also needs a new `TERMS` date, because the policy promises signed-in people will be asked to review such a change.
 
-**Order when publishing a privacy version:** run the `doc_version` migration first (the page sends that column; without it every agreement fails to save), then set `PRIVACY.effective` to the publication day, put the same date on the page and remove its `data-fill`.
+**Order when publishing a privacy version:** run the `doc_version` migration first (the page sends that column; without it every agreement fails to save), then set `PRIVACY.effective` to the publication day and put the same date on the page (both languages). If publishing slips past that date, move all three to the new day.
 
 ## Before this goes live
-The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Terms live since 2026-12-18 (`TERMS`). Privacy Policy 0.0.1 is prepared for review: its effective date is a placeholder (`data-fill`), so case 9 reports TODO until it is set on the day it goes live. Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
+The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Terms live since 2026-12-18 (`TERMS`). Privacy Policy 0.0.1 is dated 2026-12-19 (`PRIVACY.effective`), the day it is meant to go live. Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
 
 Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http://localhost:8000/mindsea/. It uses a fake server in memory, and restores browser storage and reloads when done. Check 10–12 by hand.
 
