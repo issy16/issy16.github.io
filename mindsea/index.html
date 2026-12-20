@@ -550,7 +550,7 @@ body.diving #grid { opacity: .25; }
       <button class="key" id="bMaps" type="button">Maps <kbd>M</kbd></button>
       <button class="key search-only" id="bSearch" type="button">Search <kbd>/</kbd></button>
       <button class="key" id="bTidy" type="button" aria-haspopup="menu" aria-expanded="false">Tidy ▾</button>
-      <button class="key" id="bFit" type="button">Fit <kbd>0</kbd></button>
+      <button class="key" id="bFit" type="button">Fit</button>
       <button class="key on" id="bAuto" type="button" aria-pressed="true" title="Auto arrange">Auto <kbd>A</kbd></button>
       <button class="key" id="bDive" type="button" aria-pressed="false">Dive mode <kbd>D</kbd></button>
       <button class="key dl" id="bExport" type="button" aria-haspopup="menu" aria-expanded="false">Save as ▾</button>
@@ -576,7 +576,7 @@ body.diving #grid { opacity: .25; }
     <button class="key needsel" id="bLink" type="button">Link <kbd>L</kbd></button>
     <button class="key needsel" id="bFold" type="button">Fold <kbd>F</kbd></button>
     <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand <kbd>E</kbd><span class="tip" id="expandTip" role="tooltip"><span class="tip-head"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand</span><span class="tip-body"><svg class="tip-pv" viewBox="0 0 92 64" aria-hidden="true"><rect class="pv-n" x="2" y="25" width="30" height="14" rx="3"/><path class="pv-l" d="M32 32 C44 32 44 10 56 10"/><path class="pv-l" d="M32 32 H56"/><path class="pv-l" d="M32 32 C44 32 44 54 56 54"/><rect class="pv-g" x="56" y="4" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="26" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="48" width="32" height="12" rx="3"/></svg><span class="tip-txt"><span class="tip-t">See where this idea could go.</span> <span class="tip-b">AI reads your map and adds new branches here.</span></span></span></span></button>
-    <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area <kbd>S</kbd></button>
+    <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area</button>
     <span class="sep needsel"></span>
     <div class="swatches needsel" id="swatches" role="group" aria-label="Branch color"></div>
     <button class="key needsel" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false">More <kbd>C</kbd></button>
@@ -608,8 +608,7 @@ body.diving #grid { opacity: .25; }
   <button class="tm" type="button" role="menuitem" data-mode="cleanup"><b>Clean up <kbd>T</kbd></b><small>Keep your layout</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="arrange"><b>Arrange <kbd>Shift T</kbd></b><small>Apply the default layout</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="sort" title="Order ideas by name, then arrange."><b>Sort A–Z</b></button>
-  <button class="tm" type="button" role="menuitem" data-mode="unfold" title="Open every folded idea."><b>Unfold all <kbd>U</kbd></b></button>
-  <button class="tm" type="button" role="menuitem" data-mode="foldall" title="Fold so only the next level shows."><b>Fold all <kbd>U</kbd></b></button>
+  <button class="tm" type="button" role="menuitem" data-mode="foldall"><b><span class="fa-label">Fold all</span> <kbd>U</kbd></b></button>
 </div>
 
 <div class="colormenu panel" id="colorMenu" hidden role="dialog" aria-label="Colors">
@@ -800,7 +799,7 @@ body.diving #grid { opacity: .25; }
       <dt>Esc</dt><dd>Finish typing</dd>
       <dt>Shift + Tab</dt><dd>Insert a parent above the selected idea, or above all selected ideas on the same level</dd>
       <dt>Shift-click · long-press</dt><dd>Select several ideas at once</dd>
-      <dt>Shift + drag the sea · S</dt><dd>Select every idea inside a box; drag any selected idea to move them all</dd>
+      <dt>Shift + drag the sea</dt><dd>Select every idea inside a box; drag any selected idea to move them all</dd>
       <dt>N · double-click the sea</dt><dd>Add a free idea, a small map of its own</dd>
       <dt>L</dt><dd>Link two ideas: select one, press L, then tap the other</dd>
       <dt>Space / F2 / double-click</dt><dd>Edit the selected idea</dd>
@@ -813,7 +812,7 @@ body.diving #grid { opacity: .25; }
       <dt>T</dt><dd>Clean up: snap to the grid and fix overlaps, keeping your layout</dd>
       <dt>Shift + T</dt><dd>Arrange fresh. Both work around the selected idea, or the whole map when nothing is selected</dd>
       <dt>F</dt><dd>Fold or unfold the selected idea</dd>
-      <dt>0 · A · M</dt><dd>Fit to screen · Auto-arrange · Maps</dd>
+      <dt>A · M</dt><dd>Auto-arrange · Maps</dd>
       <dt class="search-only">/</dt><dd class="search-only">Search every map by meaning</dd>
       <dt>Ctrl/⌘ Z · Shift Z</dt><dd>Undo · Redo</dd>
       <dt>Sign in</dt><dd>Sync your maps across browsers and devices (website only)</dd>
@@ -1322,7 +1321,6 @@ body.diving #grid { opacity: .25; }
     boxMode = on;
     $('#bBox').classList.toggle('on', on); $('#bBox').setAttribute('aria-pressed', String(on));
     document.body.classList.toggle('boxmode', on);
-    if (on) toast('Drag across the sea to select ideas. Tip: hold Shift and drag any time.');
   }
   function toggleMulti(id) {
     if (editing && !commitEdit()) return;
@@ -1346,7 +1344,7 @@ body.diving #grid { opacity: .25; }
       });
       sel = next && doc.nodes[next] ? next : null; msel = new Set();
       if (diving && !doc.nodes[diving]) diveOnto(sel || doc.root);
-      sync(); return toast(`Deleted ${ids.length} ideas. Undo brings them back.`);
+      sync(); return;
     }
     if (id === doc.root) return toast('The center stays. Rename it instead.');
     snap();
@@ -1355,9 +1353,24 @@ body.diving #grid { opacity: .25; }
     gone.forEach(k => delete doc.nodes[k]);
     if (diving && !doc.nodes[diving]) diveOnto(next || doc.root);
     sel = next; sync();
-    if (gone.length > 1) toast(`Deleted ${gone.length} ideas. Undo brings them back.`);
   }
 
+  // F and the Fold button act on every selected idea that has branches: fold them all, or unfold them all when all are folded.
+  const foldTargets = () => (msel.size > 1 ? [...msel] : [sel]).filter(k => k && doc.nodes[k] && N(k).kids.length);
+  function toggleFoldSel() {
+    const ids = foldTargets();
+    if (ids.length < 2) return toggleFold(ids[0] || sel);
+    if (editing && !commitEdit()) return;
+    const opening = ids.every(k => N(k).collapsed);
+    snap(); ids.forEach(k => { N(k).collapsed = !opening; }); sync();
+    if (opening) ids.forEach(id => { const v = views[id]; subtree(id).forEach(k => { if (k !== id && views[k] && v) { views[k].x = v.x; views[k].y = v.y; } }); });
+    else {
+      // ideas now hidden inside a folded branch leave the selection
+      const vis = visibleSet(); msel = new Set([...msel].filter(k => vis.has(k)));
+      if (!msel.has(sel)) sel = [...msel].pop() || null;
+    }
+    tidy('cleanup'); scheduleSave();
+  }
   function toggleFold(id) {
     if (!id || !N(id).kids.length) return toast('Nothing to fold here yet');
     snap(); const opening = !!N(id).collapsed; N(id).collapsed = !opening; sync();
@@ -2112,15 +2125,13 @@ body.diving #grid { opacity: .25; }
       case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) endLinking(); else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
       case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault(); nav(k); break;
       case 'l': case 'L': startLinking(sel); break;
-      case 's': case 'S': setBoxMode(!boxMode); break;
       case 'c': case 'C': $('#colorMenu').hidden ? openColorMenu() : closeColorMenu(); break;
       case 'u': case 'U': toggleFoldAll(); break;
       case 'n': case 'N': addFreeCenter(); break;
       case 'd': case 'D': toggleDive(); break;
       case 't': case 'T': tidyNow(e.shiftKey ? 'arrange' : 'cleanup'); break;
       case 'e': case 'E': if (canAi()) expandIdea(sel); break;
-      case 'f': case 'F': if (sel) toggleFold(sel); else toast('Select an idea first, then press F to fold or unfold it'); break;
-      case '0': fit(); break;
+      case 'f': case 'F': if (sel) toggleFoldSel(); else toast('Select an idea first, then press F to fold or unfold it'); break;
       case 'a': case 'A': toggleAuto(); break;
       case 'm': case 'M': $('#drawer').hidden ? openDrawer() : closeDrawer(); break;
       case '/': if (canSearch()) { e.preventDefault(); openSearch(); break; }   // everyone else: the shortcut list, same as ?
@@ -2139,8 +2150,9 @@ body.diving #grid { opacity: .25; }
     ['#bSib', '#bEdit', '#bFold', '#bDel', '#bLink'].forEach(s => $(s).disabled = !has);
     const sl = selLink && linkById(selLink);
     if (sl) $('#dockName').textContent = `${plain(N(sl.a).text)} ${ARROW[sl.dir]} ${plain(N(sl.b).text)}${sl.label ? ' · ' + sl.label : ''}`;
-    $('#bFold').disabled = !has || !N(sel).kids.length;
-    $('#bFold').innerHTML = (has && N(sel).collapsed ? 'Unfold' : 'Fold') + ' <kbd>F</kbd>';
+    const ft = has ? foldTargets() : [];
+    $('#bFold').disabled = !ft.length;
+    $('#bFold').innerHTML = (ft.length && ft.every(k => N(k).collapsed) ? 'Unfold' : 'Fold') + ' <kbd>F</kbd>';
     $('#bDel').disabled = !has || sel === doc.root;
     $('#bParent').disabled = !has || (msel.size < 2 && !N(sel).parent);
     if (msel.size > 1) $('#dockName').textContent = `${msel.size} ideas selected · + Parent groups them`;
@@ -2176,6 +2188,8 @@ body.diving #grid { opacity: .25; }
   }
   function openTidyMenu() {
     const m = $('#tidyMenu'), r = $('#bTidy').getBoundingClientRect();
+    // one item: Unfold all while anything in scope is folded, else Fold all (the same as U)
+    m.querySelector('.fa-label').textContent = foldedIn(tidyTarget()).length ? 'Unfold all' : 'Fold all';
     m.hidden = false; $('#bTidy').classList.add('on'); $('#bTidy').setAttribute('aria-expanded', 'true');
     m.style.top = (r.bottom + 8) + 'px';
     m.style.left = clamp(r.left, 16, innerWidth - m.offsetWidth - 16) + 'px';
@@ -2275,7 +2289,7 @@ body.diving #grid { opacity: .25; }
   $('#bLabel').addEventListener('click', () => editLabel(selLink));
   $('#bUnlink').addEventListener('click', () => removeLink(selLink));
   $('#bEdit').addEventListener('click', () => startEdit(sel));
-  $('#bFold').addEventListener('click', () => toggleFold(sel));
+  $('#bFold').addEventListener('click', toggleFoldSel);
   $('#bExpand').addEventListener('click', () => expandIdea(sel));
   // Keep the tooltip card inside the window: shift it sideways when the button sits near an edge.
   function placeTip() {
@@ -2292,7 +2306,7 @@ body.diving #grid { opacity: .25; }
   $('#bUndo').addEventListener('click', doUndo);
   $('#bRedo').addEventListener('click', doRedo);
   $('#bTidy').addEventListener('click', e => { e.stopPropagation(); $('#tidyMenu').hidden ? openTidyMenu() : closeTidyMenu(); });
-  document.querySelectorAll('#tidyMenu .tm').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === 'unfold') { closeTidyMenu(); unfoldAll(tidyTarget()); } else if (m === 'foldall') { closeTidyMenu(); foldAll(tidyTarget()); } else tidyNow(m); }));
+  document.querySelectorAll('#tidyMenu .tm').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === 'foldall') { closeTidyMenu(); toggleFoldAll(); } else tidyNow(m); }));
   document.addEventListener('pointerdown', e => { if (!$('#tidyMenu').hidden && !e.target.closest('#tidyMenu, #bTidy')) closeTidyMenu(); }, true);
   $('#bFit').addEventListener('click', () => fit());
   $('#bAuto').addEventListener('click', toggleAuto);
