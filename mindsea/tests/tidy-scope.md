@@ -20,10 +20,10 @@ Run [tidy-scope.test.js](tidy-scope.test.js) for cases 1–7 and 9. It builds a 
 |---|---|---|
 | 1 | Open Tidy with nothing selected, then with A selected | Header reads just "Tidy" both times |
 | 2 | Select the center → Tidy → Fold all | A and B stay; A1, A2, B1 hidden |
-| 3 | Center still selected, press U | Everything shows again |
-| 4 | Select A, press U | a and b hidden; A1, A2 and c still show |
-| 5 | A still selected, press U | a and b show again |
-| 6 | A selected, nothing folded: open Tidy. Press U, open Tidy again. Press U | One fold item, showing U: "Fold all" first, then "Unfold all"; the list's U row says "Fold or unfold all: the selected branch, or the whole map" |
+| 3 | Center still selected, press Shift+F | Everything shows again |
+| 4 | Select A, press Shift+F | a and b hidden; A1, A2 and c still show |
+| 5 | A still selected, press Shift+F | a and b show again |
+| 6 | A selected, nothing folded: open Tidy. Press Shift+F, open Tidy again. Press Shift+F | One fold item, showing Shift F: "Fold all" first, then "Unfold all"; the list's Shift + F row says "Fold or unfold all: the selected branch, or the whole map"; no U row |
 | 7 | Look at Undo / Redo, click Undo, then Redo | Each is an icon (no text) named Undo / Redo; Undo folds A's branch back, Redo opens it again |
 | 8 | By hand: select A1, Tidy → Clean up / Arrange / Sort | Only A's level moves; no toast |
 | 9 | Auto off. Give B1 seven more children, select c, press Shift T (Arrange) | B1's level is arranged and the branches next to it move aside: no two ideas overlap |

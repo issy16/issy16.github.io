@@ -38,7 +38,7 @@
   const rename = async text => {   // select the central idea, Edit, type, Enter
     const root = nodes()[0];
     tapNode(root); await wait();
-    $('#bEdit').click(); await wait();
+    await key(' ', document.body);   // Space edits the selected idea
     const t = root.querySelector('.txt'); t.textContent = text; t.dispatchEvent(new Event('input'));
     await key('Enter', t);
   };
@@ -74,7 +74,7 @@
 
   let n = nodes().length;
   $('#bChild').click(); await wait(); await name('Food');
-  await stays('3 + Branch keeps card 3', 'Add a branch');
+  await stays('3 + Child keeps card 3', 'Add a branch');
   const afterBranch = nodes().length;
   await next();
   check('4 Next → card 4, no extra branch', card() === 'Add a sibling' && afterBranch === n + 1 && nodes().length === afterBranch, { card: card(), before: n, afterBranch, now: nodes().length });
@@ -100,7 +100,7 @@
   // ---- another card's action doesn't move the card either ----
   await start(); await next();
   $('#bChild').click(); await wait(); await name('Extra');
-  await stays('11 + Branch on card 2 keeps card 2', 'Name an idea');
+  await stays('11 + Child on card 2 keeps card 2', 'Name an idea');
 
   // ---- Next without the action fills an empty map ----
   await newMap(); await start(); await next();
