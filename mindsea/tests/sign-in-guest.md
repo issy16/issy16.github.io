@@ -27,7 +27,7 @@ Run [sign-in-guest.test.js](sign-in-guest.test.js) **signed out** on http://loca
 | 14 | Keep, then sign out | The maps are back |
 | 15 | Only a blank map here | No popup; nothing uploaded |
 | 16 | Account with no maps; Add | The newest added map opens; the account's blank map goes |
-| 17 | By hand: signed out, write a map, sign in with Google, Add | Toast "1 map added to your account."; the map shows on another device |
+| 17 | By hand: signed out, write a map, sign in with Google, Add | No toast; the map shows on another device (offline, a toast says it will upload when you're back online) |
 | 18 | By hand: look at the popup wide and at phone width | Fits the screen; long names wrap; focus is on Add; Tab stays inside |
 
 ## Running the script

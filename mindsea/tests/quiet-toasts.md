@@ -1,6 +1,8 @@
 # Quiet toasts and plain Tidy labels
 
-**Rule:** No toast repeats what you can already see happen.
+**Rule:** No toast repeats what you can already see happen. A toast shows only when something went wrong, when nothing happened, to explain how to use a mode you just started, or to say something you can't see (like ideas cut to 200 characters or maps waiting to upload).
+- **No "done" toasts:** Undo, Redo, deleting one idea, attaching an idea by dragging, removing or cancelling a link, selecting by drag, Tidy (Clean up, Arrange, Sort), removing a saved color, following the branch color, a new map, deleting maps, copying, saving or cancelling a save, opening an import, coming back to the app, signing in, maps added to your account, and changes pulled in from another device all happen with no toast.
+- **Still shown:** deleting several ideas says "Deleted n ideas. Undo brings them back."; an import says only how many long ideas were cut; maps added at sign-in while offline say they'll upload when you're back online; "Thinking…" while AI works and "Signing out…" when sign-out is slow, since otherwise nothing shows it's working.
 - **AI Expand:** no "Added n ideas" toast; the "Thinking…" toast goes away when the new ideas glide in. When nothing was added, the toast still gives Claude's reason.
 - **Fold all / Unfold all:** no "Folded n branches" / "Unfolded n ideas" toast. "Nothing left to fold" and "Everything is already unfolded" still show, since nothing moves then.
 - **Auto:** turning Auto on or off (button or A) shows no toast; the button's on/off look says it. Its tooltip is **Auto arrange**. Dragging an idea while Auto is on still turns it off with a toast, since that change isn't something you clicked.
@@ -19,3 +21,9 @@ Run [quiet-toasts.test.js](quiet-toasts.test.js). It builds a map named `zz-quie
 | 6 | Look at the Auto button | Tooltip (`title`) "Auto arrange" |
 | 7 | Open Tidy, look at Clean up and Arrange | No `title`; second lines "Keep your layout" and "Apply the default layout" |
 | 8 | By hand (owner): expand an idea | "Thinking…" shows, then goes away as the ideas glide in; no "Added" toast |
+| 9 | Select a, press Delete | a is gone; no toast |
+| 10 | ⌘Z, then ⌘⇧Z | a comes back, then goes again; no toast either time |
+| 11 | Select the center, Tidy → Clean up, then Sort | No toast |
+| 12 | Select A, press Link, then Esc | The "tap the idea" hint shows; Esc ends linking with no toast |
+| 13 | Look at the page source | None of the removed "done" toasts are left; "Undo brings them back" and the cut note are still there |
+| 14 | Delete the test map from Maps | No toast |

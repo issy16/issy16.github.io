@@ -26,5 +26,5 @@ Run [tidy-scope.test.js](tidy-scope.test.js) for cases 1–7 and 9. It builds a 
 | 5 | A still selected, press U | a and b show again |
 | 6 | Look at the menu and the shortcut list | Unfold all and Fold all both show U; the list's U row says "Fold or unfold all: the selected branch, or the whole map" |
 | 7 | Look at Undo / Redo, click Undo, then Redo | Each is an icon (no text) named Undo / Redo; Undo folds A's branch back, Redo opens it again |
-| 8 | By hand: select A1, Tidy → Clean up / Arrange / Sort | Only A's level moves; toast says "…around “A”" |
+| 8 | By hand: select A1, Tidy → Clean up / Arrange / Sort | Only A's level moves; no toast |
 | 9 | Auto off. Give B1 seven more children, select c, press Shift T (Arrange) | B1's level is arranged and the branches next to it move aside: no two ideas overlap |

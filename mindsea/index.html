@@ -996,12 +996,12 @@ body.diving #grid { opacity: .25; }
   function doUndo() {
     if (editing && !commitEdit()) return;
     if (!undo.length) return toast('Nothing to undo');
-    redo.push(JSON.stringify(doc)); doc = JSON.parse(undo.pop()); afterHistory(); toast('Undone');
+    redo.push(JSON.stringify(doc)); doc = JSON.parse(undo.pop()); afterHistory();
   }
   function doRedo() {
     if (editing && !commitEdit()) return;
     if (!redo.length) return toast('Nothing to redo');
-    undo.push(JSON.stringify(doc)); doc = JSON.parse(redo.pop()); afterHistory(); toast('Redone');
+    undo.push(JSON.stringify(doc)); doc = JSON.parse(redo.pop()); afterHistory();
   }
   function afterHistory() { if (sel && !doc.nodes[sel]) sel = null; if (diving && !doc.nodes[diving]) diveOnto(sel || doc.root); sync(); }
 
@@ -1300,7 +1300,6 @@ body.diving #grid { opacity: .25; }
     if (!auto) { const side = Math.sign(first.x - p.x) || 1; ids.forEach(k => subtree(k).forEach(d => { N(d).x += side * 170; })); }
     doc.nodes[nid] = m;
     sel = nid; msel = new Set([nid]); sync(); startEdit(nid, true, ids[0]); ensureVisible(nid); puff(nid);
-    if (ids.length > 1) toast(`Grouped ${ids.length} ideas. Name their new parent.`);
   }
 
   function normSel() {
@@ -1356,7 +1355,7 @@ body.diving #grid { opacity: .25; }
     gone.forEach(k => delete doc.nodes[k]);
     if (diving && !doc.nodes[diving]) diveOnto(next || doc.root);
     sel = next; sync();
-    toast(gone.length > 1 ? `Deleted ${gone.length} ideas. Undo brings them back.` : 'Deleted');
+    if (gone.length > 1) toast(`Deleted ${gone.length} ideas. Undo brings them back.`);
   }
 
   function toggleFold(id) {
@@ -1412,7 +1411,6 @@ body.diving #grid { opacity: .25; }
     t.kids.push(id); n.parent = target; t.collapsed = false;
     if (!t.parent) { n.side = n.x >= t.x ? 1 : -1; if (target === doc.root && !n.color) n.color = nextColor(); }
     else delete n.side;
-    toast(`Attached to “${plain(t.text) || 'untitled'}”`);
     return true;
   }
 
@@ -1571,7 +1569,7 @@ body.diving #grid { opacity: .25; }
   }
   function removeLink(lid) {
     if (!lid) return;
-    snap(); doc.links = doc.links.filter(l => l.id !== lid); selLink = null; sync(); toast('Link removed');
+    snap(); doc.links = doc.links.filter(l => l.id !== lid); selLink = null; sync();
   }
   function setLinkDir(dir) { const l = linkById(selLink); if (!l || l.dir === dir) return; snap(); l.dir = dir; sync(); }
   function flipLink() { const l = linkById(selLink); if (!l) return; snap(); [l.a, l.b] = [l.b, l.a]; sync(); }
@@ -1912,7 +1910,7 @@ body.diving #grid { opacity: .25; }
     if (editing) { if (nodeEl && nodeEl.dataset.id === editing) return; if (!commitEdit()) return; }
     const labEl = e.target.closest('.llabel');
     if (labelEditing) { if (labEl && labEl.dataset.id === labelEditing) return; commitLabel(); }
-    if (linkFrom && !(nodeEl && nodeEl.dataset.id !== linkFrom)) { endLinking(); toast('Linking cancelled'); }
+    if (linkFrom && !(nodeEl && nodeEl.dataset.id !== linkFrom)) endLinking();
     touched = true;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { stage.setPointerCapture(e.pointerId); } catch (err) {}
@@ -2018,7 +2016,6 @@ body.diving #grid { opacity: .25; }
       if (boxMode) setBoxMode(false);
       if (!all.size) { select(null); return; }
       selLink = null; msel = all; sel = g.hits.length ? g.hits[g.hits.length - 1] : [...all].pop(); refreshSel();
-      toast(all.size > 1 ? `${all.size} ideas selected. Drag any of them to move them together.` : '1 idea selected');
       return;
     }
     if (g.type === 'drag') {
@@ -2112,7 +2109,7 @@ body.diving #grid { opacity: .25; }
       case 'Enter': e.preventDefault(); addSibling(sel); break;
       case 'Delete': case 'Backspace': if (selLink) { e.preventDefault(); removeLink(selLink); } else if (sel) { e.preventDefault(); removeNode(sel); } break;
       case 'F2': case ' ': e.preventDefault(); if (selLink) editLabel(selLink); else startEdit(sel || doc.root); break;
-      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
+      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) endLinking(); else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
       case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault(); nav(k); break;
       case 'l': case 'L': startLinking(sel); break;
       case 's': case 'S': setBoxMode(!boxMode); break;
@@ -2176,8 +2173,6 @@ body.diving #grid { opacity: .25; }
     }
     runLayout(mode === 'sort' ? 'arrange' : mode, hosts);
     scheduleSave(); updateDock();
-    const where = area ? `around “${plain(N(area).text) || 'untitled'}”` : 'the whole map';
-    toast({ cleanup: `Cleaned up ${where}: snapped to the grid, overlaps fixed`, arrange: `Arranged ${where}`, sort: `Sorted ${where} A–Z` }[mode]);
   }
   function openTidyMenu() {
     const m = $('#tidyMenu'), r = $('#bTidy').getBoundingClientRect();
@@ -2228,7 +2223,6 @@ body.diving #grid { opacity: .25; }
   function removeYours(c) {
     store.custom = (Array.isArray(store.custom) ? store.custom : []).filter(x => x !== c);
     renderYours(); persistNow();
-    toast('Removed from your colors');
   }
   function openColorMenu() {
     if (!sel || !doc.nodes[sel]) return toast('Select an idea first, then pick its color');
@@ -2268,7 +2262,6 @@ body.diving #grid { opacity: .25; }
     if (!ids.length) return;
     snap(); ids.forEach(k => { delete N(k).color; }); sync();
     $('#bInherit').disabled = true;
-    toast(ids.length > 1 ? `${ids.length} ideas now follow their branch color` : 'Now follows its branch color');
   });
 
   $('#bChild').addEventListener('click', () => addChild(sel || doc.root));
@@ -2276,7 +2269,7 @@ body.diving #grid { opacity: .25; }
   $('#bParent').addEventListener('click', () => addParent(sel));
   $('#bFree').addEventListener('click', addFreeCenter);
   $('#bBox').addEventListener('click', () => setBoxMode(!boxMode));
-  $('#bLink').addEventListener('click', () => linkFrom ? (endLinking(), toast('Linking cancelled')) : startLinking(sel));
+  $('#bLink').addEventListener('click', () => linkFrom ? endLinking() : startLinking(sel));
   document.querySelectorAll('#linkBar [data-dir]').forEach(b => b.addEventListener('click', () => setLinkDir(b.dataset.dir)));
   $('#bFlip').addEventListener('click', flipLink);
   $('#bLabel').addEventListener('click', () => editLabel(selLink));
@@ -2417,12 +2410,10 @@ body.diving #grid { opacity: .25; }
     markDirty(id);
     openMap(id); closeDrawer();
     sel = doc.root; refreshSel(); startEdit(doc.root);
-    toast('New map. Name your center, then press Tab to branch out.');
   }
   function deleteMap(id) { deleteMaps([id]); }
   function deleteMaps(ids) {
     ids = ids.filter(id => store.maps[id]); if (!ids.length) return;
-    const name = ids.length === 1 ? (store.maps[ids[0]].name || 'map') : '';
     const now = Date.now(); confirmDel = null;
     for (const id of ids) { delete store.maps[id]; delete lastSaved[id]; store.tomb[id] = now; markDirty(id); }
     if (!store.maps[store.current]) {
@@ -2430,14 +2421,14 @@ body.diving #grid { opacity: .25; }
       const rest = Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
       if (rest.length) openMap(rest[0]); else { const nid = uid(); store.maps[nid] = blankMap(); openMap(nid); }
     }
-    persistNow(); renderDrawer(); toast(ids.length === 1 ? `Deleted “${name}”` : `Deleted ${ids.length} maps`);
+    persistNow(); renderDrawer();
   }
 
   /* ---------- logbook: export / import ---------- */
   function outline(id = doc.root, d = 0) { const n = N(id); return '  '.repeat(d) + '- ' + n.text.replace(/\n+/g, ' ') + '\n' + n.kids.map(k => outline(k, d + 1)).join(''); }
   async function copyText(s, label) {
     const ta = $('#logText'); ta.value = s;
-    try { await navigator.clipboard.writeText(s); toast(label + ' copied'); }
+    try { await navigator.clipboard.writeText(s); }
     catch (e) { ta.focus(); ta.select(); toast('Text is selected below. Press Ctrl/⌘ C to copy.'); }
   }
   $('#bCopyJson').addEventListener('click', () => copyText(JSON.stringify({ app: 'mindsea', version: 1, name: plain(N(doc.root).text), map: doc }, null, 2), 'JSON'));
@@ -2495,7 +2486,7 @@ body.diving #grid { opacity: .25; }
     if (!n) return toast('No Mindsea maps found in that backup');
     markDirty(first);   // schedules one upload for all of them
     openMap(first); closeModals();
-    toast((n === 1 ? `Opened “${store.maps[first].name}”.` : `Brought back ${n} maps. Find them all under Maps.`) + cutNote(cut));
+    if (cut) toast(cutNote(cut).trim());
   }
 
   /* ---------- save to device ---------- */
@@ -2521,24 +2512,23 @@ body.diving #grid { opacity: .25; }
     if (labelEditing) commitLabel();
     persistNow();
     if (dl) {
-      try { await dl.save({ filename, data }); toast('Saved to your device'); }
+      try { await dl.save({ filename, data }); }
       catch (e) {
         const c = e && e.code;
-        if (c === 'declined') toast('Save cancelled');
-        else if (c === 'rate_limited') toast('A save is already waiting for you. Try again in a moment.');
+        if (c === 'declined') return;   // they cancelled: nothing to say
+        if (c === 'rate_limited') toast('A save is already waiting for you. Try again in a moment.');
         else toast('Saving files is not available here. Use Maps › Import / copy › Copy JSON instead.');
       }
       return;
     }
     if (!inArtifact) {
-      // The save picker resolves only after the user presses Save, so the message waits for it.
       if (window.showSaveFilePicker) {
         try {
           const h = await window.showSaveFilePicker({ suggestedName: filename });
           const w = await h.createWritable(); await w.write(data); await w.close();
-          toast('Saved to your device'); return;
+          return;
         } catch (e) {
-          if (e && e.name === 'AbortError') { toast('Save cancelled'); return; }
+          if (e && e.name === 'AbortError') return;
           // Blocked here (e.g. inside a frame): fall back to a plain download below.
         }
       }
@@ -2714,7 +2704,7 @@ body.diving #grid { opacity: .25; }
     const id = uid(); store.maps[id] = { name: plain(d.nodes[d.root].text) || 'Imported map', created: Date.now(), updated: Date.now(), data: d };
     markDirty(id);
     openMap(id, { tidy: layout });
-    closeModals(); toast(`Opened “${store.maps[id].name}” with ${Object.keys(d.nodes).length} ideas.` + cutNote(cut));
+    closeModals(); if (cut) toast(cutNote(cut).trim());
   }
   $('#bLoadText').addEventListener('click', () => importText($('#logText').value));
   $('#fileLabel').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileIn').click(); } });
@@ -2790,7 +2780,7 @@ body.diving #grid { opacity: .25; }
     tourLabel();
   }
   // decided once at load, after we know whether a session is being restored or this is a guest
-  async function tourBoot(cloudReady, firstVisit) {
+  async function tourBoot(cloudReady) {
     const settled = await Promise.race([cloudReady.then(() => true, () => true), new Promise(r => setTimeout(() => r(false), 4000))]);
     await new Promise(r => setTimeout(r, 0));
     if (tourStep >= 0) return;   // they already opened it from Help
@@ -2806,7 +2796,6 @@ body.diving #grid { opacity: .25; }
     if (plan === 'show') tourStart(0);
     else if (plan === 'resume') tourStart(Math.min(resume.step | 0, TOUR.length - 1));
     else if (plan === 'offer') toast('You left the tour halfway. Press ? then Resume tour to pick it up.');
-    else if (!firstVisit) toast('Welcome back. Your sea is where you left it.');
   }
   const anim = (name, extra) => `animation-name:${name};${extra || ''}`;
   const PINK = PALETTE[0][1], CORAL = PALETTE[1][1], KELP = PALETTE[2][1];   // the first two branch colors nextColor() hands out
@@ -3461,7 +3450,6 @@ body.diving #grid { opacity: .25; }
       subscribe();
       await pullAll();
       checkAi(u.id); checkTerms();
-      if (event === 'SIGNED_IN') toast(`Signed in as ${u.email || 'you'}. Your maps now sync across devices.`);
     } finally { cloud.starting = false; }
   }
   function teardown() {
@@ -3515,7 +3503,6 @@ body.diving #grid { opacity: .25; }
     for (const k in views) { views[k].x = N(k).x; views[k].y = N(k).y; }
     Object.assign(cam, keepCam); camGoal = null;
     persistNow({ baseline: true });   // laying it out on screen isn't an edit
-    toast('Updated with changes from another device');
   }
   function dropLocal(id, remote) {
     delete store.maps[id]; delete lastSaved[id];
@@ -3715,7 +3702,7 @@ body.diving #grid { opacity: .25; }
       if (!$('#drawer').hidden) renderDrawer();
       const n = ids.length, up = ids.every(id => !store.syncDirty[id]);
       if (!$('#guestModal').hidden) closeModals();
-      toast(`${n === 1 ? '1 map' : n + ' maps'} added to your account.${up ? '' : ' They’ll upload when you’re back online.'}`);
+      if (!up) toast(`${n === 1 ? 'That map' : 'Those maps'} will upload when you’re back online.`);
     } finally { b.disabled = false; }
   }
   // take away the signed-out copy of each added map that the server now has
@@ -3881,7 +3868,7 @@ body.diving #grid { opacity: .25; }
   requestAnimationFrame(frame);
   readTry();
   const cloudReady = initCloud();
-  setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
+  setTimeout(() => tourBoot(cloudReady), 600);
   window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js

@@ -11,7 +11,7 @@ Run [bulk-delete.test.js](bulk-delete.test.js). It adds three throwaway maps nam
 | 3 | Click one again | Unpicked; "1 selected" |
 | 4 | All, then None | All picks every map and becomes None; None clears |
 | 5 | Pick the 3 test maps (one open), Delete 3 → Cancel | Confirm shows "Delete 3 maps?", Cancel focused; Cancel goes back, maps kept, still picked |
-| 6 | Delete 3 → Delete | The 3 are gone, each in `store.tomb`; select mode off; toast "Deleted 3 maps"; another map is open |
+| 6 | Delete 3 → Delete | The 3 are gone, each in `store.tomb`; select mode off; no toast; another map is open |
 | 7 | Select, then Esc | Leaves select mode; drawer still open. Esc again closes it |
 | 8 | Close and reopen the drawer while selecting | Opens in normal mode |
 | 9 | By hand, signed in | Deleted maps disappear on another device after sync |

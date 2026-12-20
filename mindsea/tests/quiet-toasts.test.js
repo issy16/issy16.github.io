@@ -68,10 +68,35 @@
   // 8 by hand
   results.push({ ok: null, name: '8 by hand: expand shows Thinking…, then no Added toast' });
 
+  // 9
+  await select(byText('a')); quiet(); await key('Delete', {}, document.body); const tDel = toasted(), gone = !byText('a');
+  check('9 Delete one idea: gone, no toast', gone && !tDel, { gone, toast: tDel });
+
+  // 10
+  quiet(); await key('z', { metaKey: true }, document.body); const tU = toasted(), back = !!byText('a');
+  quiet(); await key('z', { metaKey: true, shiftKey: true }, document.body); const tR = toasted(), again = !byText('a');
+  check('10 Undo / Redo: work, no toast', back && again && !tU && !tR, { back, again, tU, tR });
+
+  // 11
+  await select(byText(center)); quiet(); await tidyItem('cleanup'); const tC = toasted();
+  quiet(); await tidyItem('sort'); const tS = toasted();
+  check('11 Tidy Clean up / Sort: no toast', !tC && !tS, { tC, tS });
+
+  // 12
+  await select(byText('A')); quiet(); $('#bLink').click(); await wait(); const hint = toasted();
+  quiet(); await key('Escape', {}, document.body); const tEsc = toasted();
+  check('12 Link: hint shows; Esc cancels with no toast', /tap the idea/.test(hint) && !tEsc, { hint, tEsc });
+
+  // 13 (source check: needs files, a clipboard, sign-in or a second device)
+  const gonePhrases = ["toast('Undone')", "toast('Redone')", 'Attached to “', "toast('Link removed')", "toast('Linking cancelled')", "ideas selected. Drag any", 'Cleaned up ${where}', "toast('Removed from your colors')", 'New map. Name your center', 'Deleted “${name}”', "toast(label + ' copied')", "Saved to your device", "toast('Save cancelled')", 'Brought back ${n} maps', 'with ${Object.keys(d.nodes).length} ideas', 'Welcome back. Your sea', 'Your maps now sync across devices', 'Updated with changes from another device', 'added to your account', 'Grouped ${ids.length} ideas', "now follow their branch color"];
+  const left = gonePhrases.filter(t => src.includes(t));
+  check('13 No "done" toasts left in the page', !left.length && src.includes('Undo brings them back') && src.includes('cutNote(cut)'), left);
+
   // clean up: delete the test map
   $('#bMaps').click(); await wait(); $('#bPick').click(); await wait();
   const row = $$('#mapList .mapbtn').find(b => b.querySelector('strong').textContent === 'zz-quiet-toasts');
-  if (row) { row.click(); await wait(); $('#bPickDel').click(); await wait(); $('#bPickYes').click(); await wait(300); }
+  if (row) { row.click(); await wait(); $('#bPickDel').click(); await wait(); quiet(); $('#bPickYes').click(); await wait(300); }
+  check('14 Delete a map: no toast', !!row && !toasted(), { toast: toasted() });
   if (!$('#drawer').hidden) { $('#bCloseDrawer').click(); await wait(); }
 
   window.quietToastsResults = results;
