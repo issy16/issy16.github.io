@@ -311,9 +311,10 @@ body.diving #grid { opacity: .25; }
 #delMapModal #delMapAsk, #delAcctAsk { color: var(--ink); font-size: 15px; }
 #delAcctModal .mbox { max-width: 420px; }
 #delAcctMsg:empty { display: none; }
-.facts { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font-size: 13.5px; color: var(--muted); }
 .agree { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
-.mbox a { color: var(--pink-ink); text-underline-offset: 3px; }
+.mbox a, .mbox .linkish { color: var(--pink-ink); text-underline-offset: 3px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+.switch { font-size: 14px; }
 #termsModal .mbox, #aiAskModal .mbox { max-width: 420px; }
 #termsAsk, #aiAsk { color: var(--ink) !important; font-size: 15px !important; }
 #termsMsg:empty { display: none; }
@@ -686,8 +687,8 @@ body.diving #grid { opacity: .25; }
     <h2 id="syncTitle">Sync</h2>
 
     <div class="sstep" data-step="off">
-      <p>Keep your maps in sync across devices. New here? Your account is created the first time you sign in.</p>
-      <div class="row"><button class="key on" id="bGoogle" type="button">Continue with Google</button><button class="key" id="bNoAccount" type="button" data-close>Continue without an account</button></div>
+      <p id="syncLead"></p>
+      <div class="row"><button class="key on" id="bGoogle" type="button">Sign in with Google</button><button class="key" id="bNoAccount" type="button" data-close>Continue without an account</button></div>
       <div class="sstep" id="emailSignIn" hidden>
         <p class="subhead">Or get a sign-in link by email</p>
         <form class="row" id="emailForm">
@@ -695,13 +696,8 @@ body.diving #grid { opacity: .25; }
           <button class="key" type="submit">Email me a link</button>
         </form>
       </div>
-      <p class="subhead">Your data</p>
-      <ul class="facts">
-        <li>We store your email, your Google name and photo link, and the maps you sync.</li>
-        <li>Other users can’t see your maps. The site owner technically can.</li>
-        <li>Maps already in this browser stay here until you choose.</li>
-      </ul>
-      <p class="agree">By signing in you agree to the <a href="terms/" target="_blank" rel="noopener">Terms</a>. See how your data is handled in the <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+      <p class="switch"><span id="syncSwitchQ"></span> <button class="linkish" id="bSwitchMode" type="button"></button></p>
+      <p class="agree">By continuing, you agree to the <a href="terms/" target="_blank" rel="noopener">Terms</a> and acknowledge the <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     </div>
 
     <div class="sstep" data-step="on" hidden>
@@ -3405,14 +3401,21 @@ body.diving #grid { opacity: .25; }
   function renderSyncPanel() {
     const step = cloud.user ? 'on' : 'off'; $('#emailSignIn').hidden = !EMAIL_SIGN_IN;
     document.querySelectorAll('#syncModal .sstep').forEach(el => { if (el.dataset.step) el.hidden = el.dataset.step !== step; });
-    $('#syncTitle').textContent = step === 'on' ? 'Sync is on' : 'Sign in';
+    const up = syncMode === 'signup';   // the same Google sign-in either way: a new Google account gets a Mindsea account
+    $('#syncTitle').textContent = step === 'on' ? 'Sync is on' : up ? 'Create an account' : 'Sign in';
+    $('#syncLead').textContent = up ? 'Save your maps to an account and open them on any device.' : 'Welcome back. Sign in to get your maps on any device.';
+    $('#bGoogle').textContent = up ? 'Sign up with Google' : 'Sign in with Google';
+    $('#syncSwitchQ').textContent = up ? 'Already have an account?' : 'New to Mindsea?';
+    $('#bSwitchMode').textContent = up ? 'Sign in' : 'Create an account';
     if (step === 'on') {
       const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
       $('#syncWho').textContent = `Signed in as ${cloud.user.email || 'you'}. ${cloud.state === 'offline' ? 'Offline right now: changes will upload when the connection is back.' : 'Your maps are in step across your devices' + (when ? ` (last checked ${when}).` : '.')}`;
     }
   }
+  let syncMode = 'signin';   // the header says Sign in, so the dialog opens there; "Create an account" is one click away
   function openSync() {
     if (editing && !commitEdit()) return;
+    syncMode = 'signin'; syncMsg('');
     renderSyncPanel(); openModalEl('#syncModal');
     const f = $('#syncModal .sstep:not([hidden]) input[type=email]'); if (f && f.offsetParent) setTimeout(() => f.focus(), 30);
   }
@@ -3427,7 +3430,7 @@ body.diving #grid { opacity: .25; }
     if (!code) return '';
     const desc = (h.get('error_description') || q.get('error_description') || '').replace(/\+/g, ' ');
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    if (/otp_expired/.test(code) || /expired|invalid/i.test(desc)) return 'This sign-in link has expired or was already used. ' + (EMAIL_SIGN_IN ? 'Request a new one below.' : 'Continue with Google instead.');
+    if (/otp_expired/.test(code) || /expired|invalid/i.test(desc)) return 'This sign-in link has expired or was already used. ' + (EMAIL_SIGN_IN ? 'Request a new one below.' : 'Sign in with Google instead.');
     if (code === 'access_denied') return 'Sign-in was cancelled or not allowed. Try again.';
     return 'Sign-in didn’t work. Try again.';   // never echo text from the address bar: anyone can craft that link
   }
@@ -3729,6 +3732,7 @@ body.diving #grid { opacity: .25; }
   }
 
   $('#bSync').addEventListener('click', openSync);
+  $('#bSwitchMode').addEventListener('click', () => { syncMode = syncMode === 'signup' ? 'signin' : 'signup'; syncMsg(''); renderSyncPanel(); $('#bGoogle').focus(); });
   $('#bGoogle').addEventListener('click', async () => {
     if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
     persistNow(); tourAway(); markAgreed(); busy(true, 'Opening Google…');

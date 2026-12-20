@@ -1,6 +1,6 @@
 # Signing in, Terms and Privacy Policy
 
-**Sign-in dialog:** One dialog for new and returning people, "Sign in". It offers Google, lists what is stored and who can see it, says that signing in means agreeing to the Terms, and links to both policies (new tab). **Continue without an account** closes it.
+**Sign-in dialog:** the usual two screens. The header's Sign in opens **Sign in** ("Sign in with Google", "New to Mindsea? Create an account"); the link switches to **Create an account** ("Sign up with Google", "Already have an account? Sign in") and back. Both go through the same Google sign-in, so a new Google account gets a Mindsea account from either screen and an existing one just signs in. Both say "By continuing, you agree to the Terms and acknowledge the Privacy Policy", with links (new tab). What is stored and who can see it is left to the Privacy Policy, with no separate list in the dialog. **Continue without an account** closes it.
 
 **Email sign-in is hidden** until the site has its own domain and custom SMTP: Supabase's built-in sender only reaches the project's own team. The domain is issy16.com (Cloudflare). It receives mail only, through Email Routing; sending needs an SMTP provider set up in Supabase first. Then set `EMAIL_SIGN_IN` to `true` in `index.html`.
 
@@ -19,9 +19,11 @@ Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http:
 
 | # | Do | Expected |
 |---|---|---|
-| 1 | Open Sign in | The dialog above; focus on Continue with Google; links to both policies |
+| 1a | Click Sign in in the header | Sign in, Sign in with Google, "New to Mindsea? Create an account" |
+| 1b | Click the link, then again | Create an account, Sign up with Google, "Already have an account? Sign in"; focus on the Google button; back to Sign in |
+| 1 | Open the dialog | Sign in; no "Your data" list; focus on Sign in with Google; links to both policies |
 | 2 | Look for email sign-in | Hidden |
-| 3 | Continue with Google | The mark is left, then Google opens |
+| 3 | Sign in with Google | The mark is left, then Google opens |
 | 3b | Continue without an account | Closes; nothing else changes |
 | 4 | Come back signed in | The two rows are sent, without user or time; no question; mark gone |
 | 5 | The same, but saving fails | No question; the mark stays |
