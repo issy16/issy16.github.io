@@ -2984,10 +2984,10 @@ body.diving #grid { opacity: .25; }
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
   const EMAIL_SIGN_IN = false;   // turn on once custom SMTP is set up in Supabase: its own sender only reaches the project's team
   // The date on terms/. A new date asks everyone signed in to agree again, so only change it when what people agree to changes.
-  const TERMS = '2026-12-18', AGREED_KEY = 'mindsea:agreed';
+  const TERMS = '2026-12-20', AGREED_KEY = 'mindsea:agreed';
   // privacy/ has its own version number and effective date (both shown on the page; they must match). A new version doesn't ask anyone again:
   // people are asked only when TERMS changes, so a privacy change that affects what is collected, why, or who receives it needs a new TERMS date too.
-  const PRIVACY = { version: '0.0.1', effective: '2026-12-19' };
+  const PRIVACY = { version: '0.0.1', effective: '2026-12-20' };
   const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false };
   // AI is for the owner, and for visitors with a try-out link (Expand, and Search while tryout.search is on). The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
