@@ -55,7 +55,7 @@
   // 3
   const want = { bLink: ['L', 'L'], bFold: ['F', 'F'], bColors: ['C', 'C'], bDel: ['Del', 'Delete'],
     bUndo: ['Ctrl/⌘ Z'], bRedo: ['Ctrl/⌘ Shift Z'], bMaps: ['M', 'M'], bSearch: ['/', '/'],
-    bAuto: ['A', 'A'], bDive: ['D', 'D'], bHelp: ['?', '?'] };
+    bAuto: ['A', 'A'], bFit: ['0', '0'], bDive: ['D', 'D'], bHelp: ['?', '?'] };
   const bad3 = Object.entries(want).filter(([id, [t, k]]) => { const b = document.getElementById(id); return !b || b.dataset.tip !== t || (k && b.getAttribute('aria-keyshortcuts') !== k); }).map(([id]) => id);
   const titled = $$('.topbar button, .dock button').filter(b => !b.classList.contains('sw') && b.hasAttribute('title')).map(b => b.id);   // color swatches keep their color name
   check('3 Hover titles are the key only, aria-keyshortcuts in place; Sign in has none; no native title on bar buttons', !bad3.length && !titled.length && !$('#bSync').dataset.tip, { bad: bad3, titled });

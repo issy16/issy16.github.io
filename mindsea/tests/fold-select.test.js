@@ -57,9 +57,14 @@
 
   // 5
   const dts = $$('#helpModal dt').map(d => d.textContent.trim());
-  check('5 No S on Select area, no 0 on Fit, none in the shortcut list',
-    !$('#bBox kbd') && $('#bBox').textContent.trim() === 'Select area' && !$('#bFit kbd') && $('#bFit').textContent.trim() === 'Fit' && !dts.some(t => /· S$|^0 ·/.test(t)),
+  check('5 No S on Select area or in the shortcut list; Fit has no 0 badge but a "0" hover title, and the list has 0',
+    !$('#bBox kbd') && $('#bBox').textContent.trim() === 'Select area' && !$('#bFit kbd') && $('#bFit').textContent.trim() === 'Fit' && $('#bFit').dataset.tip === '0' && !dts.some(t => /· S$/.test(t)) && dts.some(t => /^0 ·/.test(t)),
     { box: $('#bBox').textContent, fit: $('#bFit').textContent, dts: dts.filter(t => /S|0/.test(t)) });
+
+  // 5b
+  const fitWas = $('#world').style.transform; $('#world').style.transform = 'translate(-3000px, -3000px) scale(0.2)';
+  await key('0', {}, document.body); await wait(800);
+  check('5b 0 fits the map again', $('#world').style.transform !== 'translate(-3000px, -3000px) scale(0.2)', { now: $('#world').style.transform, was: fitWas });
 
   // 6
   await key('Escape', {}, document.body); await key('s', {}, document.body);
