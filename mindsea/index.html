@@ -317,6 +317,8 @@ body.diving #grid { opacity: .25; }
 .switch { font-size: 14px; }
 #termsModal .mbox, #aiAskModal .mbox { max-width: 420px; }
 #termsAsk, #aiAsk { color: var(--ink) !important; font-size: 15px !important; }
+#termsWhat { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font-size: 14px; color: var(--ink); }
+#termsWhen { font-size: 12.5px !important; }
 #termsMsg:empty { display: none; }
 .linkish { background: none; border: 0; padding: 0; color: var(--pink-ink); font: 13px var(--body); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
 
@@ -752,13 +754,17 @@ body.diving #grid { opacity: .25; }
 
 <div class="modal" id="termsModal" hidden>
   <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-describedby="termsAsk">
-    <h2 id="termsTitle">Terms and privacy</h2>
-    <p id="termsAsk">Mindsea now has <a href="terms/" target="_blank" rel="noopener">Terms</a> and a <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a>. Your maps are unchanged. Do you agree to the Terms?</p>
+    <h2 id="termsTitle">Terms and Privacy update</h2>
+    <p id="termsAsk">We’ve updated our <a href="terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    <ul id="termsWhat" hidden></ul>
+    <p id="termsAgree"></p>
+    <p id="termsWhen"></p>
     <div class="row">
-      <button class="key on" id="bTermsYes" type="button">Agree</button>
+      <button class="key on" id="bTermsYes" type="button">Accept &amp; Continue</button>
       <button class="key" id="bTermsOut" type="button">Sign out</button>
     </div>
     <p class="syncmsg" id="termsMsg" role="status" aria-live="polite"></p>
+    <p class="agree" id="termsMore" hidden>Your maps stay as they are; changes wait in this browser until you accept. You can still <button class="linkish" id="bTermsSave" type="button">save all your maps</button>, <button class="linkish" id="bTermsDel" type="button">delete your account</button> or email <a href="mailto:privacy@issy16.com">privacy@issy16.com</a>.</p>
   </div>
 </div>
 
@@ -2092,7 +2098,7 @@ body.diving #grid { opacity: .25; }
     }
     const openModal = document.querySelector('.modal:not([hidden])');
     if (openModal) {
-      if (e.key === 'Escape') { e.preventDefault(); closeModals(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); if (!(openModal.id === 'termsModal' && cloud.legalHold)) closeModals(); return; }   // required Terms: Accept or Sign out
       if (e.key === 'Tab') {
         const f = [...openModal.querySelectorAll('a[href], button, input, textarea, [tabindex]')].filter(el => !el.disabled && !el.hidden && el.offsetParent !== null);
         if (f.length) {
@@ -2987,7 +2993,7 @@ body.diving #grid { opacity: .25; }
   function openModalEl(s) { if (editing && !commitEdit()) return; lastFocus = document.activeElement; const m = $(s); m.hidden = false; const f = m.querySelector('button'); if (f) f.focus(); }
   function closeModals() { document.querySelectorAll('.modal').forEach(m => m.hidden = true); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   document.querySelectorAll('.modal').forEach(m => {
-    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); });
+    m.addEventListener('click', e => { if ((e.target === m && !(m.id === 'termsModal' && cloud.legalHold)) || e.target.closest('[data-close]')) closeModals(); });
   });
 
   /* ---------- cloud sync (website only) ---------- */
@@ -2998,12 +3004,11 @@ body.diving #grid { opacity: .25; }
   // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
   const EMAIL_SIGN_IN = false;   // turn on once custom SMTP is set up in Supabase: its own sender only reaches the project's team
-  // The date on terms/. A new date asks everyone signed in to agree again, so only change it when what people agree to changes.
+  // The dates on terms/ and privacy/ (and the number on privacy/). They must match the newest rows in public.legal_documents, which decide
+  // who is asked again: accept (Terms), acknowledge (Privacy Policy) or none (an editorial change). Publish the row and the page together.
   const TERMS = '2026-12-20', AGREED_KEY = 'mindsea:agreed';
-  // privacy/ has its own version number and effective date (both shown on the page; they must match). A new version doesn't ask anyone again:
-  // people are asked only when TERMS changes, so a privacy change that affects what is collected, why, or who receives it needs a new TERMS date too.
   const PRIVACY = { version: '0.0.1', effective: '2026-12-20' };
-  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false };
+  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false, legal: null, legalHold: false };
   // AI is for the owner, and for visitors with a try-out link (Expand, and Search while tryout.search is on). The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
   const finder = { timer: null, running: false, seq: 0, left: 0 };   // search by meaning, see below
@@ -3462,12 +3467,13 @@ body.diving #grid { opacity: .25; }
     try {
       if (fromGuest) { switchStore(u.id); cloud.askGuest = u.id; }
       subscribe();
+      await checkTerms();   // before the first upload: if new Terms are due, uploads wait for them
       await pullAll();
-      checkAi(u.id); checkTerms();
+      checkAi(u.id);
     } finally { cloud.starting = false; }
   }
   function teardown() {
-    setAi(false); cloud.pulledFor = null; cloud.askGuest = null; cloud.termsDue = false;
+    setAi(false); cloud.pulledFor = null; cloud.askGuest = null; cloud.termsDue = false; cloud.legal = null; cloud.legalHold = false;
     if (cloud.channel) { try { cloud.sb.removeChannel(cloud.channel); } catch (e) {} cloud.channel = null; }
     clearTimeout(cloud.pushT);
   }
@@ -3562,36 +3568,73 @@ body.diving #grid { opacity: .25; }
     if (!cloud.termsDue && !guest) return;
     if (open) closeModals();
     if (!cloud.termsDue) return askGuest();
-    cloud.termsDue = false; termsMsg(''); openModalEl('#termsModal');   // closed without an answer: asked again next visit
+    if (!cloud.legalHold) cloud.termsDue = false;   // a privacy notice is shown once a visit; required Terms come back until accepted
+    termsMsg(''); renderLegal(); openModalEl('#termsModal');
   }
-  /* Agreeing to the Terms. Continuing from the sign-in dialog is agreeing: it leaves a mark in this browser, and the account's row
-     is written once the person is back and signed in. Accounts with no row for these Terms are asked once per visit. */
+  /* Terms and Privacy Policy. Each has its own versions in public.legal_documents; legal_pending() says what this account still has to do:
+     accept new Terms (required: uploads wait here, and the server refuses map writes until then), or acknowledge a new Privacy Policy
+     (a notice, not consent: features that need consent ask for it themselves). Editorial versions ask nobody.
+     Continuing from the sign-in dialog is agreeing: it leaves a mark in this browser, and the rows are written once the person is signed in.
+     Asked on every sign-in and restored session. Declining never touches the maps: Sign out, save them, or delete the account. */
   function termsMsg(text, warn) { const el = $('#termsMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
   function markAgreed() { try { localStorage.setItem(AGREED_KEY, TERMS); } catch (e) {} }
-  async function saveTerms() {
-    const { error } = await cloud.sb.from('policy_acceptances').upsert([{ document: 'terms', version: TERMS, action: 'accepted' }, { document: 'privacy', version: PRIVACY.effective, doc_version: PRIVACY.version, action: 'acknowledged' }], { onConflict: 'user_id,document,version', ignoreDuplicates: true });   // the server adds who and when
+  const DOCS = { terms: ['Terms of Service', 'terms/'], privacy: ['Privacy Policy', 'privacy/'] };
+  const longDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const legalRows = due => ['terms', 'privacy'].map(d => due.find(p => p.document === d)).filter(Boolean)
+    .map(p => p.document === 'terms' ? { document: 'terms', version: p.version, action: 'accepted' } : { document: 'privacy', version: p.version, doc_version: p.label || null, action: 'acknowledged' });
+  async function readPending() { const { data, error } = await cloud.sb.rpc('legal_pending'); return error || !Array.isArray(data) ? null : data; }
+  async function saveLegal(due) {   // the server adds who and when, and refuses a version that was never published
+    const { error } = await cloud.sb.from('policy_acceptances').upsert(legalRows(due), { onConflict: 'user_id,document,version', ignoreDuplicates: true });
     if (!error) try { localStorage.removeItem(AGREED_KEY); } catch (e) {}
     return !error;
+  }
+  function setLegal(due) {
+    cloud.legal = due && due.length ? due : null; cloud.termsDue = !!cloud.legal;
+    const was = cloud.legalHold; cloud.legalHold = !!(cloud.legal && cloud.legal.some(p => p.update_action === 'accept'));
+    if (was && !cloud.legalHold) pushDirty();   // accepted: the changes that waited go up now
   }
   async function checkTerms() {
     const uidNow = cloud.user && cloud.user.id; if (!uidNow) return;
     try {
+      const due = await readPending();
+      if (!due || !cloud.user || cloud.user.id !== uidNow) return;   // couldn't tell: ask nothing now; the server still refuses map writes while Terms are due
       let mark = null; try { mark = localStorage.getItem(AGREED_KEY); } catch (e) {}
-      if (mark === TERMS) return void await saveTerms();   // if that fails, the mark stays for the next visit
-      const { data, error } = await cloud.sb.from('policy_acceptances').select('version').eq('user_id', uidNow).eq('document', 'terms');
-      if (error || !Array.isArray(data) || !cloud.user || cloud.user.id !== uidNow || data.some(r => r.version >= TERMS)) return;
-      cloud.termsDue = true; askNext();
+      if (!due.length) { if (mark) try { localStorage.removeItem(AGREED_KEY); } catch (e) {} return setLegal(null); }
+      if (mark === TERMS && await saveLegal(due)) return setLegal(null);   // just agreed in the sign-in dialog
+      setLegal(due); askNext();
+      if (mark === TERMS) termsMsg('Couldn’t save your agreement. Check your connection and try again.', true);
     } catch (e) {}
   }
+  function renderLegal() {
+    const items = ['terms', 'privacy'].map(d => (cloud.legal || []).find(p => p.document === d)).filter(Boolean), both = items.length > 1, must = cloud.legalHold;
+    if (!items.length) return;
+    $('#termsTitle').textContent = both ? 'Terms and Privacy update' : items[0].document === 'terms' ? 'Terms of Service update' : 'Privacy Policy update';
+    const ask = $('#termsAsk'); ask.textContent = 'We’ve updated our ';
+    items.forEach((p, i) => { if (i) ask.append(' and '); const a = document.createElement('a'); a.href = DOCS[p.document][1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = DOCS[p.document][0]; ask.append(a); });
+    ask.append('.');
+    const what = $('#termsWhat');
+    what.replaceChildren(...items.filter(p => p.summary).map(p => { const li = document.createElement('li'); if (both) { const b = document.createElement('b'); b.textContent = DOCS[p.document][0] + ': '; li.append(b); } li.append(p.summary); return li; }));
+    what.hidden = !what.children.length;
+    $('#termsAgree').textContent = !must ? 'This is a notice. Acknowledging it is not consent to any new use of your data.'
+      : both ? 'By accepting, you agree to the updated Terms of Service and acknowledge the updated Privacy Policy.' : 'By accepting, you agree to the updated Terms of Service.';
+    const dates = [...new Set(items.map(p => p.version))];
+    $('#termsWhen').textContent = dates.length === 1 ? 'Effective ' + longDate(dates[0]) : items.map(p => DOCS[p.document][0] + ' effective ' + longDate(p.version)).join(' · ');
+    $('#bTermsYes').textContent = must ? 'Accept & Continue' : 'Acknowledge & Continue';
+    $('#termsMore').hidden = !must;
+  }
   async function agreeTerms() {
-    const b = $('#bTermsYes'); b.disabled = true; termsMsg('');
-    let ok = false; try { ok = await saveTerms(); } catch (e) {} b.disabled = false;
+    const b = $('#bTermsYes'), due = cloud.legal; if (!due) return closeModals();
+    b.disabled = true; termsMsg('');
+    let ok = false; try { ok = await saveLegal(due); } catch (e) {} b.disabled = false;
     if (!ok) return termsMsg('Couldn’t save that. Check your connection and try again.', true);
-    closeModals(); askNext();
+    let next = null; try { next = await readPending(); } catch (e) {}
+    if (next && next.length) { setLegal(next); renderLegal(); return termsMsg('This was updated while you were reading. Here is the newest version.'); }
+    setLegal(null); closeModals(); askNext();
   }
   // resolves once every queued change has been tried; callers that must know can await it
   function pushDirty() {
     if (!cloud.user || !cloud.sb) return Promise.resolve();
+    if (cloud.legalHold) { askNext(); return Promise.resolve(); }   // new Terms are due: changes wait in this browser, and the question comes back
     if (cloud.pulledFor !== cloud.user.id) return Promise.resolve();   // never upload before this device has seen the server's copy: a stale map would overwrite a newer edit or deletion
     if (cloud.pushing) { cloud.again = true; return cloud.pushP; }
     if (saveT) persistNow();
@@ -3754,6 +3797,8 @@ body.diving #grid { opacity: .25; }
   $('#bSignOut').addEventListener('click', signOut);
   $('#bTermsYes').addEventListener('click', agreeTerms);
   $('#bTermsOut').addEventListener('click', signOut);
+  $('#bTermsSave').addEventListener('click', () => { closeModals(); saveAll(); setTimeout(askNext, 400); });
+  $('#bTermsDel').addEventListener('click', () => { closeModals(); askDeleteAccount(); });
   $('#bAiYes').addEventListener('click', () => { const id = aiAskFor; tryout.aiOk = true; saveTry(); closeModals(); expandIdea(id); });
   $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
   document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
@@ -3883,7 +3928,7 @@ body.diving #grid { opacity: .25; }
   readTry();
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, setLegal, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();
