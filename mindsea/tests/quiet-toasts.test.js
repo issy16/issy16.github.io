@@ -44,11 +44,11 @@
 
   // 3
   quiet(); await tidyItem('foldall');
-  check('3 Fold all with nothing to fold still says so', toasted() === 'Nothing left to fold', { toast: toasted() });
+  check('3 Unfold all (the same item, now reading Unfold all): unfolds, no toast', !!byText('A1') && !toasted(), { toast: toasted() });
 
   // 4
-  quiet(); await tidyItem('unfold');
-  check('4 Unfold all: unfolds, no toast', !!byText('A1') && !toasted(), { toast: toasted() });
+  await select(byText('a')); quiet(); await tidyItem('foldall');
+  check('4 Fold all with nothing to fold still says so', toasted() === 'Nothing left to fold', { toast: toasted() });
 
   // 5
   const autoWas = $('#bAuto').getAttribute('aria-pressed');
@@ -88,9 +88,9 @@
   check('12 Link: hint shows; Esc cancels with no toast', /tap the idea/.test(hint) && !tEsc, { hint, tEsc });
 
   // 13 (source check: needs files, a clipboard, sign-in or a second device)
-  const gonePhrases = ["toast('Undone')", "toast('Redone')", 'Attached to “', "toast('Link removed')", "toast('Linking cancelled')", "ideas selected. Drag any", 'Cleaned up ${where}', "toast('Removed from your colors')", 'New map. Name your center', 'Deleted “${name}”', "toast(label + ' copied')", "Saved to your device", "toast('Save cancelled')", 'Brought back ${n} maps', 'with ${Object.keys(d.nodes).length} ideas', 'Welcome back. Your sea', 'Your maps now sync across devices', 'Updated with changes from another device', 'added to your account', 'Grouped ${ids.length} ideas', "now follow their branch color"];
+  const gonePhrases = ["toast('Undone')", "toast('Redone')", 'Attached to “', "toast('Link removed')", "toast('Linking cancelled')", "ideas selected. Drag any", 'Cleaned up ${where}', "toast('Removed from your colors')", 'New map. Name your center', 'Deleted “${name}”', "toast(label + ' copied')", "Saved to your device", "toast('Save cancelled')", 'Brought back ${n} maps', 'with ${Object.keys(d.nodes).length} ideas', 'Welcome back. Your sea', 'Your maps now sync across devices', 'Updated with changes from another device', 'added to your account', 'Grouped ${ids.length} ideas', "now follow their branch color", 'Undo brings them back', 'Drag across the sea to select'];
   const left = gonePhrases.filter(t => src.includes(t));
-  check('13 No "done" toasts left in the page', !left.length && src.includes('Undo brings them back') && src.includes('cutNote(cut)'), left);
+  check('13 No "done" toasts left in the page', !left.length && src.includes('cutNote(cut)'), left);
 
   // clean up: delete the test map
   $('#bMaps').click(); await wait(); $('#bPick').click(); await wait();
