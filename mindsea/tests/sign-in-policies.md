@@ -36,7 +36,7 @@ Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http:
 | 9a | Read the privacy page's headings | The twelve numbered sections (Introduction and Scope … Contact Information), the same in both languages |
 | 9b | Read the privacy page's AI part | Search is open to try-out visitors; it sends the question and ideas to Voyage AI (MongoDB), which may use them to improve its models and can't give them back; both languages |
 | 9c | Read the privacy page's provider list | Cloudflare hosts mindsea.issy16.com and GitHub hosts issy16.github.io; both languages |
-| 9d | Read the privacy page's security and rights parts | Administrative access is limited to operation, maintenance, support, security and legal duties; user content is not end-to-end encrypted; the MCP connector is covered; account deletion is by email, no in-app option; both languages |
+| 9d | Read the privacy page's security and rights parts | Administrative access is limited to operation, maintenance, support, security and legal duties; user content is not end-to-end encrypted; the MCP connector is covered; accounts can be deleted with “Delete account” in the Account menu; try-out records are deleted after 90 days; both languages |
 | 10 | By hand: sign in with Google on the live site | Rows appear in `policy_acceptances` with the right time |
 | 11 | By hand: cancel at Google | Back on the page, signed out, maps unchanged |
 | 12 | By hand, phone width | Dialogs and both pages fit, nothing scrolls sideways |
