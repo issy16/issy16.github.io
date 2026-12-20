@@ -14,27 +14,50 @@
   const open = q => !$(q).hidden, shown = el => !!el && el.getClientRects().length > 0;
   const key = k => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
 
-  let have = [], sent = [], opts = null, saveFails = false, readFails = false, oauth = 0, markAtGoogle = null;
+  let have = [], sent = [], opts = null, saveFails = false, readFails = false, oauth = 0, markAtGoogle = null, mapWrites = 0, onSave = null, outs = 0;
+  // published versions, as in supabase/migrations/20261220120000_legal_documents.sql; legal_pending() below follows the same rules
+  const PUBLISHED = [
+    { document: 'terms', version: '2026-12-18', label: null, update_action: 'accept', summary: 'The first Terms of Service.' },
+    { document: 'terms', version: '2026-12-20', label: null, update_action: 'none', summary: 'The date changed; the text did not.' },
+    { document: 'privacy', version: '2026-12-18', label: null, update_action: 'acknowledge', summary: 'The first Privacy Policy.' },
+    { document: 'privacy', version: '2026-12-20', label: '0.0.1', update_action: 'acknowledge', summary: 'Rewritten in full.' },
+  ];
+  let docs = PUBLISHED.slice();
+  const pending = () => ['terms', 'privacy'].flatMap(d => {
+    const mine = docs.filter(x => x.document === d).sort((a, b) => b.version.localeCompare(a.version)), need = mine.find(x => x.update_action !== 'none');
+    if (!need || have.some(a => a.document === d && a.version >= need.version)) return [];
+    return [{ document: d, version: mine[0].version, label: mine[0].label, update_action: need.update_action, summary: need.summary }];
+  });
   const fakeSb = {
-    auth: { signInWithOAuth: async () => { oauth++; markAtGoogle = localStorage.getItem(MARK); return { error: null }; }, signOut: async () => ({ error: null }) },
+    auth: { signInWithOAuth: async () => { oauth++; markAtGoogle = localStorage.getItem(MARK); return { error: null }; }, signOut: async () => { outs++; return { error: null }; } },
     functions: { invoke: async () => ({ data: null, error: {} }) }, removeChannel() {},
+    rpc: async fn => fn === 'legal_pending' && !readFails ? { data: pending(), error: null } : { data: null, error: { message: 'no' } },
     from: t => {
       const terms = t === 'policy_acceptances';
       const b = { select: () => b, eq: () => b, in: () => b, maybeSingle: async () => ({ data: null, error: null }),
         then: (x, c) => Promise.resolve(terms && readFails ? { data: null, error: { message: 'no' } } : { data: terms ? have : [], error: null }).then(x, c),
-        upsert: async (rows, o) => { if (!terms) return { error: null }; if (saveFails) return { error: { message: 'no' } }; sent.push(...rows); opts = o; return { error: null }; } };
+        upsert: async (rows, o) => {
+          if (!terms) { if (t === 'maps') mapWrites++; return { error: null }; }
+          if (saveFails) return { error: { message: 'no' } };
+          sent.push(...rows); have.push(...rows); opts = o; if (onSave) { const f = onSave; onSave = null; f(); } return { error: null };
+        } };
       return b;
     },
   };
   const mapOf = name => ({ name, created: 1, updated: 900, data: { root: 'r', nodes: { r: { id: 'r', text: name, kids: [], x: 0, y: 0 } }, links: [] } });
   const guest = maps => { S.switchStore('zz-elsewhere'); localStorage.setItem('mindsea:v1', JSON.stringify({ current: Object.keys(maps)[0] || null, maps, auto: true, syncDirty: {}, tomb: {} })); S.switchStore(null); };
   const signIn = async ({ mark = false, rows = [], ask = null } = {}) => {
-    key('Escape'); sent = []; saveFails = readFails = false; have = rows; cloud.termsDue = false;
+    S.setLegal(null); closeAll(); sent = []; saveFails = readFails = false; have = rows.slice(); mapWrites = 0; onSave = null; cloud.termsDue = false;
     if (mark) localStorage.setItem(MARK, S.TERMS); else localStorage.removeItem(MARK);
     localStorage.setItem(ACCT, JSON.stringify({ current: 'zzA', maps: { zzA: mapOf('Mine') }, auto: true, syncDirty: {}, tomb: {} }));
     S.switchStore(UID); cloud.sb = fakeSb; cloud.user = { id: UID, email: 'test@example.com' }; cloud.pulledFor = null; cloud.askGuest = ask;
   };
-  const signOut = () => { clearTimeout(cloud.pushT); cloud.user = null; cloud.pulledFor = null; cloud.askGuest = null; cloud.termsDue = false; key('Escape'); S.switchStore(null); S.setCloud('off'); };
+  const closeAll = () => document.querySelectorAll('.modal').forEach(m => m.hidden = true);
+  const signOut = () => { clearTimeout(cloud.pushT); S.setLegal(null); cloud.user = null; cloud.pulledFor = null; cloud.askGuest = null; cloud.termsDue = false; closeAll(); S.switchStore(null); S.setCloud('off'); };
+  const both20 = [{ document: 'terms', version: '2026-12-20' }, { document: 'privacy', version: '2026-12-20' }];
+  const view = () => [$('#termsTitle').textContent, $('#bTermsYes').textContent, $('#termsWhen').textContent].join('|');
+  const docLinks = () => [...document.querySelectorAll('#termsAsk a')].map(a => a.getAttribute('href') + a.target).join();
+  const edit = async () => { if (cloud.pulledFor !== UID) { await S.pull(); await wait(); closeAll(); } const st = S.store(), id = st.current; st.maps[id].updated = Date.now(); st.syncDirty[id] = 1; await S.push(); await wait(); };
   const isRows = () => JSON.stringify(sent) === JSON.stringify([{ document: 'terms', version: S.TERMS, action: 'accepted' }, { document: 'privacy', version: S.PRIVACY.effective, doc_version: S.PRIVACY.version, action: 'acknowledged' }]) && !!opts && opts.ignoreDuplicates === true;
 
   try {
@@ -60,32 +83,68 @@
     $('#bNoAccount').click(); await wait();
     check('3b Continue without an account closes it', !open('#syncModal') && !cloud.user, null);
 
-    // 4-5
+    // 4-5: new account, agreeing in the sign-in dialog
     await signIn({ mark: true }); await S.checkTerms(); await wait();
-    check('4 Back from signing in: both rows sent, no user or time in them, no question, mark gone', isRows() && !open('#termsModal') && localStorage.getItem(MARK) === null, sent);
+    check('4 New account back from signing in: both newest versions recorded, no user or time in them, no question, mark gone', isRows() && !open('#termsModal') && localStorage.getItem(MARK) === null && !cloud.legalHold, sent);
     await signIn({ mark: true }); saveFails = true; await S.checkTerms(); await wait();
-    check('5 Saving fails: no question, the mark stays', !sent.length && !open('#termsModal') && localStorage.getItem(MARK) === S.TERMS, null);
+    check('5 Saving fails: the question opens and says so, the mark stays, uploads wait', open('#termsModal') && /Couldn’t save your agreement/.test($('#termsMsg').textContent) && localStorage.getItem(MARK) === S.TERMS && cloud.legalHold, $('#termsMsg').textContent);
 
-    // 6
-    await signIn(); await S.checkTerms(); await wait();
-    const asked = open('#termsModal'), focus = document.activeElement.id; key('Escape'); await S.pull(); await wait();
-    check('6 No row: asked once; Esc closes it until the next visit', asked && focus === 'bTermsYes' && !open('#termsModal') && !sent.length, { asked, focus });
-    await signIn(); await S.checkTerms(); await wait(); saveFails = true; $('#bTermsYes').click(); await wait();
-    check('6b Agree but saving fails: stays open and says so', open('#termsModal') && /Couldn’t save/.test($('#termsMsg').textContent) && !$('#bTermsYes').disabled, $('#termsMsg').textContent);
-    saveFails = false; $('#bTermsYes').click(); await wait();
-    check('6c Agree: both rows sent, closed', isRows() && !open('#termsModal'), sent);
+    // 6: a returning account that has the old versions: only the privacy notice, which can wait
+    const old = [{ document: 'terms', version: '2026-12-18' }, { document: 'privacy', version: '2026-12-18' }];
+    await signIn({ rows: old }); await S.checkTerms(); await wait();
+    const v6 = view(), focus = document.activeElement.id, notice = $('#termsAgree').textContent, sum = $('#termsWhat').textContent, more = shown($('#termsMore'));
+    check('6 Returning, outdated privacy only: "Privacy Policy update", Acknowledge & Continue, the date, what changed, a link, not consent; uploads not held', v6 === 'Privacy Policy update|Acknowledge & Continue|Effective 20 December 2026' && focus === 'bTermsYes' && docLinks() === 'privacy/_blank' && /Rewritten in full/.test(sum) && /not consent/.test(notice) && !more && !cloud.legalHold, { v6, focus, notice });
+    await edit();
+    check('6a Uploads go on while the notice is open', mapWrites > 0, mapWrites);
+    key('Escape'); await S.pull(); await wait();
+    check('6b Esc closes it until the next visit', !open('#termsModal') && !sent.length, null);
+    await signIn({ rows: old }); await S.checkTerms(); await wait(); $('#bTermsYes').click(); await wait();
+    check('6c Acknowledge: only the privacy row, with its number; closes', JSON.stringify(sent) === JSON.stringify([{ document: 'privacy', version: '2026-12-20', doc_version: '0.0.1', action: 'acknowledged' }]) && !open('#termsModal'), sent);
 
-    // 7
-    const asks = async (rows, broken) => { await signIn({ rows }); readFails = !!broken; await S.checkTerms(); await wait(); return open('#termsModal'); };
-    check('7 This version or a later one: no question', !(await asks([{ version: S.TERMS }])) && !(await asks([{ version: '2099-01-01' }])), null);
-    check('7b Only an older version: asks', await asks([{ version: '2020-01-01' }]), null);
-    check('7c The table can’t be read: no question', !(await asks([], true)), null);
+    // 7: nothing to do
+    const asks = async (rows, broken) => { await signIn({ rows }); readFails = !!broken; await S.checkTerms(); await wait(); return open('#termsModal') || cloud.legalHold; };
+    check('7 Up to date: no question', !(await asks(both20)), null);
+    docs = PUBLISHED.concat([{ document: 'terms', version: '2026-12-28', label: null, update_action: 'none', summary: '' }, { document: 'privacy', version: '2026-12-28', label: '0.0.2', update_action: 'none', summary: '' }]);
+    check('7b Minor revisions of both: no question', !(await asks(both20)), null);
+    docs = PUBLISHED.slice();
+    check('7c The check can’t be read: no question, nothing held', !(await asks([], true)), null);
 
-    // 8
-    signOut(); guest({ zzG: mapOf('Made here') });
-    await signIn({ ask: UID }); cloud.termsDue = true; await S.pull(); await wait();
+    // 8: material Terms update: required
+    docs = PUBLISHED.concat([{ document: 'terms', version: '2027-01-10', label: null, update_action: 'accept', summary: 'New rules for shared maps.' }]);
+    await signIn({ rows: both20 }); await S.checkTerms(); await wait();
+    const v8 = view();
+    check('8 Outdated Terms: "Terms of Service update", Accept & Continue, Sign out, the date, what changed, a link; save, delete and contact stay reachable', v8 === 'Terms of Service update|Accept & Continue|Effective 10 January 2027' && $('#bTermsOut').textContent === 'Sign out' && docLinks() === 'terms/_blank' && /shared maps/.test($('#termsWhat').textContent) && /agree to the updated Terms of Service\.$/.test($('#termsAgree').textContent) && shown($('#bTermsSave')) && shown($('#bTermsDel')) && !!$('#termsMore a[href^="mailto:"]'), v8);
+    key('Escape'); await wait(); const escOk = open('#termsModal'); $('#termsModal').click(); await wait();
+    check('8a It can’t be dismissed: Esc and clicking outside leave it open', escOk && open('#termsModal'), null);
+    closeAll(); await edit();
+    check('8b Until accepted, changes wait in this browser and the question comes back', mapWrites === 0 && open('#termsModal') && Object.keys(S.store().syncDirty).length > 0, mapWrites);
+    saveFails = true; $('#bTermsYes').click(); await wait();
+    check('8c Accept but saving fails: stays open, says so, uploads still wait', open('#termsModal') && /Couldn’t save/.test($('#termsMsg').textContent) && cloud.legalHold && mapWrites === 0, $('#termsMsg').textContent);
+    saveFails = false; $('#bTermsYes').click(); await wait(300);
+    check('8d Accept: the Terms row is recorded, it closes, and the waiting change goes up', JSON.stringify(sent) === JSON.stringify([{ document: 'terms', version: '2027-01-10', action: 'accepted' }]) && !open('#termsModal') && !cloud.legalHold && mapWrites === 1, { sent, mapWrites });
+
+    // 8e-8f: both documents, and an update published while the dialog is open
+    docs = PUBLISHED.concat([{ document: 'terms', version: '2027-01-10', label: null, update_action: 'accept', summary: 'New rules for shared maps.' }, { document: 'privacy', version: '2027-01-10', label: '0.1.0', update_action: 'acknowledge', summary: 'A new storage provider.' }]);
+    await signIn({ rows: both20 }); await S.checkTerms(); await wait();
+    const v8e = view(), agree8e = $('#termsAgree').textContent, links8e = docLinks();
+    onSave = () => docs.push({ document: 'terms', version: '2027-02-01', label: null, update_action: 'accept', summary: 'A later change.' });
+    $('#bTermsYes').click(); await wait();
+    check('8e Both outdated: "Terms and Privacy update", both links, accept covers both and records both', v8e === 'Terms and Privacy update|Accept & Continue|Effective 10 January 2027' && links8e === 'terms/_blank,privacy/_blank' && /acknowledge the updated Privacy Policy/.test(agree8e) && sent.length === 2 && sent[1].doc_version === '0.1.0', { v8e, sent });
+    const v8f = view();
+    check('8f Published while it was open: stays open with the newest version and says so', open('#termsModal') && v8f === 'Terms of Service update|Accept & Continue|Effective 1 February 2027' && /updated while you were reading/.test($('#termsMsg').textContent) && cloud.legalHold, v8f);
+    $('#bTermsYes').click(); await wait();
+    check('8g Accept the newest: closes', !open('#termsModal') && !cloud.legalHold && sent.some(r => r.version === '2027-02-01'), null);
+
+    // 8h: declining
+    await signIn({ rows: both20 }); await S.checkTerms(); await wait(); docs.length = 0; docs.push(...PUBLISHED);
+    const writesBefore = mapWrites, outsBefore = outs; $('#bTermsOut').click(); await wait(300);
+    check('8h Sign out instead: signs out, nothing recorded, no map written or deleted', outs === outsBefore + 1 && !open('#termsModal') && !sent.length && mapWrites === writesBefore, { outs, mapWrites });
+
+    // 8i: maps made while signed out wait for the Terms
+    docs = PUBLISHED.slice(); signOut(); guest({ zzG: mapOf('Made here') });
+    await signIn({ rows: [], ask: UID }); await S.checkTerms(); await S.pull(); await wait();
     const first = open('#termsModal') && !open('#guestModal'); $('#bTermsYes').click(); await wait();
-    check('8 Terms first, then "Add your maps?"', first && !open('#termsModal') && open('#guestModal'), { first });
+    check('8i Terms first, then "Add your maps?"', first && !open('#termsModal') && open('#guestModal'), { first });
     signOut();
 
     // 9
