@@ -5,7 +5,7 @@
 - **Still shown:** an import says only how many long ideas were cut; maps added at sign-in while offline say they'll upload when you're back online; "Thinking…" while AI works and "Signing out…" when sign-out is slow, since otherwise nothing shows it's working.
 - **AI Expand:** no "Added n ideas" toast; the "Thinking…" toast goes away when the new ideas glide in. When nothing was added, the toast still gives Claude's reason.
 - **Fold all / Unfold all:** no "Folded n branches" / "Unfolded n ideas" toast. "Nothing left to fold" still shows, since nothing moves then.
-- **Auto:** turning Auto on or off (button or A) shows no toast; the button's on/off look says it. Its tooltip is **Auto arrange**. Dragging an idea while Auto is on still turns it off with a toast, since that change isn't something you clicked.
+- **Auto:** turning Auto on or off (button or A) shows no toast; the button's on/off look says it. Its name is **Auto arrange**, and its hover title (after about 1 s, see [toolbar-titles.md](toolbar-titles.md)) reads **Auto arrange (A)**. Dragging an idea while Auto is on still turns it off with a toast, since that change isn't something you clicked.
 
 The Tidy menu's Clean up and Arrange have no tooltips. Their second lines read **Keep your layout** and **Apply the default layout**.
 
@@ -18,7 +18,7 @@ Run [quiet-toasts.test.js](quiet-toasts.test.js). It builds a map named `zz-quie
 | 3 | Tidy → Unfold all (the same item, now reading Unfold all) | A1 shows; no toast |
 | 4 | Select a (no branches), Tidy → Fold all | Toast "Nothing left to fold" |
 | 5 | Press A twice | No toast either time; Auto back where it was |
-| 6 | Look at the Auto button | Tooltip (`title`) "Auto arrange" |
+| 6 | Look at the Auto button | Named "Auto arrange"; hover title "Auto arrange (A)" |
 | 7 | Open Tidy, look at Clean up and Arrange | No `title`; second lines "Keep your layout" and "Apply the default layout" |
 | 8 | By hand (owner): expand an idea | "Thinking…" shows, then goes away as the ideas glide in; no "Added" toast |
 | 9 | Select a, press Delete | a is gone; no toast |

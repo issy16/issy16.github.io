@@ -362,7 +362,7 @@ body.diving #grid { opacity: .25; }
 .drawer.picking .mapbtn.picked strong::before { content: "■ "; color: var(--pink-ink); }
 .pickbar { align-items: center; }
 /* full map title for a title cut off with an ellipsis: shows at once on hover or focus (fixed, so the list's overflow can't clip it) */
-#mapTip { position: fixed; z-index: 40; max-width: min(300px, calc(100vw - 16px)); padding: 6px 9px; background: var(--panel); border: 1.5px solid var(--pink-2); border-radius: 4px; color: var(--ink); font: 600 13px/1.4 var(--mono); overflow-wrap: anywhere; pointer-events: none; box-shadow: 3px 3px 0 var(--pink-3); }
+#mapTip, #hoverTip { position: fixed; z-index: 40; max-width: min(300px, calc(100vw - 16px)); padding: 6px 9px; background: var(--panel); border: 1.5px solid var(--pink-2); border-radius: 4px; color: var(--ink); font: 600 13px/1.4 var(--mono); overflow-wrap: anywhere; pointer-events: none; box-shadow: 3px 3px 0 var(--pink-3); }
 .mapcount { display: inline-flex; align-items: center; gap: 8px; }
 .mapcount .key { padding: 3px 7px; font-size: 10px; }
 .pickbar span { flex: 1; min-width: 0; font-family: var(--label); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
@@ -549,16 +549,16 @@ body.diving #grid { opacity: .25; }
   <div class="topbar-inner">
     <div class="brand"><span class="dots"><i></i><i></i><i></i></span><b>MINDSEA</b><span class="mapname" id="mapName"></span><span class="status" aria-live="polite"><span class="tstat" id="countTxt">0 ideas</span><span class="tstat" id="saveTxt">Saved</span></span></div>
     <nav class="menu" aria-label="Map controls">
-      <button class="key" id="bMaps" type="button">Maps <kbd>M</kbd></button>
-      <button class="key search-only" id="bSearch" type="button">Search <kbd>/</kbd></button>
+      <button class="key" id="bMaps" type="button" data-tip="Maps (M)" aria-keyshortcuts="M">Maps</button>
+      <button class="key search-only" id="bSearch" type="button" data-tip="Search (/)" aria-keyshortcuts="/">Search</button>
       <button class="key" id="bTidy" type="button" aria-haspopup="menu" aria-expanded="false">Tidy ▾</button>
       <button class="key" id="bFit" type="button">Fit</button>
-      <button class="key on" id="bAuto" type="button" aria-pressed="true" title="Auto arrange">Auto <kbd>A</kbd></button>
-      <button class="key" id="bDive" type="button" aria-pressed="false">Dive mode <kbd>D</kbd></button>
+      <button class="key on" id="bAuto" type="button" aria-pressed="true" aria-label="Auto arrange" data-tip="Auto arrange (A)" aria-keyshortcuts="A">Auto</button>
+      <button class="key" id="bDive" type="button" aria-pressed="false" data-tip="Dive mode (D)" aria-keyshortcuts="D">Dive mode</button>
       <button class="key dl" id="bExport" type="button" aria-haspopup="menu" aria-expanded="false">Save as ▾</button>
       <button class="key" id="bAccount" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account" hidden><svg class="pico" viewBox="0 0 7 7" aria-hidden="true"><path d="M2 0h3v1h1v2h-1v1h-3v-1h-1v-2h1z M1 5h5v1h1v1h-7v-1h1z"/></svg><span class="acl">Account ▾</span></button>
-      <button class="key" id="bSync" type="button" title="Sync your maps across devices">Sign in</button>
-      <button class="key" id="bHelp" type="button" aria-label="Keyboard shortcuts">?</button>
+      <button class="key" id="bSync" type="button" data-tip="Sync your maps across devices">Sign in</button>
+      <button class="key" id="bHelp" type="button" aria-label="Keyboard shortcuts" data-tip="Keyboard shortcuts (?)" aria-keyshortcuts="?">?</button>
     </nav>
   </div>
 </header>
@@ -570,22 +570,21 @@ body.diving #grid { opacity: .25; }
 <section class="dock panel chrome" aria-label="Node tools">
   <div class="panel-label"><span id="dockName">Click an idea to select it</span></div>
   <div class="dock-row">
-    <button class="key on" id="bChild" type="button">+ Branch <kbd>Tab</kbd></button>
+    <button class="key on" id="bChild" type="button">+ Child <kbd>Tab</kbd></button>
     <button class="key needsel" id="bSib" type="button">+ Sibling <kbd>Enter</kbd></button>
     <button class="key needsel" id="bParent" type="button">+ Parent <kbd>Shift Tab</kbd></button>
     <button class="key nosel" id="bFree" type="button">+ Free idea <kbd>N</kbd></button>
-    <button class="key needsel" id="bEdit" type="button">Edit <kbd>Space</kbd></button>
-    <button class="key needsel" id="bLink" type="button">Link <kbd>L</kbd></button>
-    <button class="key needsel" id="bFold" type="button">Fold <kbd>F</kbd></button>
-    <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand <kbd>E</kbd><span class="tip" id="expandTip" role="tooltip"><span class="tip-head"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand</span><span class="tip-body"><svg class="tip-pv" viewBox="0 0 92 64" aria-hidden="true"><rect class="pv-n" x="2" y="25" width="30" height="14" rx="3"/><path class="pv-l" d="M32 32 C44 32 44 10 56 10"/><path class="pv-l" d="M32 32 H56"/><path class="pv-l" d="M32 32 C44 32 44 54 56 54"/><rect class="pv-g" x="56" y="4" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="26" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="48" width="32" height="12" rx="3"/></svg><span class="tip-txt"><span class="tip-t">See where this idea could go.</span> <span class="tip-b">AI reads your map and adds new branches here.</span></span></span></span></button>
+    <button class="key needsel" id="bLink" type="button" data-tip="Link (L)" aria-keyshortcuts="L">Link</button>
+    <button class="key needsel" id="bFold" type="button" data-tip="Fold (F)" aria-keyshortcuts="F">Fold</button>
+    <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip" aria-keyshortcuts="E"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand<span class="tip" id="expandTip" role="tooltip"><span class="tip-head"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand (E)</span><span class="tip-body"><svg class="tip-pv" viewBox="0 0 92 64" aria-hidden="true"><rect class="pv-n" x="2" y="25" width="30" height="14" rx="3"/><path class="pv-l" d="M32 32 C44 32 44 10 56 10"/><path class="pv-l" d="M32 32 H56"/><path class="pv-l" d="M32 32 C44 32 44 54 56 54"/><rect class="pv-g" x="56" y="4" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="26" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="48" width="32" height="12" rx="3"/></svg><span class="tip-txt"><span class="tip-t">See where this idea could go.</span> <span class="tip-b">AI reads your map and adds new branches here.</span></span></span></span></button>
     <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area</button>
     <span class="sep needsel"></span>
     <div class="swatches needsel" id="swatches" role="group" aria-label="Branch color"></div>
-    <button class="key needsel" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false">More <kbd>C</kbd></button>
+    <button class="key needsel" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false" data-tip="More colors (C)" aria-keyshortcuts="C">More</button>
     <span class="sep"></span>
-    <button class="key" id="bUndo" type="button" aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
-    <button class="key" id="bRedo" type="button" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
-    <button class="key danger needsel" id="bDel" type="button">Delete <kbd>Del</kbd></button>
+    <button class="key" id="bUndo" type="button" aria-label="Undo" data-tip="Undo (Ctrl/⌘ Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
+    <button class="key" id="bRedo" type="button" aria-label="Redo" data-tip="Redo (Ctrl/⌘ Shift Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
+    <button class="key danger needsel" id="bDel" type="button" data-tip="Delete (Del)" aria-keyshortcuts="Delete">Delete</button>
   </div>
 </section>
 
@@ -610,7 +609,7 @@ body.diving #grid { opacity: .25; }
   <button class="tm" type="button" role="menuitem" data-mode="cleanup"><b>Clean up <kbd>T</kbd></b><small>Keep your layout</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="arrange"><b>Arrange <kbd>Shift T</kbd></b><small>Apply the default layout</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="sort" title="Order ideas by name, then arrange."><b>Sort A–Z</b></button>
-  <button class="tm" type="button" role="menuitem" data-mode="foldall"><b><span class="fa-label">Fold all</span> <kbd>U</kbd></b></button>
+  <button class="tm" type="button" role="menuitem" data-mode="foldall"><b><span class="fa-label">Fold all</span> <kbd>Shift F</kbd></b></button>
 </div>
 
 <div class="colormenu panel" id="colorMenu" hidden role="dialog" aria-label="Colors">
@@ -642,6 +641,7 @@ body.diving #grid { opacity: .25; }
 </div>
 
 <div id="mapTip" role="tooltip" hidden></div>
+<div id="hoverTip" role="tooltip" hidden></div>
 <aside class="drawer panel" id="drawer" hidden aria-label="Your maps">
   <div class="panel-label"><span class="hot">Maps</span><span class="mapcount"><span id="mapCount"></span><button class="key" id="bPick" type="button">Select</button></span></div>
   <ul class="maplist" id="mapList"></ul>
@@ -813,11 +813,11 @@ body.diving #grid { opacity: .25; }
       <dt>Del / Backspace</dt><dd>Delete the idea and its branches</dd>
       <dt>Arrow keys</dt><dd>Move between ideas</dd>
       <dt>1 – 6 · C</dt><dd>Quick colors · Open all colors, including your own</dd>
-      <dt>U</dt><dd>Fold or unfold all: the selected branch, or the whole map</dd>
       <dt>D</dt><dd>Dive mode: focus one thought and let the rest fade</dd>
       <dt>T</dt><dd>Clean up: snap to the grid and fix overlaps, keeping your layout</dd>
       <dt>Shift + T</dt><dd>Arrange fresh. Both work around the selected idea, or the whole map when nothing is selected</dd>
       <dt>F</dt><dd>Fold or unfold the selected idea</dd>
+      <dt>Shift + F</dt><dd>Fold or unfold all: the selected branch, or the whole map</dd>
       <dt>A · M</dt><dd>Auto-arrange · Maps</dd>
       <dt class="search-only">/</dt><dd class="search-only">Search every map by meaning</dd>
       <dt>Ctrl/⌘ Z · Shift Z</dt><dd>Undo · Redo</dd>
@@ -2132,12 +2132,11 @@ body.diving #grid { opacity: .25; }
       case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault(); nav(k); break;
       case 'l': case 'L': startLinking(sel); break;
       case 'c': case 'C': $('#colorMenu').hidden ? openColorMenu() : closeColorMenu(); break;
-      case 'u': case 'U': toggleFoldAll(); break;
       case 'n': case 'N': addFreeCenter(); break;
       case 'd': case 'D': toggleDive(); break;
       case 't': case 'T': tidyNow(e.shiftKey ? 'arrange' : 'cleanup'); break;
       case 'e': case 'E': if (canAi()) expandIdea(sel); break;
-      case 'f': case 'F': if (sel) toggleFoldSel(); else toast('Select an idea first, then press F to fold or unfold it'); break;
+      case 'f': case 'F': if (e.shiftKey) toggleFoldAll(); else if (sel) toggleFoldSel(); else toast('Select an idea first, then press F to fold or unfold it'); break;
       case 'a': case 'A': toggleAuto(); break;
       case 'm': case 'M': $('#drawer').hidden ? openDrawer() : closeDrawer(); break;
       case '/': if (canSearch()) { e.preventDefault(); openSearch(); break; }   // everyone else: the shortcut list, same as ?
@@ -2153,12 +2152,13 @@ body.diving #grid { opacity: .25; }
     document.querySelectorAll('.dock .needsel').forEach(el => { el.hidden = !has; });
     document.querySelectorAll('.dock .nosel').forEach(el => { el.hidden = has; });
     $('#dockName').textContent = has ? (plain(N(sel).text) || 'untitled') : 'Click an idea to select it';
-    ['#bSib', '#bEdit', '#bFold', '#bDel', '#bLink'].forEach(s => $(s).disabled = !has);
+    ['#bSib', '#bFold', '#bDel', '#bLink'].forEach(s => $(s).disabled = !has);
     const sl = selLink && linkById(selLink);
     if (sl) $('#dockName').textContent = `${plain(N(sl.a).text)} ${ARROW[sl.dir]} ${plain(N(sl.b).text)}${sl.label ? ' · ' + sl.label : ''}`;
     const ft = has ? foldTargets() : [];
     $('#bFold').disabled = !ft.length;
-    $('#bFold').innerHTML = (ft.length && ft.every(k => N(k).collapsed) ? 'Unfold' : 'Fold') + ' <kbd>F</kbd>';
+    const fl = ft.length && ft.every(k => N(k).collapsed) ? 'Unfold' : 'Fold';
+    $('#bFold').textContent = fl; $('#bFold').dataset.tip = fl + ' (F)';
     $('#bDel').disabled = !has || sel === doc.root;
     $('#bParent').disabled = !has || (msel.size < 2 && !N(sel).parent);
     if (msel.size > 1) $('#dockName').textContent = `${msel.size} ideas selected · + Parent groups them`;
@@ -2194,7 +2194,7 @@ body.diving #grid { opacity: .25; }
   }
   function openTidyMenu() {
     const m = $('#tidyMenu'), r = $('#bTidy').getBoundingClientRect();
-    // one item: Unfold all while anything in scope is folded, else Fold all (the same as U)
+    // one item: Unfold all while anything in scope is folded, else Fold all (the same as Shift F)
     m.querySelector('.fa-label').textContent = foldedIn(tidyTarget()).length ? 'Unfold all' : 'Fold all';
     m.hidden = false; $('#bTidy').classList.add('on'); $('#bTidy').setAttribute('aria-expanded', 'true');
     m.style.top = (r.bottom + 8) + 'px';
@@ -2294,7 +2294,6 @@ body.diving #grid { opacity: .25; }
   $('#bFlip').addEventListener('click', flipLink);
   $('#bLabel').addEventListener('click', () => editLabel(selLink));
   $('#bUnlink').addEventListener('click', () => removeLink(selLink));
-  $('#bEdit').addEventListener('click', () => startEdit(sel));
   $('#bFold').addEventListener('click', toggleFoldSel);
   $('#bExpand').addEventListener('click', () => expandIdea(sel));
   // Keep the tooltip card inside the window: shift it sideways when the button sits near an edge.
@@ -2346,6 +2345,30 @@ body.diving #grid { opacity: .25; }
   function setPicking(on) { picking = on; pickAsk = false; picked.clear(); confirmDel = null; renderDrawer(); }
   function openDrawer() { if (editing && !commitEdit()) return; persistNow(); confirmDel = null; picking = false; pickAsk = false; picked.clear(); renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); if (tourStep >= 0) tourPlace(); }
   function closeDrawer() { hideMapTip(); $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); if (tourStep >= 0) tourPlace(); }
+  // Hover titles for the top bar and the dock: a button's data-tip shows after the pointer rests on it
+  // (or keyboard focus stays) about 1 s. Native title's delay is the browser's, so this is our own. Not on touch.
+  const HOVER_TIP_MS = 1000;
+  {
+    const tip = $('#hoverTip'); let timer = 0, cur = null;
+    const hide = () => { clearTimeout(timer); timer = 0; cur = null; tip.hidden = true; };
+    const show = b => {
+      if (!b.isConnected || !b.dataset.tip || b.offsetParent === null) return;
+      tip.textContent = b.dataset.tip; tip.hidden = false;
+      const r = b.getBoundingClientRect(), t = tip.getBoundingClientRect(), up = !!b.closest('.dock');
+      const x = Math.max(8, Math.min(r.left + r.width / 2 - t.width / 2, innerWidth - t.width - 8));
+      let y = up ? r.top - t.height - 8 : r.bottom + 8;
+      if (y < 8 || y + t.height > innerHeight - 8) y = up ? r.bottom + 8 : r.top - t.height - 8;
+      tip.style.left = Math.round(x) + 'px'; tip.style.top = Math.round(Math.max(8, y)) + 'px';
+    };
+    const arm = b => { if (b === cur) return; hide(); if (!b) return; cur = b; timer = setTimeout(() => show(b), HOVER_TIP_MS); };
+    const target = el => el && el.closest ? el.closest('.topbar [data-tip], .dock [data-tip]') : null;
+    document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return hide(); arm(target(e.target)); });
+    document.addEventListener('pointerout', e => { if (cur && !cur.contains(e.relatedTarget)) hide(); });
+    document.addEventListener('focusin', e => { const b = target(e.target); if (b && b.matches(':focus-visible')) arm(b); });
+    document.addEventListener('focusout', e => { if (cur && e.target === cur) hide(); });
+    ['pointerdown', 'keydown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, hide, true));
+    addEventListener('blur', hide);
+  }
   // a map title cut off with "…" shows in full right away on hover or keyboard focus
   function hideMapTip() { $('#mapTip').hidden = true; }
   function showMapTip(b) {
@@ -2848,7 +2871,7 @@ body.diving #grid { opacity: .25; }
     { head: 'Name an idea', text: 'Double-click or press Space to rename it.', html: `Double-click or press ${kb('Space')} to rename it.`, target: 'root', on: 'rename',
       demo: dn('r', `<span style="position:absolute;left:10px;top:7px;${anim('t-out')}">Central idea</span><span style="${anim('t-in')}">Trip to Japan</span>`, 76, 33, PINK, anim('t-clk'), true) +
         cursor(`left:150px;top:46px;${anim('t-cur1')}`, 'grab', '30') + `<div class="kc" style="${anim('t-key')}">Space</div>` },
-    { head: 'Add a branch', text: 'Press Tab, or tap + Branch.', html: `Press ${kb('Tab')}, or tap ${kb('+ Branch', true)}.`, target: '#bChild', on: 'branch',
+    { head: 'Add a branch', text: 'Press Tab, or tap + Child.', html: `Press ${kb('Tab')}, or tap ${kb('+ Child', true)}.`, target: '#bChild', on: 'branch',
       demo: edges(edge('r', 'f', PINK, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 35, PINK, anim('t-popr')) + `<div class="kc" style="${anim('t-key')}">Tab</div>` },
     { head: 'Add a sibling', text: 'Press Enter, or tap + Sibling.', html: `Press ${kb('Enter')}, or tap ${kb('+ Sibling')}.`, target: '#bSib', on: 'sibling',
       demo: edges(edge('r', 'f'), edge('r', 't', CORAL, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL, anim('t-popd')) + `<div class="kc" style="${anim('t-key')}">Enter</div>` },
@@ -3295,7 +3318,7 @@ body.diving #grid { opacity: .25; }
       if (!labels.length) return out(tooLong.length && !skipped.length ? { error: `Each idea must be ${IDEA_MAX} characters or fewer. Nothing added.`, tooLong } : { error: 'All of those already exist in the map. Nothing added.', skipped, ...(tooLong.length ? { tooLong } : {}) }, true);
       if (!st.snapped) { if (editing) commitEdit(false, true); snap(); st.snapped = true; }
       p.collapsed = false;
-      // Same color rule as + Branch: under the center each new branch gets its own side and the least-used color;
+      // Same color rule as + Child: under the center each new branch gets its own side and the least-used color;
       // anywhere else children carry no color and inherit their branch's.
       for (const s of labels) {
         const id = addRaw(doc, p.id, s, p.id === doc.root ? { side: balanceSide(), color: nextColor() } : null);
