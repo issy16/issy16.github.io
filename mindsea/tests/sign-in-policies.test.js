@@ -41,12 +41,19 @@
     if (!$('#tour').hidden) { $('#tourSkip').click(); await wait(200); }
     cloud.sb = fakeSb;
 
+    // 1a-1b: opens on Sign in; the link switches to Create an account and back
+    $('#bSync').click(); await wait();
+    const upView = () => [$('#syncTitle').textContent, $('#bGoogle').textContent, $('#syncModal .switch').textContent.trim()].join('|');
+    check('1a Opens on Sign in, Sign in with Google, a link to Create an account', upView() === 'Sign in|Sign in with Google|New to Mindsea? Create an account', upView());
+    $('#bSwitchMode').click(); await wait(100);
+    check('1b The link switches to Create an account, and back; focus on the Google button', upView() === 'Create an account|Sign up with Google|Already have an account? Sign in' && document.activeElement === $('#bGoogle') && ($('#bSwitchMode').click(), upView().startsWith('Sign in|')), upView());
+    $('#bNoAccount').click(); await wait();
     // 1-3
     $('#bSync').click(); await wait();
     const links = [...document.querySelectorAll('#syncModal .agree a')].map(a => a.getAttribute('href') + a.target);
     const h = $('#syncTitle'), range = document.createRange(); range.selectNodeContents(h);
     const a = range.getBoundingClientRect(), x = $('#syncModal .mclose').getBoundingClientRect(), clear = a.right <= x.left || a.top >= x.bottom;   // the title and Close don't overlap
-    check('1 One dialog: title, what is stored, Terms and Privacy links, Continue without an account', open('#syncModal') && $('#syncTitle').textContent === 'Sign in' && /Google name and photo link/.test($('#syncModal .facts').textContent) && /site owner technically can/.test($('#syncModal .facts').textContent) && links.join() === 'terms/_blank,privacy/_blank' && $('#bNoAccount').textContent === 'Continue without an account' && clear && document.activeElement === $('#bGoogle'), { links, clear, focus: document.activeElement.id });
+    check('1 One dialog: Sign in, no separate data list, Terms and Privacy links, Continue without an account', open('#syncModal') && $('#syncTitle').textContent === 'Sign in' && !$('#syncModal .facts') && ![...document.querySelectorAll('#syncModal .subhead')].some(e => /your data/i.test(e.textContent)) && links.join() === 'terms/_blank,privacy/_blank' && $('#bNoAccount').textContent === 'Continue without an account' && clear && document.activeElement === $('#bGoogle'), { links, clear, focus: document.activeElement.id });
     check('2 Email sign-in is hidden', !shown($('#syncEmail')) && !/email me|link by email/i.test($('#syncModal').innerText), null);
     localStorage.removeItem(MARK); $('#bGoogle').click(); await wait();
     check('3 Continuing leaves the mark before Google opens', oauth === 1 && markAtGoogle === S.TERMS, markAtGoogle);
