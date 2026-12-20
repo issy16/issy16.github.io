@@ -2999,8 +2999,11 @@ body.diving #grid { opacity: .25; }
   // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
   const EMAIL_SIGN_IN = false;   // turn on once custom SMTP is set up in Supabase: its own sender only reaches the project's team
-  // The date on terms/ and privacy/. A new date asks everyone signed in to agree again, so only change it when what people agree to changes.
-  const TERMS = '2026-12-18', AGREED_KEY = 'mindsea:agreed';
+  // The date on terms/. A new date asks everyone signed in to agree again, so only change it when what people agree to changes.
+  const TERMS = '2026-12-20', AGREED_KEY = 'mindsea:agreed';
+  // privacy/ has its own version number and effective date (both shown on the page; they must match). A new version doesn't ask anyone again:
+  // people are asked only when TERMS changes, so a privacy change that affects what is collected, why, or who receives it needs a new TERMS date too.
+  const PRIVACY = { version: '0.0.1', effective: '2026-12-20' };
   const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false };
   // AI is for the owner, and for visitors with a try-out link (Expand, and Search while tryout.search is on). The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
@@ -3562,7 +3565,7 @@ body.diving #grid { opacity: .25; }
   function termsMsg(text, warn) { const el = $('#termsMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
   function markAgreed() { try { localStorage.setItem(AGREED_KEY, TERMS); } catch (e) {} }
   async function saveTerms() {
-    const { error } = await cloud.sb.from('policy_acceptances').upsert([{ document: 'terms', version: TERMS, action: 'accepted' }, { document: 'privacy', version: TERMS, action: 'acknowledged' }], { onConflict: 'user_id,document,version', ignoreDuplicates: true });   // the server adds who and when
+    const { error } = await cloud.sb.from('policy_acceptances').upsert([{ document: 'terms', version: TERMS, action: 'accepted' }, { document: 'privacy', version: PRIVACY.effective, doc_version: PRIVACY.version, action: 'acknowledged' }], { onConflict: 'user_id,document,version', ignoreDuplicates: true });   // the server adds who and when
     if (!error) try { localStorage.removeItem(AGREED_KEY); } catch (e) {}
     return !error;
   }
@@ -3875,7 +3878,7 @@ body.diving #grid { opacity: .25; }
   readTry();
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, TERMS, AGREED_KEY, askDeleteAccount, deleteAccount };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();

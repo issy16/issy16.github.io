@@ -35,7 +35,7 @@
     S.switchStore(UID); cloud.sb = fakeSb; cloud.user = { id: UID, email: 'test@example.com' }; cloud.pulledFor = null; cloud.askGuest = ask;
   };
   const signOut = () => { clearTimeout(cloud.pushT); cloud.user = null; cloud.pulledFor = null; cloud.askGuest = null; cloud.termsDue = false; key('Escape'); S.switchStore(null); S.setCloud('off'); };
-  const isRows = () => JSON.stringify(sent) === JSON.stringify([{ document: 'terms', version: S.TERMS, action: 'accepted' }, { document: 'privacy', version: S.TERMS, action: 'acknowledged' }]) && !!opts && opts.ignoreDuplicates === true;
+  const isRows = () => JSON.stringify(sent) === JSON.stringify([{ document: 'terms', version: S.TERMS, action: 'accepted' }, { document: 'privacy', version: S.PRIVACY.effective, doc_version: S.PRIVACY.version, action: 'acknowledged' }]) && !!opts && opts.ignoreDuplicates === true;
 
   try {
     if (!$('#tour').hidden) { $('#tourSkip').click(); await wait(200); }
@@ -85,14 +85,18 @@
     const get = async p => new DOMParser().parseFromString(await (await fetch(p + '?' + Date.now())).text(), 'text/html');
     let todo = 0;
     for (const [p, other] of [['privacy/', '../terms/'], ['terms/', '../privacy/']]) {
-      const d = await get(p), dates = [...d.querySelectorAll('time')].map(t => t.getAttribute('datetime'));
+      const d = await get(p), dates = [...d.querySelectorAll('time')].map(t => t.getAttribute('datetime')), want = p === 'privacy/' ? S.PRIVACY.effective : S.TERMS;
+      const versions = [...d.querySelectorAll('.date .version')].map(v => v.textContent);
       const ids = [...d.querySelectorAll('a[href^="#"]')].every(a => d.querySelector(a.getAttribute('href')));
-      check(`9 ${p} both languages, date matches TERMS, links work`, d.querySelector('#en h1') && d.querySelector('#zh[lang="zh-Hant"] h1') && d.querySelectorAll('#en h2').length === d.querySelectorAll('#zh h2').length && dates.length === 2 && dates.every(x => x === S.TERMS) && ids && d.querySelector(`nav a[href="${other}"]`) && d.querySelector('nav a[href="../"]') && (p !== 'privacy/' || d.querySelector('#ai')), { dates, ids });
+      check(`9 ${p} both languages, date (and privacy version) match index.html, links work`, d.querySelector('#en h1') && d.querySelector('#zh[lang="zh-Hant"] h1') && d.querySelectorAll('#en h2').length === d.querySelectorAll('#zh h2').length && dates.length === 2 && dates.every(x => x === want) && (p === 'privacy/' ? versions.length === 2 && versions.every(v => v === S.PRIVACY.version) : !versions.length) && ids && d.querySelector(`nav a[href="${other}"]`) && d.querySelector('nav a[href="../"]') && (p !== 'privacy/' || d.querySelector('#ai')), { dates, versions, ids });
       todo += d.querySelectorAll('[data-fill], [data-draft]').length;
       if (p === 'privacy/') {
         const en = d.querySelector('#en').textContent, zh = d.querySelector('#zh').textContent;
-        check('9b Privacy: Search sends to Voyage AI, which may train on it, in both languages', /Voyage AI/.test(en) && /train its AI models/.test(en) && /Voyage AI/.test(zh) && /訓練/.test(zh) && !/works only in the operator’s own account/.test(en), null);
-        check('9c Privacy: Cloudflare is named as a host, in both languages', /Cloudflare and GitHub host the website/.test(en) && /Cloudflare、GitHub/.test(zh), null);
+        const heads = q => [...d.querySelectorAll(q + ' h2')].map(h => h.textContent.replace(/^\d+\.\s*/, ''));
+        check('9a Privacy: the twelve sections, numbered the same in both languages', heads('#en').join('|') === 'Introduction and Scope|Information We Collect|How We Use Your Information|Data Security and Administrative Access|AI-Powered Features|Third-Party Service Providers|International Data Transfers|Data Retention|Your Privacy Rights|Cookies and Local Storage|Changes to This Privacy Policy|Contact Information' && heads('#zh').length === 12 && d.querySelectorAll('#en h3').length === d.querySelectorAll('#zh h3').length, heads('#en'));
+        check('9b Privacy: Search sends to Voyage AI, which may train on it, in both languages', /Voyage AI/.test(en) && /use it to improve its AI models/.test(en) && /cannot be withdrawn/.test(en) && /Voyage AI/.test(zh) && /訓練/.test(zh) && !/works only in the operator’s own account/.test(en), null);
+        check('9c Privacy: Cloudflare and GitHub are named as hosts, in both languages', /Cloudflare:\s*hosting of mindsea\.issy16\.com/.test(en) && /GitHub:\s*hosting of issy16\.github\.io/.test(en) && /Cloudflare：代管 mindsea\.issy16\.com/.test(zh) && /GitHub：代管 issy16\.github\.io/.test(zh), null);
+        check('9d Privacy: administrative access limited to set purposes, no end-to-end encryption, the MCP connector, in-app account deletion and 90-day try-out records, in both languages', /Administrative access to account information and user content is limited to purposes necessary/.test(en) && /not end-to-end encrypted/.test(en) && /Model Context Protocol/.test(en) && /“Delete account” in the Account menu/.test(en) && /Try-out usage records: deleted automatically 90 days/.test(en) && /管理者對帳號資料及使用者內容的存取，僅限於/.test(zh) && /未採用端對端加密/.test(zh) && /Model Context Protocol/.test(zh) && /帳號選單中選擇「Delete account」刪除帳號/.test(zh) && /自記錄日期起 90 天後自動刪除/.test(zh), null);
       }
     }
     if (todo) { results.todo = todo; console.warn(`TODO 9 ${todo} placeholders or draft notices left on the policy pages: don't put this live yet`); }
