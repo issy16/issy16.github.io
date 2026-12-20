@@ -57,7 +57,7 @@
   check('5 Auto on/off: no toast', !t1 && !t2 && mid !== autoWas && $('#bAuto').getAttribute('aria-pressed') === autoWas, { t1, t2 });
 
   // 6
-  check('6 Auto button: named "Auto arrange", hover title "Auto arrange (A)"', $('#bAuto').getAttribute('aria-label') === 'Auto arrange' && $('#bAuto').dataset.tip === 'Auto arrange (A)', { label: $('#bAuto').getAttribute('aria-label'), tip: $('#bAuto').dataset.tip });
+  check('6 Auto button: named "Auto arrange", hover title "A"', $('#bAuto').getAttribute('aria-label') === 'Auto arrange' && $('#bAuto').dataset.tip === 'A', { label: $('#bAuto').getAttribute('aria-label'), tip: $('#bAuto').dataset.tip });
 
   // 7
   const cu = $('#tidyMenu .tm[data-mode="cleanup"]'), ar = $('#tidyMenu .tm[data-mode="arrange"]');

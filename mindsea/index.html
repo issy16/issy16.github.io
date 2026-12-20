@@ -264,6 +264,7 @@ body.diving #grid { opacity: .25; }
 .spark { display: block; width: 10px; height: 10px; margin-right: -2px; shape-rendering: crispEdges; fill: var(--pink-ink); }
 #bExpand { position: relative; }
 .tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(calc(-50% + var(--dx, 0px))); z-index: 30; width: max-content; max-width: min(300px, 92vw); overflow: hidden; background: var(--panel); border: 1.5px solid var(--pink-2); border-radius: 4px; color: var(--ink); font: 12px/1.45 var(--body); letter-spacing: 0; text-transform: none; white-space: normal; text-align: left; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+.tip-head kbd { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0; text-transform: none; }
 .tip-head { display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--pink-3); color: var(--pink-ink); font: 11px var(--label); letter-spacing: .06em; text-transform: uppercase; }
 .tip-body { display: flex; align-items: center; gap: 10px; padding: 10px; }
 .tip-txt { display: block; }
@@ -363,6 +364,8 @@ body.diving #grid { opacity: .25; }
 .pickbar { align-items: center; }
 /* full map title for a title cut off with an ellipsis: shows at once on hover or focus (fixed, so the list's overflow can't clip it) */
 #mapTip, #hoverTip { position: fixed; z-index: 40; max-width: min(300px, calc(100vw - 16px)); padding: 6px 9px; background: var(--panel); border: 1.5px solid var(--pink-2); border-radius: 4px; color: var(--ink); font: 600 13px/1.4 var(--mono); overflow-wrap: anywhere; pointer-events: none; box-shadow: 3px 3px 0 var(--pink-3); }
+/* the toolbar hover title is a subtitle: smaller and quieter than the button label, the size of the key badges */
+#hoverTip { padding: 3px 7px; border-color: var(--line); color: var(--muted); font: 400 10px/1.3 var(--mono); box-shadow: none; white-space: nowrap; }
 .mapcount { display: inline-flex; align-items: center; gap: 8px; }
 .mapcount .key { padding: 3px 7px; font-size: 10px; }
 .pickbar span { flex: 1; min-width: 0; font-family: var(--label); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
@@ -549,16 +552,16 @@ body.diving #grid { opacity: .25; }
   <div class="topbar-inner">
     <div class="brand"><span class="dots"><i></i><i></i><i></i></span><b>MINDSEA</b><span class="mapname" id="mapName"></span><span class="status" aria-live="polite"><span class="tstat" id="countTxt">0 ideas</span><span class="tstat" id="saveTxt">Saved</span></span></div>
     <nav class="menu" aria-label="Map controls">
-      <button class="key" id="bMaps" type="button" data-tip="Maps (M)" aria-keyshortcuts="M">Maps</button>
-      <button class="key search-only" id="bSearch" type="button" data-tip="Search (/)" aria-keyshortcuts="/">Search</button>
+      <button class="key" id="bMaps" type="button" data-tip="M" aria-keyshortcuts="M">Maps</button>
+      <button class="key search-only" id="bSearch" type="button" data-tip="/" aria-keyshortcuts="/">Search</button>
       <button class="key" id="bTidy" type="button" aria-haspopup="menu" aria-expanded="false">Tidy ▾</button>
       <button class="key" id="bFit" type="button">Fit</button>
-      <button class="key on" id="bAuto" type="button" aria-pressed="true" aria-label="Auto arrange" data-tip="Auto arrange (A)" aria-keyshortcuts="A">Auto</button>
-      <button class="key" id="bDive" type="button" aria-pressed="false" data-tip="Dive mode (D)" aria-keyshortcuts="D">Dive mode</button>
+      <button class="key on" id="bAuto" type="button" aria-pressed="true" aria-label="Auto arrange" data-tip="A" aria-keyshortcuts="A">Auto</button>
+      <button class="key" id="bDive" type="button" aria-pressed="false" data-tip="D" aria-keyshortcuts="D">Dive mode</button>
       <button class="key dl" id="bExport" type="button" aria-haspopup="menu" aria-expanded="false">Save as ▾</button>
       <button class="key" id="bAccount" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account" hidden><svg class="pico" viewBox="0 0 7 7" aria-hidden="true"><path d="M2 0h3v1h1v2h-1v1h-3v-1h-1v-2h1z M1 5h5v1h1v1h-7v-1h1z"/></svg><span class="acl">Account ▾</span></button>
-      <button class="key" id="bSync" type="button" data-tip="Sync your maps across devices">Sign in</button>
-      <button class="key" id="bHelp" type="button" aria-label="Keyboard shortcuts" data-tip="Keyboard shortcuts (?)" aria-keyshortcuts="?">?</button>
+      <button class="key" id="bSync" type="button">Sign in</button>
+      <button class="key" id="bHelp" type="button" aria-label="Keyboard shortcuts" data-tip="?" aria-keyshortcuts="?">?</button>
     </nav>
   </div>
 </header>
@@ -574,17 +577,17 @@ body.diving #grid { opacity: .25; }
     <button class="key needsel" id="bSib" type="button">+ Sibling <kbd>Enter</kbd></button>
     <button class="key needsel" id="bParent" type="button">+ Parent <kbd>Shift Tab</kbd></button>
     <button class="key nosel" id="bFree" type="button">+ Free idea <kbd>N</kbd></button>
-    <button class="key needsel" id="bLink" type="button" data-tip="Link (L)" aria-keyshortcuts="L">Link</button>
-    <button class="key needsel" id="bFold" type="button" data-tip="Fold (F)" aria-keyshortcuts="F">Fold</button>
-    <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip" aria-keyshortcuts="E"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand<span class="tip" id="expandTip" role="tooltip"><span class="tip-head"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand (E)</span><span class="tip-body"><svg class="tip-pv" viewBox="0 0 92 64" aria-hidden="true"><rect class="pv-n" x="2" y="25" width="30" height="14" rx="3"/><path class="pv-l" d="M32 32 C44 32 44 10 56 10"/><path class="pv-l" d="M32 32 H56"/><path class="pv-l" d="M32 32 C44 32 44 54 56 54"/><rect class="pv-g" x="56" y="4" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="26" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="48" width="32" height="12" rx="3"/></svg><span class="tip-txt"><span class="tip-t">See where this idea could go.</span> <span class="tip-b">AI reads your map and adds new branches here.</span></span></span></span></button>
+    <button class="key needsel" id="bLink" type="button" data-tip="L" aria-keyshortcuts="L">Link</button>
+    <button class="key needsel" id="bFold" type="button" data-tip="F" aria-keyshortcuts="F">Fold</button>
+    <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip" aria-keyshortcuts="E"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand<span class="tip" id="expandTip" role="tooltip"><span class="tip-head"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand <kbd>E</kbd></span><span class="tip-body"><svg class="tip-pv" viewBox="0 0 92 64" aria-hidden="true"><rect class="pv-n" x="2" y="25" width="30" height="14" rx="3"/><path class="pv-l" d="M32 32 C44 32 44 10 56 10"/><path class="pv-l" d="M32 32 H56"/><path class="pv-l" d="M32 32 C44 32 44 54 56 54"/><rect class="pv-g" x="56" y="4" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="26" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="48" width="32" height="12" rx="3"/></svg><span class="tip-txt"><span class="tip-t">See where this idea could go.</span> <span class="tip-b">AI reads your map and adds new branches here.</span></span></span></span></button>
     <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area</button>
     <span class="sep needsel"></span>
     <div class="swatches needsel" id="swatches" role="group" aria-label="Branch color"></div>
-    <button class="key needsel" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false" data-tip="More colors (C)" aria-keyshortcuts="C">More</button>
+    <button class="key needsel" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false" data-tip="C" aria-keyshortcuts="C">More</button>
     <span class="sep"></span>
-    <button class="key" id="bUndo" type="button" aria-label="Undo" data-tip="Undo (Ctrl/⌘ Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
-    <button class="key" id="bRedo" type="button" aria-label="Redo" data-tip="Redo (Ctrl/⌘ Shift Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
-    <button class="key danger needsel" id="bDel" type="button" data-tip="Delete (Del)" aria-keyshortcuts="Delete">Delete</button>
+    <button class="key" id="bUndo" type="button" aria-label="Undo" data-tip="Ctrl/⌘ Z"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
+    <button class="key" id="bRedo" type="button" aria-label="Redo" data-tip="Ctrl/⌘ Shift Z"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
+    <button class="key danger needsel" id="bDel" type="button" data-tip="Del" aria-keyshortcuts="Delete">Delete</button>
   </div>
 </section>
 
@@ -2158,7 +2161,7 @@ body.diving #grid { opacity: .25; }
     const ft = has ? foldTargets() : [];
     $('#bFold').disabled = !ft.length;
     const fl = ft.length && ft.every(k => N(k).collapsed) ? 'Unfold' : 'Fold';
-    $('#bFold').textContent = fl; $('#bFold').dataset.tip = fl + ' (F)';
+    $('#bFold').textContent = fl;
     $('#bDel').disabled = !has || sel === doc.root;
     $('#bParent').disabled = !has || (msel.size < 2 && !N(sel).parent);
     if (msel.size > 1) $('#dockName').textContent = `${msel.size} ideas selected · + Parent groups them`;
@@ -2345,7 +2348,7 @@ body.diving #grid { opacity: .25; }
   function setPicking(on) { picking = on; pickAsk = false; picked.clear(); confirmDel = null; renderDrawer(); }
   function openDrawer() { if (editing && !commitEdit()) return; persistNow(); confirmDel = null; picking = false; pickAsk = false; picked.clear(); renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); if (tourStep >= 0) tourPlace(); }
   function closeDrawer() { hideMapTip(); $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); if (tourStep >= 0) tourPlace(); }
-  // Hover titles for the top bar and the dock: a button's data-tip shows after the pointer rests on it
+  // Hover titles for the top bar and the dock: a button's key (data-tip) shows after the pointer rests on it
   // (or keyboard focus stays) about 1 s. Native title's delay is the browser's, so this is our own. Not on touch.
   const HOVER_TIP_MS = 1000;
   {

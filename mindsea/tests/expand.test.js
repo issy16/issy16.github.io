@@ -48,7 +48,7 @@
     const card = { head: part('.tip-head'), t: part('.tip-t'), b: part('.tip-b'), preview: !!(tip && tip.querySelector('svg.tip-pv')) && tip.querySelectorAll('.pv-g').length === 3 };
     check('11 Label "AI Expand", tooltip card (AI Expand strip, preview, two lines), no native title',
       /^AI Expand$/i.test(label) && !!btn.querySelector(':scope > svg.spark') && !btn.hasAttribute('title') && tip && tip.getAttribute('role') === 'tooltip'
-        && card.head === 'AI Expand (E)' && card.t === 'See where this idea could go.' && card.b === 'AI reads your map and adds new branches here.' && card.preview && inView && (fv ? tipOn : ruleOn),
+        && card.head === 'AI Expand E' && tip.querySelector('.tip-head kbd').textContent === 'E' && card.t === 'See where this idea could go.' && card.b === 'AI reads your map and adds new branches here.' && card.preview && inView && (fv ? tipOn : ruleOn),
       { label, title: btn.getAttribute('title'), card, inView, focusVisible: fv, tipOn, ruleOn });
   }
 

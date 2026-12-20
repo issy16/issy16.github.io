@@ -43,7 +43,7 @@
     label($('#bChild')) === '+ Child Tab' && label($('#bSib')) === '+ Sibling Enter' && label($('#bParent')) === '+ Parent Shift Tab' && !$('#bEdit')
       && !$$('.dock button').some(b => /^Edit\b/i.test(label(b))) && !noKbd.length
       && label($('#bLink')) === 'Link' && label($('#bFold')) === 'Fold' && label($('#bColors')) === 'More' && label($('#bDel')) === 'Delete'
-      && $('#expandTip .tip-head').textContent.trim() === 'AI Expand (E)',
+      && $('#expandTip .tip-head').textContent.trim() === 'AI Expand E' && $('#expandTip .tip-head kbd').textContent === 'E',
     { child: label($('#bChild')), sib: label($('#bSib')), parent: label($('#bParent')), withKbd: noKbd, head: $('#expandTip .tip-head').textContent.trim() });
 
   // 2
@@ -53,30 +53,34 @@
     { withKbd: topKbd, auto: $('#bAuto').getAttribute('aria-label') });
 
   // 3
-  const want = { bLink: ['Link (L)', 'L'], bFold: ['Fold (F)', 'F'], bColors: ['More colors (C)', 'C'], bDel: ['Delete (Del)', 'Delete'],
-    bUndo: ['Undo (Ctrl/⌘ Z)'], bRedo: ['Redo (Ctrl/⌘ Shift Z)'], bMaps: ['Maps (M)', 'M'], bSearch: ['Search (/)', '/'],
-    bAuto: ['Auto arrange (A)', 'A'], bDive: ['Dive mode (D)', 'D'], bSync: ['Sync your maps across devices'], bHelp: ['Keyboard shortcuts (?)', '?'] };
+  const want = { bLink: ['L', 'L'], bFold: ['F', 'F'], bColors: ['C', 'C'], bDel: ['Del', 'Delete'],
+    bUndo: ['Ctrl/⌘ Z'], bRedo: ['Ctrl/⌘ Shift Z'], bMaps: ['M', 'M'], bSearch: ['/', '/'],
+    bAuto: ['A', 'A'], bDive: ['D', 'D'], bHelp: ['?', '?'] };
   const bad3 = Object.entries(want).filter(([id, [t, k]]) => { const b = document.getElementById(id); return !b || b.dataset.tip !== t || (k && b.getAttribute('aria-keyshortcuts') !== k); }).map(([id]) => id);
   const titled = $$('.topbar button, .dock button').filter(b => !b.classList.contains('sw') && b.hasAttribute('title')).map(b => b.id);   // color swatches keep their color name
-  check('3 Hover titles and aria-keyshortcuts in place; no native title on bar buttons', !bad3.length && !titled.length, { bad: bad3, titled });
+  check('3 Hover titles are the key only, aria-keyshortcuts in place; Sign in has none; no native title on bar buttons', !bad3.length && !titled.length && !$('#bSync').dataset.tip, { bad: bad3, titled });
 
   // 4
   over($('#bLink')); await wait(500); const early = tipShows();
   await wait(700);
   const r4 = tipShows() && tip.getBoundingClientRect(), b4 = $('#bLink').getBoundingClientRect();
-  check('4 Link: no tip at 0.5 s, "Link (L)" at ~1 s, above the button, on screen',
-    !early && tipShows() && tip.textContent === 'Link (L)' && r4.bottom <= b4.top && onScreen(r4), { early, text: tip.textContent, r4 });
+  check('4 Link: no tip at 0.5 s, "L" at ~1 s, above the button, on screen',
+    !early && tipShows() && tip.textContent === 'L' && r4.bottom <= b4.top && onScreen(r4), { early, text: tip.textContent, r4 });
+
+  // 4b
+  const tf = parseFloat(getComputedStyle(tip).fontSize), lf = parseFloat(getComputedStyle($('#bLink')).fontSize);
+  check('4b Tip is a subtitle: smaller text than the button label, muted, no pink border', tf < lf && getComputedStyle(tip).color !== getComputedStyle($('#bLink')).color && getComputedStyle(tip).borderTopColor !== getComputedStyle($('#mapTip')).borderTopColor, { tip: tf, label: lf });
 
   // 5
   over($('#bDel')); await wait(1150); const t5 = tipShows() && tip.textContent;
   out($('#bDel')); await wait(50);
-  check('5 Delete: "Delete (Del)"; gone after leaving', t5 === 'Delete (Del)' && !tipShows(), { t5 });
+  check('5 Delete: "Del"; gone after leaving', t5 === 'Del' && !tipShows(), { t5 });
 
   // 6
   over($('#bMaps')); await wait(1150);
   const r6 = tipShows() && tip.getBoundingClientRect(), b6 = $('#bMaps').getBoundingClientRect(), t6 = tip.textContent;
   $('#bMaps').dispatchEvent(new PointerEvent('pointerdown', { pointerType: 'mouse', bubbles: true }));
-  check('6 Maps: "Maps (M)" below the button, a press hides it', t6 === 'Maps (M)' && r6 && r6.top >= b6.bottom && onScreen(r6) && !tipShows(), { t6, r6 });
+  check('6 Maps: "M" below the button, a press hides it', t6 === 'M' && r6 && r6.top >= b6.bottom && onScreen(r6) && !tipShows(), { t6, r6 });
   out($('#bMaps'));
 
   // 7
@@ -85,7 +89,7 @@
 
   // 8
   await select(byText('A')); await key('f', {}, document.body); await wait(300);
-  check('8 F folds A; button "Unfold", hover title "Unfold (F)"', !byText('A1') && label($('#bFold')) === 'Unfold' && $('#bFold').dataset.tip === 'Unfold (F)', { label: label($('#bFold')), tip: $('#bFold').dataset.tip });
+  check('8 F folds A; button "Unfold", hover title still "F"', !byText('A1') && label($('#bFold')) === 'Unfold' && $('#bFold').dataset.tip === 'F', { label: label($('#bFold')), tip: $('#bFold').dataset.tip });
   await key('f', {}, document.body); await wait(300);
 
   // 9
