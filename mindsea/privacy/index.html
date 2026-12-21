@@ -14,7 +14,7 @@
 <nav aria-label="Pages"><a href="../">Mindsea</a><a href="../terms/">Terms</a><a href="#en">English</a><a href="#zh" lang="zh-Hant">繁體中文</a></nav>
 <section id="en">
 <h1>Privacy Policy</h1>
-<p class="date">Version <span class="version">0.0.1</span> · Effective <time datetime="2026-12-20">20 December 2026</time></p>
+<p class="date">Version <span class="version">0.0.2</span> · Effective <time datetime="2026-12-21">21 December 2026</time></p>
 
 <h2>1. Introduction and Scope</h2>
 <p>This Privacy Policy explains how Mindsea collects, uses, discloses and retains personal information. Mindsea is a mind-mapping service operated by Isabel Chen (the “Operator”, “we”, “us”). The Operator is responsible for the personal information processed through the Service.</p>
@@ -34,10 +34,11 @@
 <li><b>Sign-in sessions:</b> when you sign in, our authentication provider records session and sign-in events, including times, IP address and browser type.</li>
 <li><b>Service requests:</b> when your browser loads the Service or communicates with our servers, our hosting and infrastructure providers process your IP address and standard request information, and may record them in operational logs.</li>
 <li><b>Try-out usage:</b> if you use a try-out link, we record the date, the link, the feature used and the number of uses. These records are associated with a pseudonymous identifier derived from your IP address by a keyed one-way function that changes every day. Your IP address itself is not stored in these records.</li>
+<li><b>Connected AI applications:</b> if you connect an AI application to your account through the Mindsea connector, the records described in Section 5.</li>
 </ul>
 <h3>Preferences and Administrative Records</h3>
 <ul>
-<li><b>On your device:</b> display and layout preferences, whether you have completed the introductory tour, which account was last used in the browser, any try-out link code, your confirmations of the AI notices described in Section 5, and a temporary record that you agreed to the Terms before signing in.</li>
+<li><b>On your device:</b> display and layout preferences, whether you have completed the introductory tour, which account was last used in the browser, any try-out link code, your confirmations of the AI notices described in Section 5, a temporary record that you agreed to the Terms before signing in, and, while you sign in to connect an AI application, a temporary reference to that connection request, which is removed once you return to it or close the browser tab.</li>
 <li><b>On our servers:</b> whether you have completed the introductory tour, and records of your acceptance of the Terms and acknowledgement of this Policy, including the document version and the date and time.</li>
 <li><b>Correspondence:</b> if you contact us, your email address and the content of your message.</li>
 </ul>
@@ -48,6 +49,7 @@
 <li>To provide the Service, including storing your maps and synchronizing them across your devices (Account Information, User Content).</li>
 <li>To authenticate you and keep you signed in (Account Information, Technical and Session Information).</li>
 <li>To provide the AI-powered features you choose to use (User Content you submit to those features).</li>
+<li>To let AI applications you connect read and change your maps, and to let you see and disconnect them (User Content, connection records).</li>
 <li>To maintain the security and integrity of the Service, prevent misuse, and apply usage limits to try-out links (Technical and Session Information).</li>
 <li>To record your acceptance of the Terms and acknowledgement of this Policy (Administrative Records).</li>
 <li>To respond to your inquiries and requests (Correspondence).</li>
@@ -60,7 +62,7 @@
 <p>User content is not end-to-end encrypted.</p>
 
 <h2 id="ai">5. AI-Powered Features</h2>
-<p>The AI-powered features are available only to visitors using a try-out link and to the Operator’s account. Content is sent to an AI provider only when you use one of these features. Each provider processes the content under its own terms, as described below. Except as stated in this Section, we do not keep copies of the content sent.</p>
+<p>AI Map Expansion and Semantic Search are available only to visitors using a try-out link and to the Operator’s account. Content is sent to an AI provider only when you use one of these features. Each provider processes the content under its own terms, as described below. Except as stated in this Section, we do not keep copies of the content sent. The Mindsea connector, described at the end of this Section, is available to every account.</p>
 <h3>AI Map Expansion</h3>
 <ul>
 <li><b>Provider:</b> Anthropic, PBC (Claude).</li>
@@ -77,18 +79,20 @@
 <li><b>Retention and training:</b> MongoDB may collect content sent to Voyage AI and use it to improve its AI models. Content used for training cannot be withdrawn. Retention is governed by MongoDB’s terms, and we cannot delete content once it has been sent. Do not include confidential or personal information in content you search.</li>
 <li><b>Stored search index:</b> for accounts with Search enabled (currently only the Operator’s account), the Service stores a search index in our database, consisting of idea text with the names of the ideas above it and a numerical representation of that text. Entries are deleted when the related map is deleted. No search index is stored for try-out searches.</li>
 </ul>
-<h3>External AI Integrations</h3>
+<h3>Mindsea Connector for AI Applications</h3>
 <ul>
-<li><b>Mindsea connector:</b> Mindsea provides a connector based on the Model Context Protocol that allows an AI application you choose to read, create and modify maps in your account.</li>
-<li><b>Activation:</b> the connector runs on your own computer and acts only after you sign in to your account through it. Its sign-in session is stored in a file on your computer. Signing the connector out removes that session.</li>
-<li><b>Scope of access:</b> the connector can access only the maps of the account you signed in with, subject to the same account-level access controls as the website.</li>
-<li><b>Third-party processing:</b> map content retrieved by the AI application is processed by that application and its provider under their own terms, including their retention and training practices. We do not control that processing.</li>
+<li><b>What it is:</b> a connector based on the Model Context Protocol that lets an AI application you choose, such as Claude, read, create and modify maps in your account. It runs on our servers. A version that runs on your own computer is also available; it keeps its sign-in session in a file on that computer, and signing it out removes that session.</li>
+<li><b>Activation:</b> nothing is shared until you connect an application yourself: you add the connector to the application, sign in to Mindsea, and choose “Allow” on a Mindsea page that names the application. Choosing “Deny” shares nothing.</li>
+<li><b>What a connected application can do:</b> read your maps; create maps; and add, change, move and delete ideas in your maps. It cannot delete maps or your account, use AI Map Expansion or Semantic Search, or read your search index or agreement records. It can access only the maps of the account that allowed it.</li>
+<li><b>What we keep:</b> for each application you allow, its name as provided by the application, the date you allowed it and, if you disconnect it, the date you did so; records of each connection request; and the application’s sign-in sessions, including times, IP address and software type. The connector does not keep copies of your maps: changes it makes are saved to your maps like any other change.</li>
+<li><b>Disconnecting:</b> “Connected apps” in the Account menu lists the applications you have allowed. Choosing “Disconnect” ends that application’s access immediately and deletes its sign-in sessions. Deleting your account ends every connection.</li>
+<li><b>Third-party processing:</b> map content retrieved by the application is processed by that application and its provider under their own terms, including their retention and training practices. We do not control that processing.</li>
 </ul>
 
 <h2>6. Third-Party Service Providers</h2>
 <p>We use the following service providers to operate the Service. Each processes personal information only to perform its function for the Service.</p>
 <ul>
-<li><b>Supabase:</b> database, authentication and server functions. Stores Account Information, synchronized User Content, Technical and Session Information, and Administrative Records.</li>
+<li><b>Supabase:</b> database, authentication and server functions, including the Mindsea connector. Stores Account Information, synchronized User Content, Technical and Session Information, and Administrative Records.</li>
 <li><b>Google:</b> sign-in with a Google account, and delivery of web fonts.</li>
 <li><b>Cloudflare:</b> hosting of mindsea.issy16.com, and routing of email sent to our contact address.</li>
 <li><b>GitHub:</b> hosting of issy16.github.io.</li>
@@ -106,13 +110,14 @@
 <li><b>Content in your browser:</b> retained until you delete it or clear your browser’s data. Signing out removes your account’s maps from that browser; changes that have not yet been synchronized are kept until you next sign in. Maps created without an account are not affected by signing out.</li>
 <li><b>Synchronized maps:</b> retained until you delete the map or your account is deleted. When you delete a map, its content is removed; its identifier and modification times are retained so that your other devices also remove it.</li>
 <li><b>Account Information and Administrative Records:</b> retained until your account is deleted.</li>
-<li><b>Sign-in session records:</b> no fixed retention period has been set.</li>
+<li><b>Sign-in session records:</b> no fixed retention period has been set. A connected application’s sessions are deleted when you disconnect it.</li>
+<li><b>Connected application records:</b> retained no longer than your account. Disconnecting an application marks it as disconnected.</li>
 <li><b>Service request logs:</b> retained by our service providers for limited periods under their own settings.</li>
 <li><b>Try-out usage records:</b> deleted automatically 90 days after the date they were recorded.</li>
 <li><b>Content sent to AI providers:</b> retained as described in Section 5.</li>
 <li><b>Correspondence:</b> no fixed retention period has been set.</li>
 </ul>
-<p>You can delete your account at any time with “Delete account” in the Account menu of the Service. When an account is deleted, we delete its Account Information, sign-in session records, synchronized maps, search index and agreement records, and the Service removes that account’s maps from the browser used. Deletion cannot be undone. Copies already stored in other browsers are not removed; signing out of those browsers or clearing their data removes them.</p>
+<p>You can delete your account at any time with “Delete account” in the Account menu of the Service. When an account is deleted, we delete its Account Information, sign-in session records, synchronized maps, search index, agreement records and connected application records, every connected application loses access, and the Service removes that account’s maps from the browser used. Deletion cannot be undone. Copies already stored in other browsers are not removed; signing out of those browsers or clearing their data removes them.</p>
 
 <h2>9. Your Privacy Rights</h2>
 <p>Subject to applicable law, including Taiwan’s Personal Data Protection Act, you may request to:</p>
@@ -123,7 +128,7 @@
 <li>stop the collection, processing or use of your personal information; and</li>
 <li>delete your personal information, including your account.</li>
 </ul>
-<p>To make a request, email <a href="mailto:privacy@issy16.com">privacy@issy16.com</a> from the email address associated with your account. We may need to verify your identity, and we will respond within the period required by applicable law. You can also delete your account yourself at any time in the Service (Section 8).</p>
+<p>To make a request, email <a href="mailto:privacy@issy16.com">privacy@issy16.com</a> from the email address associated with your account. We may need to verify your identity, and we will respond within the period required by applicable law. You can also delete your account yourself at any time in the Service (Section 8), and withdraw a connected application’s access at any time by disconnecting it (Section 5).</p>
 <p>You can also save a copy of any map with “Save as”, and delete maps in the Service at any time. We cannot delete content that has already been sent to an AI provider (Section 5).</p>
 
 <h2>10. Cookies and Local Storage</h2>
@@ -138,7 +143,7 @@
 
 <section id="zh" lang="zh-Hant">
 <h1>隱私權政策</h1>
-<p class="date">版本 <span class="version">0.0.1</span> · 生效日期：<time datetime="2026-12-20">2026 年 12 月 20 日</time></p>
+<p class="date">版本 <span class="version">0.0.2</span> · 生效日期：<time datetime="2026-12-21">2026 年 12 月 21 日</time></p>
 
 <h2>1. 前言與適用範圍</h2>
 <p>本隱私權政策說明 Mindsea 如何蒐集、處理、利用、揭露及保存個人資料。Mindsea 是由 Isabel Chen（以下稱「營運者」或「我們」）營運的心智圖服務，營運者為透過本服務處理之個人資料的負責人。</p>
@@ -158,10 +163,11 @@
 <li><b>登入工作階段：</b>你登入時，我們的身分驗證服務提供者會記錄工作階段及登入事件，包括時間、IP 位址及瀏覽器類型。</li>
 <li><b>服務請求：</b>你的瀏覽器載入本服務或與我們的伺服器連線時，我們的代管及基礎設施服務提供者會處理你的 IP 位址及一般請求資訊，並可能記錄於營運日誌。</li>
 <li><b>試用紀錄：</b>若你使用試用連結，我們會記錄日期、所用連結、使用的功能及使用次數。這些紀錄以假名化識別碼建立關聯，該識別碼是以每日更換的金鑰，對你的 IP 位址進行單向運算而產生；紀錄中不會儲存 IP 位址本身。</li>
+<li><b>已連接的 AI 應用程式：</b>若你透過 Mindsea 連接器將 AI 應用程式連接至帳號，我們會保存第 5 條所述的紀錄。</li>
 </ul>
 <h3>偏好設定與管理紀錄</h3>
 <ul>
-<li><b>儲存於你的裝置：</b>顯示與版面偏好、是否已完成導覽、瀏覽器中最近使用的帳號、試用連結代碼、你對第 5 條所述 AI 告知事項的確認，以及你在登入前同意使用條款的暫存紀錄。</li>
+<li><b>儲存於你的裝置：</b>顯示與版面偏好、是否已完成導覽、瀏覽器中最近使用的帳號、試用連結代碼、你對第 5 條所述 AI 告知事項的確認，你在登入前同意使用條款的暫存紀錄，以及你為連接 AI 應用程式而登入期間，該連接請求的暫存參照；你回到該請求或關閉瀏覽器分頁後即會移除。</li>
 <li><b>儲存於我們的伺服器：</b>是否已完成導覽，以及你接受使用條款與確認已閱讀本政策的紀錄，包括文件版本及日期時間。</li>
 <li><b>往來通訊：</b>你與我們聯絡時，你的電子郵件地址及訊息內容。</li>
 </ul>
@@ -172,6 +178,7 @@
 <li>提供本服務，包括儲存你的心智圖並在各裝置之間同步（帳號資料、使用者內容）。</li>
 <li>驗證你的身分並維持登入狀態（帳號資料、技術與工作階段資料）。</li>
 <li>提供你選擇使用的 AI 功能（你提交給這些功能的使用者內容）。</li>
+<li>讓你連接的 AI 應用程式讀取及修改你的心智圖，並讓你查看及中斷這些連接（使用者內容、連接紀錄）。</li>
 <li>維護本服務的安全與完整性、防止濫用，並對試用連結實施使用次數限制（技術與工作階段資料）。</li>
 <li>記錄你接受使用條款及確認已閱讀本政策（管理紀錄）。</li>
 <li>回覆你的詢問與請求（往來通訊）。</li>
@@ -184,7 +191,7 @@
 <p>使用者內容未採用端對端加密。</p>
 
 <h2 id="ai-zh">5. AI 功能</h2>
-<p>AI 功能僅提供給使用試用連結的訪客及營運者的帳號。只有在你使用這些功能時，內容才會傳送給 AI 服務提供者，並由各提供者依其條款處理，詳如下述。除本條另有說明外，我們不保留所傳送內容的副本。</p>
+<p>AI 心智圖延伸及語意搜尋僅提供給使用試用連結的訪客及營運者的帳號。只有在你使用這些功能時，內容才會傳送給 AI 服務提供者，並由各提供者依其條款處理，詳如下述。除本條另有說明外，我們不保留所傳送內容的副本。本條最後所述的 Mindsea 連接器，所有帳號皆可使用。</p>
 <h3>AI 心智圖延伸</h3>
 <ul>
 <li><b>服務提供者：</b>Anthropic, PBC（Claude）。</li>
@@ -201,18 +208,20 @@
 <li><b>保存與模型訓練：</b>MongoDB 可能蒐集傳送給 Voyage AI 的內容，並用於改進其 AI 模型。已用於訓練的內容無法撤回。保存方式依 MongoDB 的條款辦理，內容一經傳送，我們即無法刪除。請勿在搜尋的內容中放入機密或個人資料。</li>
 <li><b>儲存的搜尋索引：</b>對於已啟用搜尋功能的帳號（目前僅限營運者的帳號），本服務會在我們的資料庫中儲存搜尋索引，內容為想法文字、其上層想法的名稱，以及該文字的數值表示。相關心智圖刪除時，索引資料隨之刪除。試用搜尋不會儲存任何搜尋索引。</li>
 </ul>
-<h3>外部 AI 整合</h3>
+<h3>供 AI 應用程式使用的 Mindsea 連接器</h3>
 <ul>
-<li><b>Mindsea 連接器：</b>Mindsea 提供以 Model Context Protocol 為基礎的連接器，讓你選擇的 AI 應用程式能讀取、建立及修改你帳號中的心智圖。</li>
-<li><b>啟用方式：</b>連接器在你自己的電腦上執行，須由你透過連接器登入帳號後才會運作。其登入工作階段儲存在你電腦上的檔案中，將連接器登出即會移除該工作階段。</li>
-<li><b>存取範圍：</b>連接器只能存取你所登入帳號的心智圖，並受與網站相同的帳號層級存取控管。</li>
-<li><b>第三方處理：</b>AI 應用程式取得的心智圖內容，由該應用程式及其提供者依其條款處理，包括其資料保存與模型訓練方式，我們無法控制。</li>
+<li><b>說明：</b>以 Model Context Protocol 為基礎的連接器，讓你選擇的 AI 應用程式（例如 Claude）能讀取、建立及修改你帳號中的心智圖，並於我們的伺服器上執行。另有可在你自己電腦上執行的版本，其登入工作階段儲存在該電腦上的檔案中，將其登出即會移除該工作階段。</li>
+<li><b>啟用方式：</b>在你自行連接應用程式之前，不會分享任何內容：你須在應用程式中加入連接器、登入 Mindsea，並在載明該應用程式名稱的 Mindsea 頁面上選擇「Allow」。選擇「Deny」則不會分享任何內容。</li>
+<li><b>已連接的應用程式可以做的事：</b>讀取你的心智圖、建立心智圖，以及在你的心智圖中新增、修改、移動及刪除想法。它無法刪除心智圖或你的帳號、無法使用 AI 心智圖延伸或語意搜尋，也無法讀取你的搜尋索引或同意紀錄；且只能存取允許它的帳號中的心智圖。</li>
+<li><b>我們保存的資料：</b>對於你允許的每個應用程式，保存其提供的名稱、你允許的日期，以及你中斷連接時的日期；每次連接請求的紀錄；以及該應用程式的登入工作階段，包括時間、IP 位址及軟體類型。連接器不保留你心智圖的副本，它所做的變更會如同其他變更一樣儲存至你的心智圖。</li>
+<li><b>中斷連接：</b>帳號選單中的「Connected apps」會列出你允許的應用程式。選擇「Disconnect」會立即終止該應用程式的存取，並刪除其登入工作階段。刪除帳號會終止所有連接。</li>
+<li><b>第三方處理：</b>應用程式取得的心智圖內容，由該應用程式及其提供者依其條款處理，包括其資料保存與模型訓練方式，我們無法控制。</li>
 </ul>
 
 <h2>6. 第三方服務提供者</h2>
 <p>我們委託下列服務提供者營運本服務，各提供者僅為執行其對本服務的功能而處理個人資料。</p>
 <ul>
-<li><b>Supabase：</b>資料庫、身分驗證及伺服器功能。儲存帳號資料、已同步的使用者內容、技術與工作階段資料及管理紀錄。</li>
+<li><b>Supabase：</b>資料庫、身分驗證及伺服器功能，包括 Mindsea 連接器。儲存帳號資料、已同步的使用者內容、技術與工作階段資料及管理紀錄。</li>
 <li><b>Google：</b>Google 帳號登入，以及網頁字型的提供。</li>
 <li><b>Cloudflare：</b>代管 mindsea.issy16.com，並轉送寄至我們聯絡信箱的電子郵件。</li>
 <li><b>GitHub：</b>代管 issy16.github.io。</li>
@@ -230,13 +239,14 @@
 <li><b>瀏覽器中的內容：</b>保存至你刪除或清除瀏覽器資料為止。登出時會從該瀏覽器移除帳號的心智圖；尚未同步的變更會保留至你下次登入。未登入時建立的心智圖不受登出影響。</li>
 <li><b>已同步的心智圖：</b>保存至你刪除該心智圖或帳號被刪除為止。刪除心智圖時，其內容會被移除；識別碼及修改時間會保留，以便你的其他裝置一併移除。</li>
 <li><b>帳號資料與管理紀錄：</b>保存至帳號被刪除為止。</li>
-<li><b>登入工作階段紀錄：</b>目前未訂定固定保存期限。</li>
+<li><b>登入工作階段紀錄：</b>目前未訂定固定保存期限。已連接應用程式的工作階段，會在你中斷連接時刪除。</li>
+<li><b>已連接應用程式紀錄：</b>保存期間不超過帳號存續期間。中斷連接後，該應用程式會標示為已中斷。</li>
 <li><b>服務請求日誌：</b>由服務提供者依其設定保存一段有限期間。</li>
 <li><b>試用紀錄：</b>自記錄日期起 90 天後自動刪除。</li>
 <li><b>傳送給 AI 服務提供者的內容：</b>依第 5 條所述方式保存。</li>
 <li><b>往來通訊：</b>目前未訂定固定保存期限。</li>
 </ul>
-<p>你可以隨時在本服務的帳號選單中選擇「Delete account」刪除帳號。帳號刪除時，我們會刪除其帳號資料、登入工作階段紀錄、已同步的心智圖、搜尋索引及同意紀錄，本服務也會從執行刪除的瀏覽器中移除該帳號的心智圖。刪除後無法復原。其他瀏覽器中已存放的副本不會因此移除，你可以在那些瀏覽器登出或清除瀏覽器資料以移除。</p>
+<p>你可以隨時在本服務的帳號選單中選擇「Delete account」刪除帳號。帳號刪除時，我們會刪除其帳號資料、登入工作階段紀錄、已同步的心智圖、搜尋索引、同意紀錄及已連接應用程式紀錄，所有已連接的應用程式也會失去存取權，本服務也會從執行刪除的瀏覽器中移除該帳號的心智圖。刪除後無法復原。其他瀏覽器中已存放的副本不會因此移除，你可以在那些瀏覽器登出或清除瀏覽器資料以移除。</p>
 
 <h2>9. 你的權利</h2>
 <p>在適用法令（包括中華民國《個人資料保護法》）範圍內，你可以請求：</p>
@@ -247,7 +257,7 @@
 <li>請求停止蒐集、處理或利用；及</li>
 <li>請求刪除你的個人資料，包括你的帳號。</li>
 </ul>
-<p>如欲提出請求，請使用帳號綁定的電子郵件地址寄信至 <a href="mailto:privacy@issy16.com">privacy@issy16.com</a>。我們可能需要確認你的身分，並將於適用法令規定的期間內回覆。你也可以隨時在本服務中自行刪除帳號（見第 8 條）。</p>
+<p>如欲提出請求，請使用帳號綁定的電子郵件地址寄信至 <a href="mailto:privacy@issy16.com">privacy@issy16.com</a>。我們可能需要確認你的身分，並將於適用法令規定的期間內回覆。你也可以隨時在本服務中自行刪除帳號（見第 8 條），並可隨時中斷已連接應用程式的連接，撤回其存取權（見第 5 條）。</p>
 <p>你也可以隨時使用「Save as」儲存任何心智圖的副本，並在本服務中刪除心智圖。已傳送給 AI 服務提供者的內容，我們無法刪除（見第 5 條）。</p>
 
 <h2>10. Cookie 與本機儲存空間</h2>
