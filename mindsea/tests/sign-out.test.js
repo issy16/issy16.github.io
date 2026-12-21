@@ -13,9 +13,9 @@
   const saved = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); saved[k] = localStorage.getItem(k); }
   const realSb = cloud.sb, UID = 'test-uid', ACCT = 'mindsea:v1:u:' + UID, SESSION = 'sb-wrjmzbpbfstrxcveqked-auth-token';
 
-  let table = {}, down = false, outs = 0, outFails = false;
+  let table = {}, down = false, outs = 0, outFails = false, outScope;
   const fakeSb = {
-    auth: { signOut: async () => { outs++; if (outFails) throw new Error('offline'); localStorage.removeItem(SESSION); return { error: null }; } },
+    auth: { signOut: async (o) => { outs++; outScope = o && o.scope; if (outFails) throw new Error('offline'); localStorage.removeItem(SESSION); return { error: null }; } },
     functions: { invoke: async () => ({ data: null, error: {} }) }, removeChannel() {},
     from: () => {
       const q = { ids: null };
@@ -63,6 +63,7 @@
     let popped = false; const watch = new MutationObserver(() => { if (anyModal()) popped = true; }); watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
     await out(); watch.disconnect();
     check('2 Signed out at once: no popup, no toast, focus on Sign in', isOut() && !popped && !toastShown() && document.activeElement === $('#bSync') && outs === 1, { out: isOut(), popped, toast: toastShown(), focus: document.activeElement.id, outs });
+    check('2b Signs out this browser only, so connected AI apps stay connected', outScope === 'local', outScope);
     const g = JSON.parse(localStorage.getItem('mindsea:v1'));
     check('3 Account copy, session and active mark gone; signed-out maps as they were', !has(ACCT) && !has(SESSION) && !has('mindsea:active') && Object.keys(g.maps).join() === 'zzG' && g.maps.zzG.updated === 900 && store().current === 'zzG', { keys: Object.keys(localStorage), maps: Object.keys(g.maps) });
     await wait(700);

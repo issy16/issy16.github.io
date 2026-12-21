@@ -3879,7 +3879,9 @@ body.diving #grid { opacity: .25; }
         return toast(`${n} ${n === 1 ? 'change hasn’t' : 'changes haven’t'} synced yet. Sign out again to lose ${n === 1 ? 'it' : 'them'}.`);
       }
       teardown(); clearAccount(); setCloud('off'); tourLabel(); $('#toast').classList.remove('show'); $('#bSync').focus();
-      try { await within(cloud.sb.auth.signOut(), OUT_WAIT); } catch (e) {}
+      // 'local': only this browser. The default ('global') also ends connected AI apps' sessions (Account › Connected apps),
+      // which they can't recover from without the person connecting them again.
+      try { await within(cloud.sb.auth.signOut({ scope: 'local' }), OUT_WAIT); } catch (e) {}
       try { localStorage.removeItem(SB_SESSION); } catch (e) {}   // if that never got an answer, a reload must not sign back in
     } finally { clearTimeout(slow); cloud.leaving = false; }
   }
