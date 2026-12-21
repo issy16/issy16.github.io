@@ -17,7 +17,7 @@
 The server rules are checked by [supabase/tests/legal.sql](../../supabase/tests/legal.sql) (run on the live project; everything in it is rolled back).
 
 ## Before this goes live
-The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Terms first went live 2026-12-18; the current version is 2026-12-20 (`TERMS`), re-issued with Privacy Policy 0.0.1 (`PRIVACY.effective` 2026-12-20) so every signed-in account is asked once. Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
+The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Terms first went live 2026-12-18; the current version is 2026-12-20 (`TERMS`), re-issued with Privacy Policy 0.0.1 (`PRIVACY.effective` 2026-12-20) so every signed-in account is asked once. Privacy Policy 0.0.2 (2026-12-21, acknowledge) covers the hosted Mindsea connector ([oauth-connect.md](oauth-connect.md)). Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
 
 Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http://localhost:8000/mindsea/. It uses a fake server in memory, and restores browser storage and reloads when done. Check 10–12 by hand.
 
@@ -31,7 +31,7 @@ Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http:
 | 3b | Continue without an account | Closes; nothing else changes |
 | 4 | New account, back from signing in | The newest Terms and Privacy versions are recorded, without user or time; no question; mark gone |
 | 5 | The same, but saving fails | The question opens and says so; the mark stays; uploads wait |
-| 6 | Returning account with older Terms and Privacy rows (Terms since changed only editorially) | "Privacy Policy update", Acknowledge & Continue, "Effective 20 December 2026", what changed, a link, "not consent"; uploads not held |
+| 6 | Returning account with older Terms and Privacy rows (Terms since changed only editorially) | "Privacy Policy update", Acknowledge & Continue, "Effective 21 December 2026", what changed, a link, "not consent"; uploads not held |
 | 6a | Edit while it is open | The change uploads |
 | 6b | Esc | Closes until the next visit |
 | 6c | Acknowledge | Only the privacy row, with its number; closes |

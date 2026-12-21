@@ -15,12 +15,13 @@
   const key = k => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
 
   let have = [], sent = [], opts = null, saveFails = false, readFails = false, oauth = 0, markAtGoogle = null, mapWrites = 0, onSave = null, outs = 0;
-  // published versions, as in supabase/migrations/20261220120000_legal_documents.sql; legal_pending() below follows the same rules
+  // published versions, as in supabase/migrations/20261220120000_legal_documents.sql and 20261221130000_privacy_0_0_2.sql; legal_pending() below follows the same rules
   const PUBLISHED = [
     { document: 'terms', version: '2026-12-18', label: null, update_action: 'accept', summary: 'The first Terms of Service.' },
     { document: 'terms', version: '2026-12-20', label: null, update_action: 'none', summary: 'The date changed; the text did not.' },
     { document: 'privacy', version: '2026-12-18', label: null, update_action: 'acknowledge', summary: 'The first Privacy Policy.' },
     { document: 'privacy', version: '2026-12-20', label: '0.0.1', update_action: 'acknowledge', summary: 'Rewritten in full.' },
+    { document: 'privacy', version: '2026-12-21', label: '0.0.2', update_action: 'acknowledge', summary: 'The Mindsea connector now runs on our servers.' },
   ];
   let docs = PUBLISHED.slice();
   const pending = () => ['terms', 'privacy'].flatMap(d => {
@@ -54,7 +55,7 @@
   };
   const closeAll = () => document.querySelectorAll('.modal').forEach(m => m.hidden = true);
   const signOut = () => { clearTimeout(cloud.pushT); S.setLegal(null); cloud.user = null; cloud.pulledFor = null; cloud.askGuest = null; cloud.termsDue = false; closeAll(); S.switchStore(null); S.setCloud('off'); };
-  const both20 = [{ document: 'terms', version: '2026-12-20' }, { document: 'privacy', version: '2026-12-20' }];
+  const both20 = [{ document: 'terms', version: '2026-12-20' }, { document: 'privacy', version: '2026-12-21' }];   // up to date: the newest Terms and Privacy Policy
   const view = () => [$('#termsTitle').textContent, $('#bTermsYes').textContent, $('#termsWhen').textContent].join('|');
   const docLinks = () => [...document.querySelectorAll('#termsAsk a')].map(a => a.getAttribute('href') + a.target).join();
   const edit = async () => { if (cloud.pulledFor !== UID) { await S.pull(); await wait(); closeAll(); } const st = S.store(), id = st.current; st.maps[id].updated = Date.now(); st.syncDirty[id] = 1; await S.push(); await wait(); };
@@ -93,18 +94,18 @@
     const old = [{ document: 'terms', version: '2026-12-18' }, { document: 'privacy', version: '2026-12-18' }];
     await signIn({ rows: old }); await S.checkTerms(); await wait();
     const v6 = view(), focus = document.activeElement.id, notice = $('#termsAgree').textContent, sum = $('#termsWhat').textContent, more = shown($('#termsMore'));
-    check('6 Returning, outdated privacy only: "Privacy Policy update", Acknowledge & Continue, the date, what changed, a link, not consent; uploads not held', v6 === 'Privacy Policy update|Acknowledge & Continue|Effective 20 December 2026' && focus === 'bTermsYes' && docLinks() === 'privacy/_blank' && /Rewritten in full/.test(sum) && /not consent/.test(notice) && !more && !cloud.legalHold, { v6, focus, notice });
+    check('6 Returning, outdated privacy only: "Privacy Policy update", Acknowledge & Continue, the date, what changed, a link, not consent; uploads not held', v6 === 'Privacy Policy update|Acknowledge & Continue|Effective 21 December 2026' && focus === 'bTermsYes' && docLinks() === 'privacy/_blank' && /connector now runs on our servers/.test(sum) && /not consent/.test(notice) && !more && !cloud.legalHold, { v6, focus, notice });
     await edit();
     check('6a Uploads go on while the notice is open', mapWrites > 0, mapWrites);
     key('Escape'); await S.pull(); await wait();
     check('6b Esc closes it until the next visit', !open('#termsModal') && !sent.length, null);
     await signIn({ rows: old }); await S.checkTerms(); await wait(); $('#bTermsYes').click(); await wait();
-    check('6c Acknowledge: only the privacy row, with its number; closes', JSON.stringify(sent) === JSON.stringify([{ document: 'privacy', version: '2026-12-20', doc_version: '0.0.1', action: 'acknowledged' }]) && !open('#termsModal'), sent);
+    check('6c Acknowledge: only the privacy row, with its number; closes', JSON.stringify(sent) === JSON.stringify([{ document: 'privacy', version: '2026-12-21', doc_version: '0.0.2', action: 'acknowledged' }]) && !open('#termsModal'), sent);
 
     // 7: nothing to do
     const asks = async (rows, broken) => { await signIn({ rows }); readFails = !!broken; await S.checkTerms(); await wait(); return open('#termsModal') || cloud.legalHold; };
     check('7 Up to date: no question', !(await asks(both20)), null);
-    docs = PUBLISHED.concat([{ document: 'terms', version: '2026-12-28', label: null, update_action: 'none', summary: '' }, { document: 'privacy', version: '2026-12-28', label: '0.0.2', update_action: 'none', summary: '' }]);
+    docs = PUBLISHED.concat([{ document: 'terms', version: '2026-12-28', label: null, update_action: 'none', summary: '' }, { document: 'privacy', version: '2026-12-28', label: '0.0.3', update_action: 'none', summary: '' }]);
     check('7b Minor revisions of both: no question', !(await asks(both20)), null);
     docs = PUBLISHED.slice();
     check('7c The check can’t be read: no question, nothing held', !(await asks([], true)), null);
