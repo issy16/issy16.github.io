@@ -6,7 +6,7 @@ The app's token reaches only `maps` (database rules in `20261221120000_oauth_sco
 
 The Account menu lists **Connected apps** first (then Sign out, Delete account). It opens "Connected apps" with each app and a **Disconnect** button, or "No apps are connected to your maps." Disconnect removes the app's access at once; if it fails, the row stays and the box says "Couldn’t disconnect it. Check your connection and try again."
 
-Run [oauth-connect.test.js](oauth-connect.test.js) **signed out** on http://localhost:8000/mindsea/ (fake server in memory; restores storage and reloads). The MCP server's own tests: `cd mindsea-mcp && npm test` (src/http.ts: sign-in challenge, metadata, each token sees only its own maps). Live checks after deploy: `LIVE=1 node --test supabase/functions/access.live.test.mjs` (L6, L7). Check H1–H8 by hand.
+Run [oauth-connect.test.js](oauth-connect.test.js) **signed out** on http://localhost:8000/mindsea/ (fake server in memory; restores storage and reloads). The MCP server's own tests: `cd mindsea-mcp && npm test` (src/http.ts: sign-in challenge, metadata, each token sees only its own maps). Live checks after deploy: `LIVE=1 node --test supabase/functions/access.live.test.mjs` (L6, L7). The database rules for app tokens, writes included: `supabase db query --remote -f supabase/tests/oauth-scope.sql` (O1–O11; everything rolled back), which replaces H6–H7. Check H1–H8 by hand.
 
 | # | Do | Expected |
 |---|---|---|
