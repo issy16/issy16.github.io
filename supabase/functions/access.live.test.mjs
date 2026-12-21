@@ -48,3 +48,24 @@ test("L5 account deletion, not signed in or with a made-up sign-in: refused", { 
   assert.equal((await call("account", { op: "delete" })).status, 401, "public key");
   assert.equal((await call("account", { op: "delete" }, { auth: null })).status, 401, "no token");
 });
+
+// Hosted MCP (mindsea/tests/oauth-connect.md L6–L7): needs `supabase functions deploy mcp --no-verify-jwt` and the OAuth server on.
+test("L6 mcp without a sign-in: 401 pointing to its sign-in metadata", { skip }, async () => {
+  const r = await fetch(BASE + "mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
+  assert.equal(r.status, 401);
+  assert.equal(r.headers.get("www-authenticate"), `Bearer resource_metadata="${BASE}mcp/.well-known/oauth-protected-resource"`);
+  const fake = ["eyJhbGciOiJIUzI1NiJ9", Buffer.from(JSON.stringify({ sub: "00000000-0000-0000-0000-000000000000", role: "authenticated", client_id: "x", exp: 4102444800 })).toString("base64url"), "bad"].join(".");
+  const bad = await fetch(BASE + "mcp", { method: "POST", headers: { authorization: "Bearer " + fake, "content-type": "application/json" }, body: "{}" });
+  assert.equal(bad.status, 401, "made-up token");
+});
+
+test("L7 mcp metadata names Supabase Auth, and Supabase Auth's OAuth server is on", { skip }, async () => {
+  const m = await (await fetch(BASE + "mcp/.well-known/oauth-protected-resource")).json();
+  assert.equal(m.resource, BASE + "mcp");
+  assert.deepEqual(m.authorization_servers, ["https://wrjmzbpbfstrxcveqked.supabase.co/auth/v1"]);
+  const as = await fetch("https://wrjmzbpbfstrxcveqked.supabase.co/.well-known/oauth-authorization-server/auth/v1");
+  assert.equal(as.status, 200, "OAuth server off: turn it on under Authentication › OAuth Server");
+  const j = await as.json();
+  assert.ok(j.registration_endpoint, "dynamic client registration off");
+  assert.ok((j.code_challenge_methods_supported || []).includes("S256"));
+});

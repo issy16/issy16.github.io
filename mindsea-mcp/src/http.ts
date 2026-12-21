@@ -1,0 +1,90 @@
+// The hosted Mindsea MCP endpoint: MCP over HTTP (Streamable HTTP, stateless), signed in with Supabase OAuth 2.1.
+// Web-standard Request -> Response, so the same code runs in the Supabase Edge Function (Deno) and in the Node tests.
+//
+// No token, or a bad one: 401 with WWW-Authenticate pointing to the protected-resource metadata below, which names
+// Supabase Auth as the authorization server. MCP clients (Claude, etc.) read it, register themselves, send the person
+// through the consent page in the app, and come back with a token for that person.
+// With a token: every database call is made with that same token, so row-level security limits it to the person's
+// own maps (and the OAuth rules in supabase/migrations/*_oauth_scope.sql keep it to maps only).
+import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
+import { buildServer } from './server.ts';
+import type { MapsDb } from './maps.ts';
+
+export interface Caller { userId: string; clientId: string | null }
+
+export interface HttpOptions {
+  /** This endpoint's public URL, e.g. https://<ref>.supabase.co/functions/v1/mcp */
+  resource: string;
+  /** Supabase Auth, e.g. https://<ref>.supabase.co/auth/v1 */
+  authServer: string;
+  /** Check a bearer token with Supabase Auth; null if it isn't a live session (expired, signed out, or the app's access was revoked). */
+  verify(token: string): Promise<Caller | null>;
+  /** The maps of the person the token belongs to, read and written with that token. */
+  dbFor(token: string, caller: Caller): MapsDb;
+}
+
+export const METADATA_PATH = '/.well-known/oauth-protected-resource';
+
+const CORS: Record<string, string> = {
+  // Bearer tokens, no cookies: any origin may call, as with any public API. Browser-based MCP clients need this.
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+  'Access-Control-Allow-Headers': 'authorization, content-type, accept, mcp-protocol-version, mcp-session-id, last-event-id',
+  'Access-Control-Expose-Headers': 'www-authenticate, mcp-session-id',
+};
+
+const withCors = (res: Response): Response => {
+  const h = new Headers(res.headers);
+  for (const [k, v] of Object.entries(CORS)) h.set(k, v);
+  return new Response(res.body, { status: res.status, statusText: res.statusText, headers: h });
+};
+
+const json = (status: number, body: unknown, extra: Record<string, string> = {}) =>
+  new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json', ...CORS, ...extra } });
+
+/** The id of the OAuth app a token was issued to (Supabase puts it in `client_id`); null for an ordinary sign-in. Read only after the token was verified. */
+export function clientIdOf(token: string): string | null {
+  try {
+    const p = token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/');
+    const claims = JSON.parse(atob(p + '='.repeat((4 - p.length % 4) % 4)));
+    return typeof claims.client_id === 'string' && claims.client_id ? claims.client_id : null;
+  } catch { return null; }
+}
+
+export async function handleMcp(req: Request, o: HttpOptions): Promise<Response> {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
+  const path = new URL(req.url).pathname;
+
+  if (path.endsWith(METADATA_PATH)) {
+    if (req.method !== 'GET') return json(405, { error: 'method_not_allowed' });
+    return json(200, {
+      resource: o.resource,
+      authorization_servers: [o.authServer],
+      bearer_methods_supported: ['header'],
+      scopes_supported: ['email'],   // Supabase's scopes only shape the ID token; what the token can reach is set by the database rules
+      resource_name: 'Mindsea',
+      resource_documentation: 'https://mindsea.issy16.com/privacy/',
+    }, { 'Cache-Control': 'public, max-age=3600' });
+  }
+
+  const challenge = (err?: string) => json(401, { error: err || 'unauthorized', error_description: 'Sign in to Mindsea' }, {
+    'WWW-Authenticate': `Bearer resource_metadata="${o.resource}${METADATA_PATH}"` + (err ? `, error="${err}"` : ''),
+  });
+  const token = /^Bearer\s+(.+)$/i.exec(req.headers.get('Authorization') || '')?.[1]?.trim();
+  if (!token) return challenge();
+  let caller: Caller | null = null;
+  try { caller = await o.verify(token); } catch { caller = null; }
+  if (!caller) return challenge('invalid_token');
+
+  // Stateless: a fresh server per request, nothing kept between requests. GET (a server-to-client stream) isn't offered.
+  if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' }, { Allow: 'POST, OPTIONS' });
+  const server = buildServer(o.dbFor(token, caller));
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  await server.connect(transport);
+  try {
+    return withCors(await transport.handleRequest(req));
+  } finally {
+    // the response body is complete (JSON mode), so closing now is safe
+    transport.close().catch(() => {}); server.close().catch(() => {});
+  }
+}

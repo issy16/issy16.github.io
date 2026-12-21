@@ -312,6 +312,11 @@ body.diving #grid { opacity: .25; }
 #delMapModal #delMapAsk, #delAcctAsk { color: var(--ink); font-size: 15px; }
 #delAcctModal .mbox { max-width: 420px; }
 #delAcctMsg:empty { display: none; }
+#appsModal .mbox { max-width: 420px; }
+#appsList { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+#appsList:empty { display: none; }
+#appsList li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+#appsMsg:empty { display: none; }
 .agree { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
 .mbox a, .mbox .linkish { color: var(--pink-ink); text-underline-offset: 3px; }
 .linkish { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
@@ -639,6 +644,7 @@ body.diving #grid { opacity: .25; }
   <p id="acEmail"></p>
   <p id="acStatus" data-state="off"></p>
   <button class="tm" type="button" role="menuitem" data-a="guest" hidden><b id="acGuest"></b></button>
+  <button class="tm" type="button" role="menuitem" data-a="apps"><b>Connected apps</b></button>
   <button class="tm" type="button" role="menuitem" data-a="signout"><b>Sign out</b></button>
   <button class="tm" type="button" role="menuitem" data-a="delete"><b>Delete account</b></button>
 </div>
@@ -738,6 +744,16 @@ body.diving #grid { opacity: .25; }
       <button class="key" id="bDelAcctNo" type="button" data-close>Cancel</button>
     </div>
     <p class="syncmsg" id="delAcctMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="modal" id="appsModal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="appsTitle">
+    <h2 id="appsTitle">Connected apps</h2>
+    <p id="appsLead">AI apps you allowed to use your maps.</p>
+    <ul id="appsList"></ul>
+    <p class="syncmsg" id="appsMsg" role="status" aria-live="polite"></p>
+    <button class="key mclose" type="button" data-close>Close</button>
   </div>
 </div>
 
@@ -3477,7 +3493,10 @@ body.diving #grid { opacity: .25; }
     cloud.sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     cloud.sb.auth.onAuthStateChange((event, session) => { setTimeout(() => onSession(session, event), 0); });
     try { const { data } = await cloud.sb.auth.getSession(); await onSession(data && data.session, 'INITIAL'); } catch (e) {}
+    const wantIn = new URLSearchParams(location.search).has('signin');   // from oauth/consent/: sign in, then go back there
+    if (wantIn) try { history.replaceState(null, '', location.pathname); } catch (e) {}
     if (authErr && !cloud.user) { openSync(); syncMsg(authErr, true); }
+    else if (wantIn && !cloud.user) { const nid = uid(); store.maps[nid] = blankMap(); openMap(nid); openSync(); }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && cloud.user && Date.now() - cloud.lastPull > 15000) pullAll(); });
     addEventListener('online', () => { if (cloud.user) { pullAll(); tourSend(cloud.user); } });
     await startTry();
@@ -3619,6 +3638,7 @@ body.diving #grid { opacity: .25; }
     cloud.legal = due && due.length ? due : null; cloud.termsDue = !!cloud.legal;
     const was = cloud.legalHold; cloud.legalHold = !!(cloud.legal && cloud.legal.some(p => p.update_action === 'accept'));
     if (was && !cloud.legalHold) pushDirty();   // accepted: the changes that waited go up now
+    if (!cloud.legalHold) oauthReturn();
   }
   async function checkTerms() {
     const uidNow = cloud.user && cloud.user.id; if (!uidNow) return;
@@ -3829,7 +3849,7 @@ body.diving #grid { opacity: .25; }
   $('#bAiYes').addEventListener('click', () => { const id = aiAskFor; tryout.aiOk = true; saveTry(); closeModals(); expandIdea(id); });
   $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
   document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
-  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); const a = b.dataset.a; a === 'guest' ? askGuest() : a === 'delete' ? askDeleteAccount() : signOut(); }));
+  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); const a = b.dataset.a; a === 'guest' ? askGuest() : a === 'apps' ? openApps() : a === 'delete' ? askDeleteAccount() : signOut(); }));
   $('#bDelAcctYes').addEventListener('click', deleteAccount);
   $('#bGuestAdd').addEventListener('click', addGuest);
   /* Signing out acts at once and leaves nothing of the account in this browser. What hasn't been uploaded yet goes up first;
@@ -3866,6 +3886,44 @@ body.diving #grid { opacity: .25; }
   /* Deleting the account: one confirm, then the `account` Edge Function deletes the auth user, and the database's cascades
      remove its maps, records and sessions. This browser then forgets the account like Sign out does; maps made without an account stay. */
   function delAcctMsg(text, warn) { const el = $('#delAcctMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+  /* Connected apps: AI apps (the hosted MCP's clients) this account allowed on oauth/consent/. Disconnect ends their access at once:
+     Supabase drops their sessions and refresh tokens, and the MCP checks every request with Supabase. */
+  function appsMsg(text, warn) { const el = $('#appsMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+  async function openApps() {
+    if (!cloud.user || !cloud.sb) return;
+    $('#appsList').replaceChildren(); $('#appsLead').textContent = 'AI apps you allowed to use your maps.'; appsMsg('Loading…');
+    openModalEl('#appsModal');
+    let grants = null; try { const { data, error } = await cloud.sb.auth.oauth.listGrants(); if (!error && Array.isArray(data)) grants = data; } catch (e) {}
+    if (!grants) return appsMsg('Couldn’t load the list. Check your connection and try again.', true);
+    appsMsg('');
+    if (!grants.length) { $('#appsLead').textContent = 'No apps are connected to your maps.'; return; }
+    $('#appsList').replaceChildren(...grants.map(g => {
+      const li = document.createElement('li'), name = document.createElement('span'), b = document.createElement('button');
+      name.textContent = (g.client && g.client.name) || 'An app';
+      b.className = 'key'; b.type = 'button'; b.textContent = 'Disconnect';
+      b.addEventListener('click', () => disconnectApp(g.client && g.client.id, li, b));
+      li.append(name, b); return li;
+    }));
+    const f = $('#appsList button'); if (f) f.focus();
+  }
+  async function disconnectApp(clientId, li, b) {
+    if (!clientId || !cloud.sb) return;
+    b.disabled = true; appsMsg('');
+    let ok = false; try { const { error } = await cloud.sb.auth.oauth.revokeGrant({ clientId }); ok = !error; } catch (e) {}
+    if (!ok) { b.disabled = false; return appsMsg('Couldn’t disconnect it. Check your connection and try again.', true); }
+    li.remove();
+    if (!$('#appsList').children.length) { $('#appsLead').textContent = 'No apps are connected to your maps.'; $('#appsModal .mclose').focus(); }
+    else $('#appsList button').focus();
+  }
+  // After signing in from oauth/consent/ (it leaves OAUTH_RETURN), go back there once the account is ready: signed in, no Terms waiting.
+  const OAUTH_RETURN = 'mindsea:oauth';
+  const oauthNav = { go: url => location.assign(url) };   // tests swap this out
+  function oauthReturn() {
+    let id = null; try { id = sessionStorage.getItem(OAUTH_RETURN); } catch (e) {}
+    if (!id || !cloud.user || cloud.legalHold) return;
+    try { sessionStorage.removeItem(OAUTH_RETURN); } catch (e) {}
+    if (/^[A-Za-z0-9_-]{1,200}$/.test(id)) { persistNow(); oauthNav.go('oauth/consent/?authorization_id=' + encodeURIComponent(id)); }
+  }
   function askDeleteAccount() {
     if (!cloud.user || cloud.leaving) return;
     delAcctMsg(''); $('#bDelAcctYes').disabled = false;
@@ -3955,7 +4013,7 @@ body.diving #grid { opacity: .25; }
   readTry();
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, setLegal, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, setLegal, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount, openApps, oauthReturn, OAUTH_RETURN, oauthNav };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();

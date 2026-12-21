@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; connect-src https://wrjmzbpbfstrxcveqked.supabase.co; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Connect an app · Mindsea</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Silkscreen&display=swap">
+<style>
+/* Same colors, fonts and box as the app's dialogs (index.html). */
+:root { color-scheme: dark; --abyss: #050914; --panel: #0d1528; --panel-2: #131e38; --line: #2d3c60; --ink: #e8ecf8; --muted: #8392b5;
+  --pink: #ff5c97; --pink-ink: #ff8db6; --pink-2: #a9396b; --pink-3: rgba(255, 92, 151, .16); --on-pink: #1c0712; --sea: #53d8ea;
+  --label: "Silkscreen", "Courier New", monospace; --body: "IBM Plex Sans", system-ui, sans-serif; --mono: "IBM Plex Mono", ui-monospace, monospace; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 16px; background: var(--abyss); color: var(--ink);
+  font: 15px/1.5 var(--body); -webkit-font-smoothing: antialiased; -webkit-text-size-adjust: 100%; }
+.mbox { width: 100%; max-width: 520px; padding: 14px 18px 18px; display: grid; gap: 12px; background: var(--panel); border: 1.5px solid var(--line); box-shadow: 6px 6px 0 var(--pink); }
+h1 { margin: 0; font: 400 18px/1.3 var(--label); letter-spacing: .06em; text-transform: uppercase; display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; }
+h1::before { content: ""; width: 12px; height: 12px; background: var(--pink); flex: none; }
+p, ul { margin: 0; color: var(--muted); font-size: 14px; }
+ul { padding-left: 20px; display: grid; gap: 4px; }
+b { color: var(--ink); font-weight: 600; }
+a, .linkish { color: var(--pink-ink); text-underline-offset: 3px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+.row { display: flex; gap: 6px; flex-wrap: wrap; }
+.key { display: inline-flex; align-items: center; font: 12px/1.2 var(--label); text-transform: uppercase; letter-spacing: .04em; color: var(--ink);
+  background: var(--panel-2); border: 1.5px solid var(--line); border-radius: 4px; padding: 6px 10px; box-shadow: 0 2px 0 var(--line); cursor: pointer; text-decoration: none; }
+.key:hover, .key:focus-visible { background: var(--pink-3); border-color: var(--pink-2); }
+.key:active { transform: translateY(2px); box-shadow: none; }
+.key.on { background: var(--pink); border-color: var(--pink-ink); color: var(--on-pink); box-shadow: 0 2px 0 var(--pink-2); }
+.key:disabled { opacity: .35; cursor: not-allowed; transform: none; }
+:focus-visible { outline: 2px solid var(--pink); outline-offset: 2px; }
+.msg { min-height: 1.2em; font-family: var(--mono); font-size: 13px; color: var(--sea); }
+.msg.warn { color: var(--pink-ink); }
+.who { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px; }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="mbox" aria-labelledby="title">
+  <h1 id="title">Connect an app</h1>
+
+  <div id="ask" hidden style="display:grid;gap:12px">
+    <p><b id="appName"></b> wants to use your Mindsea maps.</p>
+    <ul>
+      <li>Read your maps</li>
+      <li>Create maps, and add, change, move and delete ideas in them</li>
+    </ul>
+    <p>It can’t delete maps or your account. What it reads goes to that app, under its own terms. You can disconnect it any time in Mindsea, under Account.</p>
+    <div class="row"><button class="key on" id="bAllow" type="button">Allow</button><button class="key" id="bDeny" type="button">Deny</button></div>
+    <p class="who"><span id="who"></span> · <button class="linkish" id="bOther" type="button">Use another account</button></p>
+  </div>
+
+  <div id="signin" hidden style="display:grid;gap:12px">
+    <p id="signinWhy">Sign in to Mindsea to connect this app.</p>
+    <div class="row"><a class="key on" id="bSignIn" href="../../?signin">Sign in</a></div>
+  </div>
+
+  <p class="msg" id="msg" role="status" aria-live="polite"></p>
+</main>
+<script>
+/* The consent step of Supabase's OAuth 2.1 server: an AI app (the hosted MCP's client) sends the person here with ?authorization_id.
+   Signing in and agreeing to the Terms happen in the app itself (../../), which sends the person back here afterwards
+   (sessionStorage RETURN_KEY). Allow or Deny goes to Supabase, which sends the person back to the app that asked. */
+(function () {
+  'use strict';
+  const SB_URL = 'https://wrjmzbpbfstrxcveqked.supabase.co';
+  const SB_KEY = 'sb_publishable_asHonNuHGicSdvhYBITVJw_X2c8lc1X';
+  const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';   // the same file and hash as index.html
+  const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
+  const RETURN_KEY = 'mindsea:oauth';   // index.html reads it after sign-in and comes back here
+  const $ = s => document.querySelector(s);
+  const msg = (t, warn) => { $('#msg').textContent = t || ''; $('#msg').classList.toggle('warn', !!warn); };
+  const show = id => { $('#ask').hidden = id !== 'ask'; $('#signin').hidden = id !== 'signin'; };
+  const AGAIN = 'Start again from the app you were connecting.';
+
+  const id = new URLSearchParams(location.search).get('authorization_id') || '';
+  const okId = /^[A-Za-z0-9_-]{1,200}$/.test(id);
+  // only an http(s) or app address that Supabase gave back; never anything from this page's own address bar
+  const go = url => { if (typeof url === 'string' && /^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(javascript|data|vbscript):/i.test(url)) location.assign(url); else msg('Something went wrong. ' + AGAIN, true); };
+  function toApp(why) {
+    try { sessionStorage.setItem(RETURN_KEY, id); } catch (e) {}
+    $('#signinWhy').textContent = why; show('signin'); $('#bSignIn').focus();
+  }
+  function load() { return new Promise((res, rej) => { const s = document.createElement('script'); s.src = SB_LIB; s.integrity = SB_SRI; s.crossOrigin = 'anonymous'; s.onload = res; s.onerror = rej; document.head.appendChild(s); }); }
+
+  async function start() {
+    if (!okId) return msg('This page opens when an app asks to connect to Mindsea. ' + AGAIN, true);
+    try { await load(); } catch (e) { return msg('Couldn’t load. Check your connection and reload.', true); }
+    const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } });
+    window.mindseaConsent = { sb, start };   // for tests/oauth-connect.test.js
+    const { data: s } = await sb.auth.getSession();
+    if (!s || !s.session) return toApp('Sign in to Mindsea to connect this app.');
+    const { data: due } = await sb.rpc('legal_pending');
+    if (Array.isArray(due) && due.some(p => p.update_action === 'accept')) return toApp('Accept the updated Terms in Mindsea first, then you’ll come back here.');
+    const { data, error } = await sb.auth.oauth.getAuthorizationDetails(id);
+    if (error || !data) return msg('This request has expired or was already used. ' + AGAIN, true);
+    if (data.redirect_url) return go(data.redirect_url);   // allowed before: straight back to the app
+    $('#appName').textContent = (data.client && data.client.name) || 'An app';
+    $('#title').textContent = 'Connect ' + ((data.client && data.client.name) || 'an app');
+    $('#who').textContent = 'Signed in as ' + ((data.user && data.user.email) || s.session.user.email || 'you');
+    show('ask'); $('#bAllow').focus();
+
+    const decide = async allow => {
+      $('#bAllow').disabled = $('#bDeny').disabled = true; msg(allow ? 'Connecting…' : '');
+      const r = allow ? await sb.auth.oauth.approveAuthorization(id, { skipBrowserRedirect: true }) : await sb.auth.oauth.denyAuthorization(id, { skipBrowserRedirect: true });
+      if (r.error || !r.data) { $('#bAllow').disabled = $('#bDeny').disabled = false; return msg('That didn’t work. ' + AGAIN, true); }
+      go(r.data.redirect_url);
+    };
+    $('#bAllow').onclick = () => decide(true);
+    $('#bDeny').onclick = () => decide(false);
+    // signing out is the app's job (it uploads unsent changes first), so this only goes there
+    $('#bOther').onclick = () => { toApp('In Mindsea, sign out under Account, then sign in with the account you want to connect.'); $('#bSignIn').textContent = 'Open Mindsea'; $('#bSignIn').href = '../../'; };
+  }
+  start().catch(() => msg('Something went wrong. Reload to try again.', true));
+})();
+</script>
+</body>
+</html>

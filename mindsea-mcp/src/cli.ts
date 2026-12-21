@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // mindsea-mcp sign-in:  node dist/src/cli.js login [--email you@example.com]  |  logout  |  whoami
-import { login, logout, makeClient, SESSION_FILE } from './auth.js';
+import { login, logout, makeClient, SESSION_FILE } from './auth.ts';
 
 const [cmd, ...rest] = process.argv.slice(2);
 const emailAt = rest.indexOf('--email');

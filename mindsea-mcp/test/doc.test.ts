@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { addOutline, cleanDoc, deleteIdea, docFromOutline, editIdea, IDEA_MAX, moveIdea, outlineWithIds, subtree } from '../src/doc.js';
+import { addOutline, cleanDoc, deleteIdea, docFromOutline, editIdea, IDEA_MAX, moveIdea, outlineWithIds, subtree } from '../src/doc.ts';
 
 const kidsText = (d: any, id: string) => d.nodes[id].kids.map((k: string) => d.nodes[k].text);
 
