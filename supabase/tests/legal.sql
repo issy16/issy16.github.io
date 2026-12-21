@@ -27,7 +27,8 @@ begin
   begin insert into public.maps (id, name, data) values ('legal-test', 'x', '{}'); res := res || E'\n' || 'L2 map write before accepting is refused: FAIL';
   exception when insufficient_privilege then res := res || E'\n' || 'L2 map write before accepting is refused: pass'; end;
 
-  insert into public.policy_acceptances (document, version, doc_version, action) values ('privacy', '2026-12-20', '0.0.1', 'acknowledged');
+  insert into public.policy_acceptances (document, version, doc_version, action)   -- the newest Privacy Policy, whichever it is
+    select 'privacy', d.version, d.label, 'acknowledged' from public.legal_documents d where d.document = 'privacy' order by d.version desc limit 1;
   begin insert into public.maps (id, name, data) values ('legal-test', 'x', '{}'); res := res || E'\n' || 'L3 acknowledging the Privacy Policy does not unlock map writes: FAIL';
   exception when insufficient_privilege then res := res || E'\n' || 'L3 acknowledging the Privacy Policy does not unlock map writes: pass'; end;
 
