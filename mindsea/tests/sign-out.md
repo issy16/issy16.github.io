@@ -6,6 +6,8 @@
 
 **Other tabs** of the same account sign out too and remove their copy. A tab with its own unsent changes keeps the copy, so they upload at the next sign-in.
 
+**Only this browser** signs out (other tabs here follow, as above). Other devices stay signed in, and AI apps connected in Account › Connected apps stay connected: they end only by Disconnect there or by deleting the account.
+
 A session that ends without pressing Sign out (expired, or ended from another device) leaves the copy in the browser for the next sign-in.
 
 Run [sign-out.test.js](sign-out.test.js) **signed out** on http://localhost:8000/mindsea/. It uses a fake server and account in memory, never touches a real one, and restores browser storage and reloads when done. Check 9–11 by hand.
@@ -14,6 +16,7 @@ Run [sign-out.test.js](sign-out.test.js) **signed out** on http://localhost:8000
 |---|---|---|
 | 1 | Load the page | No sign-out popup anywhere |
 | 2 | Signed in, all synced: Account → Sign out | Signed out at once; no popup, no toast; Sign in is back and has focus |
+| 2b | After 2 | The server is asked to end this browser's session only, not every session of the account |
 | 3 | After 2 | `mindsea:v1:u:<uid>`, the saved session and the active-account mark are gone; the signed-out maps are as they were and on screen |
 | 4 | Edit a map, Sign out right away | The edit reaches the server, then the copy is removed |
 | 5 | Offline, edit a map, Sign out | Still signed in; copy kept; the toast above |
