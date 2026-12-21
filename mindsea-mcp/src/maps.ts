@@ -2,7 +2,7 @@
 // Row: { user_id, id, name, deleted, updated_ms, data: { created, map } }. Newest updated_ms wins in the app,
 // and a deleted row stays deleted (database trigger), so this never writes to one.
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { cleanDoc, plain, uid, type Doc } from './doc.js';
+import { cleanDoc, plain, uid, type Doc } from './doc.ts';
 
 export interface Row { id: string; name: string; deleted: boolean; updated_ms: number; data: { created?: number | null; map?: unknown } | null }
 
@@ -19,12 +19,16 @@ export class NotSignedIn extends Error {
   constructor() { super('Not signed in to Mindsea. In the mindsea-mcp folder run: npm run login'); }
 }
 
-export function supabaseDb(sb: SupabaseClient): MapsDb {
-  const uidNow = async () => {
+/**
+ * `userId` says whose maps these are. Locally it's the saved session; hosted, it's the user the request's token belongs to
+ * (the client then sends that token, so row-level security sees the same user).
+ */
+export function supabaseDb(sb: SupabaseClient, userId?: () => Promise<string>): MapsDb {
+  const uidNow = userId || (async () => {
     const { data } = await sb.auth.getSession();
     if (!data.session) throw new NotSignedIn();
     return data.session.user.id;
-  };
+  });
   const cols = 'id,name,deleted,updated_ms,data';
   return {
     async list() {

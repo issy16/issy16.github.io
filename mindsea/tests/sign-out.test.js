@@ -103,17 +103,18 @@
     const email = $('#acEmail'), items = [...menu.querySelectorAll('.tm:not([hidden])')].filter(b => b.dataset.a !== 'guest');   // the guest row: sign-in-guest.test.js
     const okOpen = !menu.hidden && acct.getAttribute('aria-expanded') === 'true' && document.activeElement === menu.querySelector('.tm:not([hidden])');
     const okEmail = email.textContent === who && email.scrollWidth <= email.clientWidth;
-    const okItems = items.map(b => b.querySelector('b').textContent.trim()).join('|') === 'Sign out|Delete account' && !$('#bSyncNow') && !menu.querySelector('[data-a="sync"]');
+    const okItems = items.map(b => b.querySelector('b').textContent.trim()).join('|') === 'Connected apps|Sign out|Delete account' && !$('#bSyncNow') && !menu.querySelector('[data-a="sync"]');
     const okStatus = !!$('#acStatus').textContent.trim() && !!$('#acStatus').dataset.state;
     const mr = menu.getBoundingClientRect(), onScreen = mr.left >= 0 && mr.right <= innerWidth;
     const all = [...menu.querySelectorAll('.tm:not([hidden])')], from = all.indexOf(document.activeElement);
     await key('ArrowDown'); const moved = document.activeElement === all[(from + 1) % all.length];   // the next row down
     await key('Escape');
-    check('A3 Menu: full email, status, Sign out then Delete account (no Sync now), arrows, Esc returns focus',
+    check('A3 Menu: full email, status, Connected apps, Sign out, Delete account (no Sync now), arrows, Esc returns focus',
       okOpen && okEmail && okItems && okStatus && onScreen && moved && menu.hidden && document.activeElement === acct && acct.getAttribute('aria-expanded') === 'false',
       { okOpen, okEmail, okItems, okStatus, onScreen, moved, closed: menu.hidden, focusBack: document.activeElement === acct });
     // A4
-    check('A4 Sign out item has no small text under it', !items[0].querySelector('small') && items[0].textContent.trim() === 'Sign out', items[0].textContent.trim());
+    const outItem = items.find(b => b.dataset.a === 'signout');
+    check('A4 Sign out item has no small text under it', !!outItem && !outItem.querySelector('small') && outItem.textContent.trim() === 'Sign out', outItem && outItem.textContent.trim());
     // A5
     const lbl = acct.querySelector('.acl'), ico = acct.querySelector('.pico');
     const bar = [...document.querySelectorAll('nav.menu > .key, nav.menu > * > .key')].filter(visible);

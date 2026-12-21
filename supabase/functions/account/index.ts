@@ -4,6 +4,7 @@
 // Secrets: none beyond Supabase's own (SUPABASE_URL, SUPABASE_ANON_KEY, SUPABASE_SERVICE_ROLE_KEY).
 // Deploy: supabase functions deploy account --no-verify-jwt   (this code checks the token itself, like `ai`)
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { viaOAuthApp } from "../_shared/oauth.ts";
 
 const ORIGINS = ["https://mindsea.issy16.com", "https://issy16.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
@@ -32,6 +33,7 @@ Deno.serve(async (req) => {
   const { data, error } = await auth.auth.getUser(token);
   const user = data?.user;
   if (error || !user) return reply(401, { error: "bad_token" });
+  if (viaOAuthApp(token)) return reply(403, { error: "not_for_apps" });   // a connected AI app may never delete the account
 
   let body: { op?: string };
   try { body = JSON.parse((await req.text()) || "{}") ?? {}; } catch { return reply(400, { error: "bad_json" }); }

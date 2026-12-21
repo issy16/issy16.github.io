@@ -1,8 +1,8 @@
 // The Mindsea MCP tools. Built on a MapsDb so tests can run them without the network.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { addOutline, deleteIdea, docFromOutline, editIdea, moveIdea, outlineWithIds, capText, IDEA_MAX, PALETTE } from './doc.js';
-import { changeMap, createMap, listMaps, loadMap, type MapsDb } from './maps.js';
+import { addOutline, deleteIdea, docFromOutline, editIdea, moveIdea, outlineWithIds, capText, IDEA_MAX, PALETTE } from './doc.ts';
+import { changeMap, createMap, listMaps, loadMap, type MapsDb } from './maps.ts';
 
 const COLORS = PALETTE.map(p => p[0]).join(', ');
 const OUTLINE_HELP = 'Indented outline, one idea per line; indent (2 spaces or a tab) to nest. Bullets like "- ", "* ", "1." are optional. ' +
