@@ -6,7 +6,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { viaOAuthApp } from "../_shared/oauth.ts";
 
-const ORIGINS = ["https://mindsea.issy16.com", "https://issy16.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
+const ORIGINS = ["https://mindsea.issy16.com", "http://localhost:8000", "http://127.0.0.1:8000"];
 const opts = { auth: { persistSession: false, autoRefreshToken: false } };
 const auth = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_ANON_KEY")!, opts);
 const admin = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, opts);

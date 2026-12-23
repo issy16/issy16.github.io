@@ -7,7 +7,7 @@ import { viaOAuthApp } from "../_shared/oauth.ts";
 import { batches, hashOf, ideaTexts } from "./ideas.mjs";
 
 const OWNERS = (Deno.env.get("OWNER_IDS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
-const ORIGINS = ["https://mindsea.issy16.com", "https://issy16.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
+const ORIGINS = ["https://mindsea.issy16.com", "http://localhost:8000", "http://127.0.0.1:8000"];
 const URL_ = Deno.env.get("SUPABASE_URL")!, ANON = Deno.env.get("SUPABASE_ANON_KEY")!;
 const VOYAGE = "https://ai.mongodb.com/v1/embeddings";   // keys made in Atlas only work here, not at api.voyageai.com
 const MODEL = "voyage-4", DIMS = 1024;                   // DIMS matches the vector(1024) column

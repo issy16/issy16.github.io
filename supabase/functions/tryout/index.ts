@@ -9,7 +9,7 @@ import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { cleanIdeas, cleanOutline, cleanSearch, dayOf, embedInput, IDEA_MAX, rank, SELECTED, visitorOf } from "./rules.mjs";
 
-const ORIGINS = ["https://mindsea.issy16.com", "https://issy16.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
+const ORIGINS = ["https://mindsea.issy16.com", "http://localhost:8000", "http://127.0.0.1:8000"];
 const MODEL = "claude-haiku-5-5", MAX_TOKENS = 3000;     // thinking counts too
 const VOYAGE = "https://ai.mongodb.com/v1/embeddings", VOYAGE_MODEL = "voyage-4", DIMS = 1024;   // same as `search`
 const MAX_BODY = 60_000, TOP = 10;

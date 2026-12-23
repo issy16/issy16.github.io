@@ -1,0 +1,7 @@
+# GitHub Pages publishes this repo as the portfolio only.
+# Mindsea is at https://mindsea.issy16.com, built from mindsea/ by Cloudflare (wrangler.jsonc), so its folders stay in the repo but not on this site.
+exclude:
+  - mindsea/
+  - mindsea-mcp/
+  - supabase/
+  - wrangler.jsonc
