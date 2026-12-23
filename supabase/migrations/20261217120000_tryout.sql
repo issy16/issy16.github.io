@@ -1,6 +1,6 @@
 -- Mindsea: try-out links, so people without an account can try AI Expand and Search a few times a day.
 -- Only the `tryout` Edge Function (service_role) can use these; the page's public key can't read or change them.
--- Make a link in the SQL editor:   select create_tryout_link('Company name');   -> https://issy16.github.io/mindsea/?try=<code>
+-- Make a link in the SQL editor:   select create_tryout_link('Company name');   -> https://mindsea.issy16.com/?try=<code>
 -- Switch one off:                  update tryout_links set enabled = false where label = 'Company name';
 -- See who used what:               select * from tryout_report;
 -- Safe to run more than once.

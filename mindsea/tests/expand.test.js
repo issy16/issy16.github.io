@@ -36,7 +36,7 @@
     const label = btn.textContent.replace(tip ? tip.textContent : '', '').replace(/\s+/g, ' ').trim();
     btn.dispatchEvent(new PointerEvent('pointerenter'));   // as a real hover does; focus() alone fires no event while the window is in the background
     btn.focus();
-    document.getAnimations().forEach(a => a.finish());
+    document.getAnimations().forEach(a => { if (a.effect && a.effect.getComputedTiming().endTime !== Infinity) a.finish(); });   // endless ones have no end to jump to
     const tr = tip ? tip.getBoundingClientRect() : { left: 0, right: 0 };
     const inView = tr.left >= 0 && tr.right <= innerWidth;
     const fv = btn.matches(':focus-visible');
@@ -78,10 +78,13 @@
       check('6b get_map returns the whole outline with the marker', map.includes(`◀ SELECTED (id: ${anyId})`) && map.includes(textOf(other)), map.slice(0, 300));
       // 7: an idea that already exists in another branch is not added again
       const far = [...ids].reverse().find(k => k !== anyId && textOf(k));
-      const before7 = ids.length;
-      const dup = X.run({ id: 't6', name: 'add_ideas', input: { parent_id: anyId, ideas: [textOf(far).toUpperCase() + ' ?'] } }, X.stateFor(anyId));
-      if (!dup.is_error) { $('#bUndo').click(); await wait(500); }   // a failed run must not leave the idea behind
-      check('7 Idea from another branch is skipped', dup.is_error === true && document.querySelectorAll('#world .node').length === before7, dup.content);
+      if (!far) skip('7 Idea from another branch is skipped', 'map has only one idea');
+      else {
+        const before7 = ids.length;
+        const dup = X.run({ id: 't6', name: 'add_ideas', input: { parent_id: anyId, ideas: [textOf(far).toUpperCase() + ' ?'] } }, X.stateFor(anyId));
+        if (!dup.is_error) { $('#bUndo').click(); await wait(500); }   // a failed run must not leave the idea behind
+        check('7 Idea from another branch is skipped', dup.is_error === true && document.querySelectorAll('#world .node').length === before7, dup.content);
+      }
     }
   }
 
