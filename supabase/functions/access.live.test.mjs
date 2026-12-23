@@ -69,3 +69,16 @@ test("L7 mcp metadata names Supabase Auth, and Supabase Auth's OAuth server is o
   assert.ok(j.registration_endpoint, "dynamic client registration off");
   assert.ok((j.code_challenge_methods_supported || []).includes("S256"));
 });
+
+test("L8 Supabase Auth refuses made-up app tokens, and made-up or missing codes and refresh tokens", { skip }, async () => {
+  const AUTH = "https://wrjmzbpbfstrxcveqked.supabase.co/auth/v1/oauth/";
+  const fake = ["eyJhbGciOiJIUzI1NiJ9", Buffer.from(JSON.stringify({ sub: "00000000-0000-0000-0000-000000000000", role: "authenticated", client_id: "x", exp: 4102444800 })).toString("base64url"), "bad"].join(".");
+  // the endpoint the MCP checks tokens with: it must answer 400, 401 or 403 here, which the MCP reads as "sign in again"
+  const u = await fetch(AUTH + "userinfo", { headers: { apikey: KEY, Authorization: "Bearer " + fake } });
+  assert.ok([400, 401, 403].includes(u.status), "userinfo " + u.status);
+  for (const form of [{ grant_type: "refresh_token", refresh_token: "made-up" }, { grant_type: "authorization_code", code: "made-up", code_verifier: "x".repeat(43), redirect_uri: "https://example.com/" }]) {
+    const r = await fetch(AUTH + "token", { method: "POST", headers: { apikey: KEY, "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams({ client_id: "00000000-0000-0000-0000-000000000000", ...form }) });
+    assert.ok(r.status >= 400 && r.status < 500, form.grant_type + " " + r.status);
+    assert.equal((await r.json()).access_token, undefined);
+  }
+});

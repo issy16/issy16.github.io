@@ -2,7 +2,7 @@
 // The keys below are the app's public ones (see mindsea/index.html SB_URL / SB_KEY): the database rules
 // (row-level security on user_id) are what keep each account's maps to itself.
 import { createClient, type SupabaseClient, type SupportedStorage } from '@supabase/supabase-js';
-import { promises as fs, readFileSync, writeFileSync, mkdirSync, chmodSync, rmSync } from 'node:fs';
+import { promises as fs, readFileSync, writeFileSync, mkdirSync, renameSync, rmSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join, dirname } from 'node:path';
 import { createServer } from 'node:http';
@@ -15,13 +15,15 @@ export const SESSION_FILE = process.env.MINDSEA_SESSION_FILE || join(homedir(), 
 export const CALLBACK_PORT = Number(process.env.MINDSEA_CALLBACK_PORT || 54899);
 export const REDIRECT = `http://localhost:${CALLBACK_PORT}/callback`;
 
-/** Key-value storage in one JSON file, readable only by you (mode 600). */
+/** Key-value storage in one JSON file, readable only by you (mode 600). Written whole and swapped in, so another MCP process never reads half a file. */
 export function fileStorage(file = SESSION_FILE): SupportedStorage {
   const read = (): Record<string, string> => { try { return JSON.parse(readFileSync(file, 'utf8')); } catch { return {}; } };
   const write = (o: Record<string, string>) => {
     mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
-    writeFileSync(file, JSON.stringify(o, null, 2), { mode: 0o600 });
-    chmodSync(file, 0o600);
+    const tmp = `${file}.${process.pid}.tmp`;
+    rmSync(tmp, { force: true });
+    writeFileSync(tmp, JSON.stringify(o, null, 2), { mode: 0o600 });
+    renameSync(tmp, file);
   };
   return {
     getItem: k => read()[k] ?? null,

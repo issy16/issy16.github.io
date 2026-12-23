@@ -17,7 +17,7 @@ export interface HttpOptions {
   resource: string;
   /** Supabase Auth, e.g. https://<ref>.supabase.co/auth/v1 */
   authServer: string;
-  /** Check a bearer token with Supabase Auth; null if it isn't a live session (expired, signed out, or the app's access was revoked). */
+  /** Check a bearer token with Supabase Auth; null if it isn't a live session (expired, signed out, or the app's access was revoked). Throws if Auth can't be reached. */
   verify(token: string): Promise<Caller | null>;
   /** The maps of the person the token belongs to, read and written with that token. */
   dbFor(token: string, caller: Caller): MapsDb;
@@ -72,9 +72,14 @@ export async function handleMcp(req: Request, o: HttpOptions): Promise<Response>
   });
   const token = /^Bearer\s+(.+)$/i.exec(req.headers.get('Authorization') || '')?.[1]?.trim();
   if (!token) return challenge();
-  let caller: Caller | null = null;
-  try { caller = await o.verify(token); } catch { caller = null; }
-  if (!caller) return challenge('invalid_token');
+  let caller: Caller | null;
+  try { caller = await o.verify(token); } catch (e) {
+    // the token may be fine: a 401 here would make the client throw it away and ask the person to sign in again
+    console.error('token check failed:', e instanceof Error ? e.message : e);
+    return json(503, { error: 'temporarily_unavailable', error_description: 'Mindsea can’t check the sign-in right now. Try again shortly.' }, { 'Retry-After': '5' });
+  }
+  // only tokens issued to a connected app: the database limits those to maps, and the person can disconnect them
+  if (!caller || !caller.clientId) return challenge('invalid_token');
 
   // Stateless: a fresh server per request, nothing kept between requests. GET (a server-to-client stream) isn't offered.
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' }, { Allow: 'POST, OPTIONS' });
