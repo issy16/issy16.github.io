@@ -326,9 +326,6 @@ body.diving #grid { opacity: .25; }
 #termsWhat { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font-size: 14px; color: var(--ink); }
 #termsWhen { font-size: 12.5px !important; }
 #termsMsg:empty { display: none; }
-#moveModal .mbox { max-width: 420px; }
-#moveAsk { color: var(--ink) !important; font-size: 15px !important; overflow-wrap: anywhere; }
-#moveMsg:empty { display: none; }
 .linkish { background: none; border: 0; padding: 0; color: var(--pink-ink); font: 13px var(--body); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
 
 /* ---------- tidy menu ---------- */
@@ -771,19 +768,6 @@ body.diving #grid { opacity: .25; }
       <button class="key" id="bGuestKeep" type="button" data-close>Keep in this browser</button>
     </div>
     <p class="syncmsg" id="guestMsg" role="status" aria-live="polite"></p>
-  </div>
-</div>
-
-<div class="modal" id="moveModal" hidden>
-  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="moveTitle" aria-describedby="moveAsk">
-    <h2 id="moveTitle">Mindsea has moved</h2>
-    <p id="moveAsk"></p>
-    <p class="hint">They open there in a new tab. This browser keeps a copy here too.</p>
-    <div class="row">
-      <button class="key on" id="bMove" type="button">Take my maps there</button>
-      <button class="key" id="bMoveLater" type="button" data-close>Not now</button>
-    </div>
-    <p class="syncmsg" id="moveMsg" role="status" aria-live="polite"></p>
   </div>
 </div>
 
@@ -2866,7 +2850,6 @@ body.diving #grid { opacity: .25; }
     await new Promise(r => setTimeout(r, 0));
     if (tourStep >= 0) return;   // they already opened it from Help
     if (tryout.code) return tourLabel();   // a try-out opens on its sample map, with nothing on top
-    if (moveArrived) return tourLabel();   // just arrived from the old address with maps
     // sync still loading: use what this browser remembers for whoever was signed in last
     const rec = cloud.user ? tourAccountRec(cloud.user) : !settled && activeUid ? tourRec(activeUid) : tourRec(null);
     let resume = null;
@@ -3995,158 +3978,6 @@ body.diving #grid { opacity: .25; }
     if (!$('#drawer').hidden) renderDrawer();
   });
 
-  /* ---------- moving to the new address ---------- */
-  // Mindsea moved from issy16.github.io/mindsea to mindsea.issy16.com. Browser storage belongs to one address, so maps kept
-  // in this browser can't follow by themselves. The old page forwards to the new one with them packed (gzip, base64url) in
-  // the link's #part, which browsers never send to a server; the new page takes them only if the old address sent it there
-  // (document.referrer), and wipes the #part at once. Too much for a link: a dialog opens the new address in a tab and hands
-  // them over with postMessage, each side checking the other's exact origin. The old copy stays where it was.
-  // MOVED stays false until switch-over day; then the old address hands maps over (or just forwards, if there are none).
-  const MOVED = false;
-  const moveCfg = (() => {
-    const local = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) && new URLSearchParams(location.search).has('movetest');
-    return local   // two local addresses stand in for the old and new ones in tests/move.test.js
-      ? { home: 'http://127.0.0.1:8000/mindsea/', old: 'http://localhost:8000/mindsea/', moved: true, test: true }
-      : { home: 'https://mindsea.issy16.com/', old: 'https://issy16.github.io/mindsea/', moved: MOVED };
-  })();
-  const HOME_ORIGIN = new URL(moveCfg.home).origin, OLD_ORIGIN = new URL(moveCfg.old).origin;
-  const MOVE_HASH = '#mindsea-handover=', MOVE_LINK_MAX = 1e6;   // characters; browsers take links of a few MB
-  const MOVED_KEY = 'mindsea:moved', MOVE_SKIP = new Set([ACTIVE_KEY, MOVED_KEY, AGREED_KEY, 'mindsea:tour-resume']);   // AGREED_KEY: agreeing to the Terms is done again when signing in there
-  const isStoreKey = k => k === KEY || k.startsWith(KEY + ':u:');
-  const realMaps = st => Object.values((st && st.maps) || {}).filter(m => m && m.data && m.data.nodes && !isBlank(m));
-  // what this browser holds at this address: maps made while signed out, an account's changes not sent yet, and small settings
-  function moveCollect() {
-    const items = {}; let n = 0;
-    for (let i = 0; i < localStorage.length; i++) {
-      const k = localStorage.key(i);
-      if (!k || !k.startsWith('mindsea:') || MOVE_SKIP.has(k)) continue;
-      if (!isStoreKey(k)) { items[k] = localStorage.getItem(k); continue; }
-      const st = readStore(k); if (!st) continue;
-      if (k === KEY) { const c = realMaps(st).length; if (c) { items[k] = st; n += c; } continue; }
-      const dirty = Object.keys(st.syncDirty || {}).filter(id => st.maps[id] || (st.tomb || {})[id]);   // an account's maps are in the account; only unsent changes need the ride
-      if (!dirty.length) continue;
-      const maps = {}, syncDirty = {}, tomb = {};
-      for (const id of dirty) { syncDirty[id] = true; if (st.maps[id]) maps[id] = st.maps[id]; if ((st.tomb || {})[id]) tomb[id] = st.tomb[id]; }
-      items[k] = { current: null, maps, syncDirty, tomb, auto: st.auto };
-      n += Object.values(maps).filter(m => m.data && m.data.nodes && !isBlank(m)).length;
-    }
-    return { items, n };
-  }
-  // the new address takes them in: nothing it already has is replaced by an older copy, and settings it already has stay
-  function moveTake(items) {
-    let n = 0;
-    for (const k of Object.keys(items || {})) {
-      if (typeof k !== 'string' || !k.startsWith('mindsea:') || MOVE_SKIP.has(k)) continue;
-      const v = items[k];
-      if (!isStoreKey(k)) { if (typeof v === 'string' && localStorage.getItem(k) === null) localStorage.setItem(k, v); continue; }
-      if (!v || typeof v.maps !== 'object') continue;
-      const have = freshStore(readStore(k)), inc = freshStore(v);
-      for (const id of Object.keys(inc.maps)) {
-        const m = inc.maps[id]; if (!m || !m.data || !m.data.nodes || have.tomb[id]) continue;
-        const cur = have.maps[id];
-        if (cur && (cur.updated || 0) >= (m.updated || 0)) continue;
-        have.maps[id] = m; if (!isBlank(m)) n++;
-        if (inc.syncDirty[id]) have.syncDirty[id] = true;
-      }
-      for (const id of Object.keys(inc.tomb)) if (!(have.tomb[id] >= inc.tomb[id])) { have.tomb[id] = inc.tomb[id]; if (inc.syncDirty[id]) have.syncDirty[id] = true; }
-      const curM = have.maps[have.current];
-      if ((!curM || isBlank(curM)) && inc.current && have.maps[inc.current]) have.current = inc.current;
-      if (realMaps(have).length) for (const id of Object.keys(have.maps)) if (have.maps[id].sample && !inc.maps[id] && id !== have.current) delete have.maps[id];   // the untouched starter map made on arrival
-      localStorage.setItem(k, JSON.stringify(have));
-    }
-    return n;
-  }
-  async function movePack(items) {
-    const gz = new Blob([JSON.stringify(items)]).stream().pipeThrough(new CompressionStream('gzip'));
-    const u = new Uint8Array(await new Response(gz).arrayBuffer());
-    let bin = ''; for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
-    return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-  }
-  async function moveUnpack(str) {
-    const bin = atob(str.replace(/-/g, '+').replace(/_/g, '/'));
-    const u = Uint8Array.from(bin, ch => ch.charCodeAt(0));
-    return JSON.parse(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
-  }
-  // the new address: take them in, then show them
-  let moveArrived = false;
-  function moveArrive(items) {
-    moveArrived = true;   // the moved-maps toast is the one to see: no tour on top of it
-    if (editing) commitEdit(false, true);
-    persistNow();   // whatever this tab has goes in first, so the merge sees it
-    const n = moveTake(items);
-    for (const k in lastSaved) delete lastSaved[k];
-    loadStore(); doc = null;
-    const id = store.maps[store.current] ? store.current : Object.keys(store.maps)[0];
-    store.current = null; if (id) openMap(id);
-    if (!$('#drawer').hidden) renderDrawer();
-    toast(n ? `${n} map${n === 1 ? '' : 's'} moved here from the old address.` : 'Nothing new to move: this browser already had them here.');
-    return n;
-  }
-  const homeUrl = () => moveCfg.home + location.search + location.hash;
-  function moveMsg(text, warn) { const el = $('#moveMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
-  let moveWin = null, moveWait = null;
-  // old address: open the new one, wait for it to say it's ready, hand the maps over, wait for its receipt
-  function moveStart() {
-    const { items } = moveCollect();
-    if (editing) commitEdit(false, true);
-    persistNow();
-    moveMsg('Opening mindsea.issy16.com…');
-    moveWin = window.open(moveCfg.home + '?handover' + (moveCfg.test ? '&movetest' : ''), 'mindsea-new');
-    if (!moveWin) return moveMsg('Your browser blocked the new tab. Allow pop-ups for this page and try again.', true);
-    clearTimeout(moveWait);
-    moveWait = setTimeout(() => moveMsg('mindsea.issy16.com didn’t answer. Try again.', true), 20000);
-    moveStart.items = items;
-  }
-  addEventListener('message', e => {
-    const d = e.data; if (!d || typeof d !== 'object') return;
-    // old address hears from the new one
-    if (e.origin === HOME_ORIGIN && location.origin === OLD_ORIGIN && moveWin && e.source === moveWin) {
-      if (d.t === 'mindsea-ready' && moveStart.items) moveWin.postMessage({ t: 'mindsea-handover', items: moveStart.items }, HOME_ORIGIN);
-      else if (d.t === 'mindsea-took') {
-        clearTimeout(moveWait); moveStart.items = null;
-        try { localStorage.setItem(MOVED_KEY, String(Date.now())); } catch (err) {}
-        moveMsg(`Done: ${d.n} map${d.n === 1 ? ' is' : 's are'} at mindsea.issy16.com. You can close this tab.`);
-        $('#bMove').hidden = true; $('#bMoveLater').textContent = 'Close';
-      } else if (d.t === 'mindsea-failed') { clearTimeout(moveWait); moveMsg('The new address couldn’t save them. Your maps are still here.', true); }
-      return;
-    }
-    // new address hears from the old one
-    if (e.origin === OLD_ORIGIN && location.origin === HOME_ORIGIN && e.source === window.opener && d.t === 'mindsea-handover') {
-      let n;
-      try { n = moveArrive(d.items); } catch (err) { e.source.postMessage({ t: 'mindsea-failed' }, OLD_ORIGIN); return; }
-      e.source.postMessage({ t: 'mindsea-took', n }, OLD_ORIGIN);
-    }
-  });
-  const fromOld = () => { try { return new URL(document.referrer).origin === OLD_ORIGIN; } catch (e) { return false; } };
-  async function moveBoot() {
-    const q = new URLSearchParams(location.search);
-    if (location.origin === HOME_ORIGIN && location.hash.startsWith(MOVE_HASH)) {
-      const packed = location.hash.slice(MOVE_HASH.length);
-      history.replaceState(null, '', location.pathname + location.search);   // gone from the address bar and from this history entry
-      if (!fromOld()) return;   // a link like this from anywhere else could slip maps in: only the old address may send one
-      try { moveArrive(await moveUnpack(packed)); } catch (e) { toast('Your maps couldn’t be moved. They are still at the old address.'); }
-      return;
-    }
-    if (location.origin === HOME_ORIGIN && q.has('handover')) {
-      q.delete('handover'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash);
-      if (window.opener) try { window.opener.postMessage({ t: 'mindsea-ready' }, OLD_ORIGIN); } catch (e) {}
-      return;
-    }
-    if (!moving) return;
-    let done = null; try { done = localStorage.getItem(MOVED_KEY); } catch (e) {}
-    const { items, n } = done ? { n: 0 } : moveCollect();
-    if (!n) return location.replace(homeUrl());
-    let packed = '';
-    try { packed = await movePack(items); } catch (e) {}
-    if (packed && packed.length <= MOVE_LINK_MAX) {
-      try { localStorage.setItem(MOVED_KEY, String(Date.now())); } catch (e) {}
-      return location.replace(homeUrl().replace(/#.*$/, '') + MOVE_HASH + packed);
-    }
-    $('#moveAsk').textContent = `It now lives at mindsea.issy16.com. You have ${n} map${n === 1 ? '' : 's'} in this browser that can come along.`;
-    openModalEl('#moveModal');
-  }
-  $('#bMove').addEventListener('click', moveStart);
-
   /* ---------- boot ---------- */
   splitMixedStore();
   loadStore();
@@ -4185,12 +4016,9 @@ body.diving #grid { opacity: .25; }
   requestAnimationFrame(frame);
   readTry();
   const cloudReady = initCloud();
-  const moving = moveCfg.moved && location.origin === OLD_ORIGIN && location.origin !== HOME_ORIGIN;
-  moveBoot();
-  if (!moving) setTimeout(() => tourBoot(cloudReady), 600);
+  setTimeout(() => tourBoot(cloudReady), 600);
   window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, setLegal, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount, openApps, oauthReturn, OAUTH_RETURN, oauthNav };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
-  window.mindseaMove = { cfg: moveCfg, collect: moveCollect, take: moveTake, homeUrl, pack: movePack, unpack: moveUnpack };   // for tests/move.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();
 </script>
