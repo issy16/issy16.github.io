@@ -12,7 +12,9 @@ const text = (s: string) => ({ content: [{ type: 'text' as const, text: s }] });
 const fail = (e: unknown) => ({ content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }], isError: true });
 const safe = <A>(fn: (a: A) => Promise<ReturnType<typeof text>>) => async (a: A) => { try { return await fn(a); } catch (e) { return fail(e); } };
 
-export function buildServer(db: MapsDb): McpServer {
+/** `signIn`: the hosted version, where every tool needs the person's OAuth sign-in and says so in the form ChatGPT reads. */
+export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
+  const _meta = signIn ? { securitySchemes: [{ type: 'oauth2', scopes: ['email'] }] } : undefined;
   const server = new McpServer({ name: 'mindsea', version: '0.1.0' }, {
     instructions: 'Mindsea is the user\'s mind-map app. Each map is a tree of ideas around a center idea; the map\'s name is the center idea\'s text. ' +
       'Call list_maps to find a map, get_map to read it with idea ids, then use those ids to add, edit, move or delete ideas. ' +
@@ -20,6 +22,7 @@ export function buildServer(db: MapsDb): McpServer {
   });
 
   server.registerTool('list_maps', {
+    _meta,
     title: 'List maps',
     description: 'List the user\'s Mindsea maps, newest first: id, name, last update, number of ideas. The name is the first 80 characters of the center idea; get_map has all of it.',
     annotations: { readOnlyHint: true },
@@ -30,6 +33,7 @@ export function buildServer(db: MapsDb): McpServer {
   }));
 
   server.registerTool('get_map', {
+    _meta,
     title: 'Read a map',
     description: 'Read one map. "outline" (default) gives an indented outline with each idea\'s id in [brackets]; "json" gives the stored map.',
     inputSchema: { map_id: z.string().describe('Map id from list_maps'), format: z.enum(['outline', 'json']).optional() },
@@ -41,6 +45,7 @@ export function buildServer(db: MapsDb): McpServer {
   }));
 
   server.registerTool('create_map', {
+    _meta,
     title: 'Create a map',
     description: `Create a new map. The title becomes the center idea. ${OUTLINE_HELP}`,
     inputSchema: { title: z.string().min(1), outline: z.string().optional().describe('Ideas under the center, as an indented outline') },
@@ -51,6 +56,7 @@ export function buildServer(db: MapsDb): McpServer {
   }));
 
   server.registerTool('add_ideas', {
+    _meta,
     title: 'Add ideas',
     description: `Add ideas under an existing idea. ${OUTLINE_HELP} Top-level lines go directly under parent_id.`,
     inputSchema: {
@@ -68,6 +74,7 @@ export function buildServer(db: MapsDb): McpServer {
   }));
 
   server.registerTool('edit_idea', {
+    _meta,
     title: 'Edit an idea',
     description: `Change an idea's text and/or color. Colors: ${COLORS}, or a hex like #53d8ea (transparency is dropped); "none" removes the color. Text holds up to ${IDEA_MAX} characters.`,
     inputSchema: { map_id: z.string(), idea_id: z.string(), text: z.string().optional(), color: z.string().optional() },
@@ -78,6 +85,7 @@ export function buildServer(db: MapsDb): McpServer {
   }));
 
   server.registerTool('rename_map', {
+    _meta,
     title: 'Rename a map',
     description: 'Rename a map. In Mindsea the name is the center idea\'s text, so this changes the center idea ' +
       `(up to ${IDEA_MAX} characters). The maps list shows the first 80.`,
@@ -88,6 +96,7 @@ export function buildServer(db: MapsDb): McpServer {
   }));
 
   server.registerTool('move_idea', {
+    _meta,
     title: 'Move an idea',
     description: 'Move an idea (with everything under it) to a new parent idea in the same map.',
     inputSchema: { map_id: z.string(), idea_id: z.string(), new_parent_id: z.string() },
@@ -97,6 +106,7 @@ export function buildServer(db: MapsDb): McpServer {
   }));
 
   server.registerTool('delete_idea', {
+    _meta,
     title: 'Delete an idea',
     description: 'Delete an idea and every idea under it. The center idea can\'t be deleted. Deleting whole maps is only possible in the app.',
     inputSchema: { map_id: z.string(), idea_id: z.string() },

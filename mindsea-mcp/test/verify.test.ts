@@ -23,9 +23,14 @@ test('an ordinary sign-in has no app', async () => {
   assert.deepEqual(await verifyAppToken(jwt({ sub: 'u1' }), auth(200, { sub: 'u1' })), { userId: 'u1', clientId: null });
 });
 
-test('refused by Auth (expired, altered, disconnected): null', async () => {
-  for (const [status, code] of [[401, 'no_authorization'], [403, 'bad_jwt'], [403, 'session_not_found'], [400, 'bad_jwt']] as const)
+test('refused by Auth (expired, altered): null', async () => {
+  for (const [status, code] of [[401, 'no_authorization'], [403, 'bad_jwt'], [400, 'bad_jwt']] as const)
     assert.equal(await verifyAppToken(APP, auth(status, { error_code: code })), null, `${status} ${code}`);
+});
+
+test('genuine, but the session is gone: disconnected; an unreadable refusal is just refused', async () => {
+  assert.equal(await verifyAppToken(APP, auth(403, { error_code: 'session_not_found' })), 'disconnected');
+  assert.equal(await verifyAppToken(APP, { ...auth(403, {}), fetch: async () => new Response('<html>', { status: 403 }) }), null);
 });
 
 test('no answer from Auth: throws, so it is never mistaken for a bad token', async () => {
