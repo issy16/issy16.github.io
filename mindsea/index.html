@@ -905,7 +905,9 @@ body.diving #grid { opacity: .25; }
   /* ---------- model helpers ---------- */
   const uid = () => Math.random().toString(36).slice(2, 10);
   const N = id => doc.nodes[id];
-  const plain = s => (s || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+  const plain = s => [...(s || '').replace(/\s+/g, ' ').trim()].slice(0, 80).join('');   // whole characters: half an emoji can't be saved
+  // a CSS hex color (3, 4, 6 or 8 digits) as #rrggbb, or null; transparency is dropped
+  const cleanColor = c => { const m = typeof c === 'string' && /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c); if (!m) return null; const h = m[1].toLowerCase(); return '#' + (h.length < 6 ? [...h.slice(0, 3)].map(x => x + x).join('') : h.slice(0, 6)); };
   // An idea holds up to 200 visible characters. Imported files are cut to fit; maps already saved keep their text, and the limit applies when it's typed or changed.
   const IDEA_MAX = 200, ideaLen = s => [...(s || '')].length;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -2503,7 +2505,7 @@ body.diving #grid { opacity: .25; }
     const walk = (id, parent) => {
       const s = d.nodes[id]; if (!s || out.nodes[id]) return;
       out.nodes[id] = { id, text: String(s.text == null ? '' : s.text).slice(0, 2000), parent, kids: [], x: +s.x || 0, y: +s.y || 0 };
-      if (s.color && /^#[0-9a-f]{3,8}$/i.test(s.color)) out.nodes[id].color = s.color;
+      const color = cleanColor(s.color); if (color) out.nodes[id].color = color;
       if (s.side === 1 || s.side === -1) out.nodes[id].side = s.side;
       if (s.collapsed) out.nodes[id].collapsed = true;
       (Array.isArray(s.kids) ? s.kids : []).forEach(k => { if (d.nodes[k] && !out.nodes[k]) { out.nodes[id].kids.push(k); walk(k, id); } });
@@ -3552,7 +3554,7 @@ body.diving #grid { opacity: .25; }
     }
     const map = cleanDoc(row.data && row.data.map);
     if (!map) return;
-    store.maps[row.id] = Object.assign(local || {}, { name: String(row.name || 'Untitled map').slice(0, 120), created: row.data.created || ru, updated: ru, data: map, owner: cloud.user.id });
+    store.maps[row.id] = Object.assign(local || {}, { name: [...String(row.name || 'Untitled map')].slice(0, 120).join(''), created: row.data.created || ru, updated: ru, data: map, owner: cloud.user.id });
     delete store.maps[row.id].sample;
     lastSaved[row.id] = JSON.stringify(map);
     delete store.syncDirty[row.id]; delete store.tomb[row.id];
