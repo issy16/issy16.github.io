@@ -1,5 +1,5 @@
 // Map helpers ported from mindsea/index.html, so maps written here look exactly like maps the app writes.
-// Keep in step with: uid, plain, IDEA_MAX, cleanDoc, parseOutline, fixTop, capIdeas, outline.
+// Keep in step with: uid, plain, cleanColor, IDEA_MAX, cleanDoc, parseOutline, fixTop, outline.
 
 export type Side = 1 | -1;
 export interface Idea {
@@ -14,7 +14,18 @@ export const PALETTE: [string, string][] = [['Pink', '#ff5c97'], ['Coral', '#ff9
 
 export const uid = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');
 export const ideaLen = (s: string) => [...(s || '')].length;
-export const plain = (s: string) => (s || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+/** One line, first 80 characters: a map's name in the maps list. Cut by whole characters, so an emoji is never split. */
+export const plain = (s: string) => [...(s || '').replace(/\s+/g, ' ').trim()].slice(0, 80).join('');
+
+/** A CSS hex color (3, 4, 6 or 8 digits) as lowercase #rrggbb, or null if it isn't one. Transparency is dropped: Mindsea has none. */
+export function cleanColor(c: unknown): string | null {
+  const m = typeof c === 'string' && /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c);
+  if (!m) return null;
+  const h = m[1].toLowerCase();
+  return '#' + (h.length < 6 ? [...h.slice(0, 3)].map(x => x + x).join('') : h.slice(0, 6));
+}
+/** True for a hex color that carries transparency (#rgba or #rrggbbaa). */
+export const hasAlpha = (c: string) => /^#([0-9a-f]{4}|[0-9a-f]{8})$/i.test(c);
 
 /** Normalize a stored map: drop dangling ids, cap text, keep only known fields. Returns null if it isn't a map. */
 export function cleanDoc(d: any): Doc | null {
@@ -23,7 +34,7 @@ export function cleanDoc(d: any): Doc | null {
   const walk = (id: string, parent: string | null) => {
     const s = d.nodes[id]; if (!s || out.nodes[id]) return;
     const n: Idea = { id, text: String(s.text == null ? '' : s.text).slice(0, 2000), parent, kids: [], x: +s.x || 0, y: +s.y || 0 };
-    if (s.color && /^#[0-9a-f]{3,8}$/i.test(s.color)) n.color = s.color;
+    const color = cleanColor(s.color); if (color) n.color = color;
     if (s.side === 1 || s.side === -1) n.side = s.side;
     if (s.collapsed) n.collapsed = true;
     out.nodes[id] = n;
@@ -41,10 +52,12 @@ export function makeDoc(text: string): Doc {
   return { root: id, nodes: { [id]: { id, text, parent: null, kids: [], x: 0, y: 0 } }, links: [] };
 }
 
-/** Cut text to the idea limit (counted in characters, like the app). */
-export function capText(t: string): string {
-  t = String(t ?? '').trim();
-  return ideaLen(t) > IDEA_MAX ? [...t].slice(0, IDEA_MAX).join('').trimEnd() : t;
+/** Refuse text over the idea limit, naming every piece that is too long. Nothing is ever cut without saying so. */
+function refuseLong(items: { where: string; text: string }[]): void {
+  const long = items.filter(i => ideaLen(i.text) > IDEA_MAX);
+  if (!long.length) return;
+  throw new Error(`Nothing was saved. An idea holds up to ${IDEA_MAX} characters; shorten or split these and try again:\n` +
+    long.map(i => `- ${i.where} (${ideaLen(i.text)} characters): “${[...i.text].slice(0, 40).join('')}…”`).join('\n'));
 }
 
 /** Where the app's top-level side and color rules say a new idea under `pid` goes. */
@@ -67,7 +80,7 @@ export function addIdea(d: Doc, pid: string, text: string): string {
   const p = d.nodes[pid];
   if (!p) throw new Error(`No idea with id ${pid} in this map`);
   const id = uid(), side = sideFor(d, pid);
-  const n: Idea = { id, text: capText(text), parent: pid, kids: [], x: 0, y: 0 };
+  const n: Idea = { id, text, parent: pid, kids: [], x: 0, y: 0 };
   if (pid === d.root) { n.side = side; n.color = nextColor(d); }
   const sibs = p.kids.filter(k => (Math.sign(d.nodes[k].x - p.x) || 1) === side);
   n.x = p.x + side * (pid === d.root ? 260 : 220);
@@ -76,18 +89,21 @@ export function addIdea(d: Doc, pid: string, text: string): string {
   return id;
 }
 
-interface OutlineItem { ind: number; text: string }
+interface OutlineItem { ind: number; text: string; line: number }
 export function outlineItems(text: string): OutlineItem[] {
-  return String(text || '').split(/\r?\n/).map(l => {
+  return String(text || '').split(/\r?\n/).map((l, i) => {
     const m = l.replace(/\t/g, '    ').match(/^(\s*)(.*)$/)!;
     const t = m[2].replace(/^(#{1,6}|[-*+•]|\d+[.)])\s+/, '').trim();
-    return { ind: m[1].length + ((m[2].match(/^#+/) || [''])[0].length * 2), text: t };
+    return { ind: m[1].length + ((m[2].match(/^#+/) || [''])[0].length * 2), text: t, line: i + 1 };
   }).filter(i => i.text);
 }
 
-/** Add an indented outline under `pid`. Returns the ids added, in order. */
+const linesOf = (items: OutlineItem[]) => items.map(i => ({ where: `outline line ${i.line}`, text: i.text }));
+
+/** Add an indented outline under `pid`, all of it or (if an idea is too long) none. Returns the ids added, in order. */
 export function addOutline(d: Doc, pid: string, text: string): string[] {
   const items = outlineItems(text); if (!items.length) return [];
+  refuseLong(linesOf(items));
   const added: string[] = [];
   const base = Math.min(...items.map(i => i.ind));
   const stack: { ind: number; id: string }[] = [{ ind: base - 1, id: pid }];
@@ -101,7 +117,9 @@ export function addOutline(d: Doc, pid: string, text: string): string[] {
 
 /** New map: title is the center idea, outline (optional) goes under it. */
 export function docFromOutline(title: string, outline = ''): Doc {
-  const d = makeDoc(capText(title) || 'Untitled map');
+  title = String(title ?? '').trim();
+  refuseLong([{ where: 'title', text: title }, ...linesOf(outlineItems(outline))]);
+  const d = makeDoc(title || 'Untitled map');
   addOutline(d, d.root, outline);
   return d;
 }
@@ -134,12 +152,15 @@ export function moveIdea(d: Doc, id: string, newParent: string): void {
   n.parent = newParent; np.kids.push(id); np.collapsed = false;
   const side = sideFor(d, newParent);
   if (newParent === d.root) { n.side = side; n.color = n.color || nextColor(d); } else delete n.side;
-  // keep the moved branch's shape, shifted next to its new parent
+  // keep the moved branch's shape, next to its new parent and growing outward on that side
   const sibs = np.kids.filter(k => k !== id && (Math.sign(d.nodes[k].x - np.x) || 1) === side);
   const tx = np.x + side * (newParent === d.root ? 260 : 220);
   const ty = sibs.length ? Math.max(...sibs.map(k => d.nodes[k].y)) + 50 : np.y;
   const dx = tx - n.x, dy = ty - n.y;
-  subtree(d, id).forEach(k => { d.nodes[k].x += dx; d.nodes[k].y += dy; });
+  subtree(d, id).forEach(k => { d.nodes[k].x += dx; d.nodes[k].y += dy; if (k !== id) delete d.nodes[k].side; });
+  // branches that now point back at the center are mirrored around the moved idea; heights and spacing stay
+  n.kids.filter(k => (d.nodes[k].x - n.x) * side < 0)
+    .forEach(k => subtree(d, k).forEach(j => { d.nodes[j].x = 2 * n.x - d.nodes[j].x; }));
 }
 
 export function editIdea(d: Doc, id: string, change: { text?: string; color?: string | null }): void {
@@ -154,8 +175,8 @@ export function editIdea(d: Doc, id: string, change: { text?: string; color?: st
   if (change.color !== undefined) {
     if (change.color === null) { delete n.color; return; }
     const hit = PALETTE.find(([nm, hex]) => nm.toLowerCase() === change.color!.toLowerCase() || hex === change.color!.toLowerCase());
-    const hex = hit ? hit[1] : change.color;
-    if (!/^#[0-9a-f]{3,8}$/i.test(hex)) throw new Error(`Unknown color “${change.color}”. Use a hex like #53d8ea or one of: ${PALETTE.map(p => p[0]).join(', ')}`);
+    const hex = hit ? hit[1] : cleanColor(change.color);
+    if (!hex) throw new Error(`Unknown color “${change.color}”. Use a hex like #53d8ea or one of: ${PALETTE.map(p => p[0]).join(', ')}`);
     n.color = hex;
   }
 }

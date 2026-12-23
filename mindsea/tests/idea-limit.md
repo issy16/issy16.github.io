@@ -6,6 +6,7 @@
 - **Maps drawer:** each title is one line with an ellipsis. The list never scrolls sideways.
 - **Imported files** (outline, JSON backup, file upload): each idea over 200 characters is cut to 200, and the import message says how many were cut.
 - **Maps already saved** (in this browser or synced): long text is kept as is and shown with the rules above. Unchanged text is never blocked when edited.
+- **AI apps (MCP):** a title, name or outline line over 200 characters is refused. Nothing is saved, and the answer lists each line to shorten (`cd mindsea-mcp && npm test`).
 - **AI Expand:** generated ideas over 200 characters are not added (the tool result tells Claude), and the prompt asks for short labels or brief questions under 200 characters.
 
 Run [idea-limit.test.js](idea-limit.test.js) to check every case below. It creates new maps and leaves them behind.
