@@ -115,6 +115,48 @@ test('errors come back as tool errors and write nothing', async () => {
   assert.equal(db.rows.get('gone')!.updated_ms, 5);
 });
 
+test('over 200 characters: every tool that takes text refuses and writes nothing', async () => {
+  const db = fakeDb([row('m1', 'Plan', 'A')]);
+  const { call } = await connect(db);
+  const before = structuredClone([...db.rows]), long = 'x'.repeat(201);
+  const a = (before[0][1].data!.map as any).nodes[(before[0][1].data!.map as any).root].kids[0];
+  for (const [name, args] of [
+    ['add_ideas', { map_id: 'm1', outline: `ok\n  ${long}\n    child` }],
+    ['create_map', { title: long }],
+    ['create_map', { title: 'T', outline: `ok\n${long}` }],
+    ['rename_map', { map_id: 'm1', name: long }],
+    ['edit_idea', { map_id: 'm1', idea_id: a, text: long }],
+    ['edit_idea', { map_id: 'm1', idea_id: a, text: 'fine', color: '#12345' }],
+  ] as const) {
+    const r = await call(name, args);
+    assert.equal(r.isError, true, name);
+    assert.deepEqual([...db.rows], before, name);
+  }
+  assert.match((await call('add_ideas', { map_id: 'm1', outline: `ok\n  ${long}` })).text, /outline line 2 \(201 characters\)/);
+});
+
+test('a long title keeps its full text; the map name is its first 80 characters', async () => {
+  const db = fakeDb([row('m1', 'Plan', 'A')]);
+  const { call } = await connect(db);
+  const title = 'Title '.repeat(18) + 'x';   // 109 characters
+  await call('rename_map', { map_id: 'm1', name: title });
+  await call('create_map', { title });
+  for (const r of db.rows.values()) {
+    const map: any = r.data!.map;
+    assert.equal(map.nodes[map.root].text, title);
+    assert.equal(r.name, title.slice(0, 80));
+  }
+});
+
+test('edit_idea says when it drops transparency from a color', async () => {
+  const db = fakeDb([row('m1', 'Plan', 'A')]);
+  const { call } = await connect(db);
+  const map: any = db.rows.get('m1')!.data!.map, a = map.nodes[map.root].kids[0];
+  assert.match((await call('edit_idea', { map_id: 'm1', idea_id: a, color: '#12345678' })).text, /transparency/);
+  assert.equal((db.rows.get('m1')!.data!.map as any).nodes[a].color, '#123456');
+  assert.equal((await call('edit_idea', { map_id: 'm1', idea_id: a, color: '#abc' })).text, 'Idea updated.');
+});
+
 test('a write that loses to another device is redone once on the fresh copy, then gives up', async () => {
   const db = fakeDb([row('m1', 'Plan', 'A')]);
   db.clashNext(1);

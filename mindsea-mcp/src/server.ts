@@ -1,12 +1,12 @@
 // The Mindsea MCP tools. Built on a MapsDb so tests can run them without the network.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { addOutline, deleteIdea, docFromOutline, editIdea, moveIdea, outlineWithIds, capText, IDEA_MAX, PALETTE } from './doc.ts';
+import { addOutline, deleteIdea, docFromOutline, editIdea, moveIdea, outlineWithIds, hasAlpha, IDEA_MAX, PALETTE } from './doc.ts';
 import { changeMap, createMap, listMaps, loadMap, type MapsDb } from './maps.ts';
 
 const COLORS = PALETTE.map(p => p[0]).join(', ');
 const OUTLINE_HELP = 'Indented outline, one idea per line; indent (2 spaces or a tab) to nest. Bullets like "- ", "* ", "1." are optional. ' +
-  `Each idea holds up to ${IDEA_MAX} characters; longer ones are cut.`;
+  `Each idea holds up to ${IDEA_MAX} characters; if any is longer, nothing is saved and the error lists the lines to shorten.`;
 
 const text = (s: string) => ({ content: [{ type: 'text' as const, text: s }] });
 const fail = (e: unknown) => ({ content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }], isError: true });
@@ -21,7 +21,7 @@ export function buildServer(db: MapsDb): McpServer {
 
   server.registerTool('list_maps', {
     title: 'List maps',
-    description: 'List the user\'s Mindsea maps, newest first: id, name, last update, number of ideas.',
+    description: 'List the user\'s Mindsea maps, newest first: id, name, last update, number of ideas. The name is the first 80 characters of the center idea; get_map has all of it.',
     annotations: { readOnlyHint: true },
   }, safe(async () => {
     const maps = await listMaps(db);
@@ -69,20 +69,21 @@ export function buildServer(db: MapsDb): McpServer {
 
   server.registerTool('edit_idea', {
     title: 'Edit an idea',
-    description: `Change an idea's text and/or color. Colors: ${COLORS}, or a hex like #53d8ea; "none" removes the color.`,
+    description: `Change an idea's text and/or color. Colors: ${COLORS}, or a hex like #53d8ea (transparency is dropped); "none" removes the color. Text holds up to ${IDEA_MAX} characters.`,
     inputSchema: { map_id: z.string(), idea_id: z.string(), text: z.string().optional(), color: z.string().optional() },
   }, safe(async ({ map_id, idea_id, text: t, color }) => {
     if (t === undefined && color === undefined) throw new Error('Give text, color, or both');
     await changeMap(db, map_id, d => editIdea(d, idea_id, { text: t, color: color === undefined ? undefined : color.toLowerCase() === 'none' ? null : color }));
-    return text('Idea updated.');
+    return text('Idea updated.' + (color && hasAlpha(color) ? ' Mindsea has no transparency, so that part of the color was dropped.' : ''));
   }));
 
   server.registerTool('rename_map', {
     title: 'Rename a map',
-    description: 'Rename a map. In Mindsea the name is the center idea\'s text, so this changes the center idea.',
+    description: 'Rename a map. In Mindsea the name is the center idea\'s text, so this changes the center idea ' +
+      `(up to ${IDEA_MAX} characters). The maps list shows the first 80.`,
     inputSchema: { map_id: z.string(), name: z.string().min(1) },
   }, safe(async ({ map_id, name }) => {
-    await changeMap(db, map_id, d => editIdea(d, d.root, { text: capText(name) }));
+    await changeMap(db, map_id, d => editIdea(d, d.root, { text: name }));
     return text('Map renamed.');
   }));
 
