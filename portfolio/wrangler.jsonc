@@ -1,0 +1,13 @@
+// Cloudflare Workers: serves the portfolio at issy16.com, built from this repo's main branch.
+// The portfolio files are at the root of the repo, next to folders that must not be published.
+// /.assetsignore lists the only files that are: a new portfolio file must be added there.
+// In Cloudflare, this Worker's root directory is "portfolio" (the config at the root of the repo is Mindsea's).
+{
+  "name": "portfolio",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "../" },
+  "routes": [
+    { "pattern": "issy16.com", "custom_domain": true },
+    { "pattern": "www.issy16.com", "custom_domain": true }
+  ]
+}

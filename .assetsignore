@@ -1,0 +1,10 @@
+# What Cloudflare publishes at issy16.com (portfolio/wrangler.jsonc). Everything is left out except the lines with "!".
+/*
+!/index.html
+!/Isabel_Chen_Resume_2026.pdf
+!/css/
+!/img/
+!/js/
+!/video/
+!/tutorme/
+.DS_Store
