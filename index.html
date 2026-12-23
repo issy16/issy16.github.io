@@ -327,7 +327,8 @@
       <div class="panel-label"><span id="mv-title">isabel_chen.wav · music video</span></div>
       <button class="mv-close key" id="mv-close" type="button" aria-label="Close video">✕</button>
       <video id="mv-video" controls playsinline preload="none" poster="img/mv-poster.jpg">
-        <source src="video/isabel_chen_mv.mp4" type="video/mp4">
+        <!-- From GitHub Pages: Safari needs byte ranges to play video, and Cloudflare does not send them for this site. -->
+        <source src="https://issy16.github.io/video/isabel_chen_mv.mp4" type="video/mp4">
       </video>
     </div>
   </div>
