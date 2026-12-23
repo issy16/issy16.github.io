@@ -25,7 +25,9 @@ export class NotSignedIn extends Error {
  */
 export function supabaseDb(sb: SupabaseClient, userId?: () => Promise<string>): MapsDb {
   const uidNow = userId || (async () => {
-    const { data } = await sb.auth.getSession();
+    let { data, error } = await sb.auth.getSession();
+    // another MCP process on this computer refreshed the shared sign-in at the same moment: the new one is in the file
+    if (!data.session && error?.name === 'AuthRefreshDiscardedError') ({ data } = await sb.auth.getSession());
     if (!data.session) throw new NotSignedIn();
     return data.session.user.id;
   });

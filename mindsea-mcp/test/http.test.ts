@@ -70,6 +70,51 @@ test('expired or revoked token: 401 invalid_token, and no database is touched', 
   assert.equal(used.length, 0);
 });
 
+test('an ordinary Mindsea sign-in is not a connected app: 401, and no database is touched', async () => {
+  const { opts, live, used } = setup();
+  const own = jwt({ sub: 'bob' }); live.add(own);
+  const r = await handleMcp(post({ Authorization: `Bearer ${own}` }), opts);
+  assert.equal(r.status, 401);
+  assert.equal(used.length, 0);
+});
+
+test('Supabase Auth down: 503, never a 401 that would make the client sign in again', async () => {
+  const { opts, used } = setup();
+  opts.verify = async () => { throw new Error('Supabase Auth answered 502'); };
+  const r = await handleMcp(post({ Authorization: `Bearer ${ALICE}` }), opts);
+  assert.equal(r.status, 503);
+  assert.equal(r.headers.get('WWW-Authenticate'), null);
+  assert.ok(r.headers.get('Retry-After'));
+  assert.equal(used.length, 0);
+});
+
+test('disconnected in the middle of a conversation: the next call fails, the other person is unaffected', async () => {
+  const { fetchVia, live, rows } = setup();
+  const a = await connect(fetchVia, ALICE), b = await connect(fetchVia, BOB);
+  assert.equal((await a.call('list_maps')).isError, false);
+  live.delete(ALICE);
+  await assert.rejects(a.call('add_ideas', { map_id: 'a1', outline: 'late' }));
+  assert.equal(rows.alice[0].updated_ms, 1000);
+  assert.match((await b.call('list_maps')).text, /Bob secret/);
+  await b.client.close();
+});
+
+test("one person's app cannot read, change, move in or delete from another person's map", async () => {
+  const { fetchVia, rows } = setup();
+  const { client, call } = await connect(fetchVia, ALICE);
+  const before = structuredClone(rows.bob), map: any = before[0].data!.map, root = map.root, kid = map.nodes[root].kids[0];
+  for (const [name, args] of [
+    ['get_map', {}], ['add_ideas', { outline: 'x' }], ['rename_map', { name: 'x' }], ['edit_idea', { idea_id: root, text: 'x' }],
+    ['move_idea', { idea_id: kid, new_parent_id: root }], ['delete_idea', { idea_id: kid }],
+  ] as const) {
+    const r = await call(name, { map_id: 'b1', ...args });
+    assert.equal(r.isError, true, name);
+    assert.doesNotMatch(r.text, /secret/i, name);
+  }
+  assert.deepEqual(rows.bob, before);
+  await client.close();
+});
+
 test('metadata names Supabase Auth as the authorization server', async () => {
   const { opts } = setup();
   const r = await handleMcp(new Request(BASE + '/.well-known/oauth-protected-resource'), opts);
