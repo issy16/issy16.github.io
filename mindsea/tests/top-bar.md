@@ -7,7 +7,7 @@ Run [top-bar.test.js](top-bar.test.js) to check cases 1–3.
 | # | Check | Expected |
 |---|---|---|
 | 1 | Visible top-bar buttons, in order | Signed in: Maps, Tidy, Fit, Auto, Dive mode, Save as, Account, ?. Signed out: Maps, Tidy, Fit, Auto, Dive mode, Save as, Sign in, ?. With AI on: Search comes right after Maps |
-| 2 | Dive button | Text "Dive mode D", still toggles Dive with D |
+| 2 | Dive button | Text "Dive mode" (the key shows in its hover title), still toggles Dive with D |
 | 3 | Shortcut list (?) | The D row says "Dive mode: …" |
 | 4 | By hand, phone width | Same order across the two rows; nothing cut off |
 

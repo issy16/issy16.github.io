@@ -22,7 +22,7 @@
   $('#bDive').click(); await wait();
   const toggled = ($('#bDive').getAttribute('aria-pressed') === 'true') !== wasDiving;
   if (toggled) { $('#bDive').click(); await wait(); }
-  check('2 Dive button reads "Dive mode D" and toggles', dive === 'Dive mode D' && toggled, { dive, toggled });
+  check('2 Dive button reads "Dive mode" and toggles', dive === 'Dive mode' && toggled, { dive, toggled });
 
   // 3
   const dRow = [...document.querySelectorAll('#helpModal dt')].find(dt => dt.textContent.trim() === 'D');

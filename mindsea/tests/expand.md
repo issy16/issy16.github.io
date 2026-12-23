@@ -15,7 +15,7 @@ Run [expand.test.js](expand.test.js) in the console on http://localhost:8000/min
 | 5 | Any expand | At most 4 turns |
 | 6 | Tool gets a missing node, the wrong parent, an empty list or an unknown tool | `is_error: true` result, map unchanged |
 | 6b | `get_map` | Whole outline, including other branches, with the selected node marked |
-| 7 | `add_ideas` with the text of an idea from another branch (different case, extra ?) | Skipped: `is_error: true`, map unchanged |
+| 7 | `add_ideas` with the text of an idea from another branch (different case, extra ?) | Skipped: `is_error: true`, map unchanged. Needs a map with more than one idea; skipped otherwise |
 | 8 | Expand the central idea | Each new branch a different palette color (least-used first), connector the same color; not all pink |
 | 9 | Expand any other idea | New children have that branch's color |
 | 10 | After an expand that added ideas, press Shift T with the idea still selected | Nothing moves: the area was already arranged |
