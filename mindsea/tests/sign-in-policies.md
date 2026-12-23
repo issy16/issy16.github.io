@@ -17,7 +17,7 @@
 The server rules are checked by [supabase/tests/legal.sql](../../supabase/tests/legal.sql) (run on the live project; everything in it is rolled back).
 
 ## Before this goes live
-The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Terms first went live 2026-12-18; the current version is 2026-12-20 (`TERMS`), re-issued with Privacy Policy 0.0.1 (`PRIVACY.effective` 2026-12-20) so every signed-in account is asked once. Privacy Policy 0.0.2 (2026-12-21, acknowledge) covers the hosted Mindsea connector ([oauth-connect.md](oauth-connect.md)). Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
+The operator (Isabel Chen) and contact (privacy@issy16.com) are filled in. Terms first went live 2026-12-18; the current version is 2026-12-20 (`TERMS`), re-issued with Privacy Policy 0.0.1 (`PRIVACY.effective` 2026-12-20) so every signed-in account is asked once. Privacy Policy 0.0.2 (2026-12-21, acknowledge) covers the hosted Mindsea connector ([oauth-connect.md](oauth-connect.md)). Privacy Policy 0.0.3 (2026-12-23, acknowledge) takes out GitHub, which no longer hosts Mindsea. Case 9 reports TODO if a placeholder (`data-fill`) or draft notice (`data-draft`) is ever added back.
 
 Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http://localhost:8000/mindsea/. It uses a fake server in memory, and restores browser storage and reloads when done. Check 10–12 by hand.
 
@@ -31,7 +31,7 @@ Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http:
 | 3b | Continue without an account | Closes; nothing else changes |
 | 4 | New account, back from signing in | The newest Terms and Privacy versions are recorded, without user or time; no question; mark gone |
 | 5 | The same, but saving fails | The question opens and says so; the mark stays; uploads wait |
-| 6 | Returning account with older Terms and Privacy rows (Terms since changed only editorially) | "Privacy Policy update", Acknowledge & Continue, "Effective 21 December 2026", what changed, a link, "not consent"; uploads not held |
+| 6 | Returning account with older Terms and Privacy rows (Terms since changed only editorially) | "Privacy Policy update", Acknowledge & Continue, "Effective 23 December 2026", what changed, a link, "not consent"; uploads not held |
 | 6a | Edit while it is open | The change uploads |
 | 6b | Esc | Closes until the next visit |
 | 6c | Acknowledge | Only the privacy row, with its number; closes |
@@ -51,7 +51,7 @@ Run [sign-in-policies.test.js](sign-in-policies.test.js) **signed out** on http:
 | 9 | Open both pages | Both languages; terms/ date matches `TERMS`; privacy/ version and effective date match `PRIVACY`; links between them work; no placeholders left |
 | 9a | Read the privacy page's headings | The twelve numbered sections (Introduction and Scope … Contact Information), the same in both languages |
 | 9b | Read the privacy page's AI part | Search is open to try-out visitors; it sends the question and ideas to Voyage AI (MongoDB), which may use them to improve its models and can't give them back; both languages |
-| 9c | Read the privacy page's provider list | Cloudflare hosts mindsea.issy16.com and GitHub hosts issy16.github.io; both languages |
+| 9c | Read the privacy page's provider list | Cloudflare hosts mindsea.issy16.com; GitHub isn't mentioned; both languages |
 | 9d | Read the privacy page's security and rights parts | Administrative access is limited to operation, maintenance, support, security and legal duties; user content is not end-to-end encrypted; the MCP connector is covered; accounts can be deleted with “Delete account” in the Account menu; try-out records are deleted after 90 days; both languages |
 | 10 | By hand: sign in with Google on the live site | Rows appear in `policy_acceptances` with the right time; `supabase/tests/legal.sql` passes |
 | 11 | By hand: cancel at Google | Back on the page, signed out, maps unchanged |

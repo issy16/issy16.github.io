@@ -3052,7 +3052,7 @@ body.diving #grid { opacity: .25; }
   // The dates on terms/ and privacy/ (and the number on privacy/). They must match the newest rows in public.legal_documents, which decide
   // who is asked again: accept (Terms), acknowledge (Privacy Policy) or none (an editorial change). Publish the row and the page together.
   const TERMS = '2026-12-20', AGREED_KEY = 'mindsea:agreed';
-  const PRIVACY = { version: '0.0.2', effective: '2026-12-21' };
+  const PRIVACY = { version: '0.0.3', effective: '2026-12-23' };
   const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false, legal: null, legalHold: false };
   // AI is for the owner, and for visitors with a try-out link (Expand, and Search while tryout.search is on). The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
