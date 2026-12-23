@@ -6,6 +6,8 @@
 
 **Other tabs** of the same account sign out too and remove their copy. A tab with its own unsent changes keeps the copy, so they upload at the next sign-in.
 
+**Only this browser** signs out (other tabs here follow, as above). Other devices stay signed in, and AI apps connected in Account › Connected apps stay connected: they end only by Disconnect there or by deleting the account.
+
 A session that ends without pressing Sign out (expired, or ended from another device) leaves the copy in the browser for the next sign-in.
 
 Run [sign-out.test.js](sign-out.test.js) **signed out** on http://localhost:8000/mindsea/. It uses a fake server and account in memory, never touches a real one, and restores browser storage and reloads when done. Check 9–11 by hand.
@@ -14,6 +16,7 @@ Run [sign-out.test.js](sign-out.test.js) **signed out** on http://localhost:8000
 |---|---|---|
 | 1 | Load the page | No sign-out popup anywhere |
 | 2 | Signed in, all synced: Account → Sign out | Signed out at once; no popup, no toast; Sign in is back and has focus |
+| 2b | After 2 | The server is asked to end this browser's session only, not every session of the account |
 | 3 | After 2 | `mindsea:v1:u:<uid>`, the saved session and the active-account mark are gone; the signed-out maps are as they were and on screen |
 | 4 | Edit a map, Sign out right away | The edit reaches the server, then the copy is removed |
 | 5 | Offline, edit a map, Sign out | Still signed in; copy kept; the toast above |
@@ -36,7 +39,7 @@ The script checks A1–A5 with the made-up account. A5 checks the layout for the
 |---|---|---|
 | A1 | Signed out | No Account button; Sign in visible and opens the sign-in dialog |
 | A2 | Signed in | Account button visible, named "Account", `aria-haspopup="menu"` |
-| A3 | Click Account, ArrowDown, Escape | Menu opens with focus on Sign out (its only item; no Sync now); full email (not cut off), status with dot; ArrowDown stays on Sign out; Esc closes and focus returns to Account; menu inside the screen |
+| A3 | Click Account, ArrowDown, Escape | Menu opens with focus on its first item; its items are Connected apps ([oauth-connect.md](oauth-connect.md)), Sign out, then Delete account ([delete-account.md](delete-account.md)); no Sync now; full email (not cut off), status with dot; ArrowDown moves to the next row; Esc closes and focus returns to Account; menu inside the screen |
 | A4 | Look at the Sign out item | Just "Sign out": no small text under it |
 | A5 | Wide / narrow | Account sits at the right end, just before **?** (on phones they end the wrapped last row); no Sign in / sync status button. Wide: "Account ▾". Narrow: person icon, label hidden |
 | A6 | By hand, on a phone | Icon is easy to tap; menu fits the screen; long emails wrap |

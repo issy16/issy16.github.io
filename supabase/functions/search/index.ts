@@ -3,6 +3,7 @@
 // Secrets: VOYAGE_API_KEY (created in MongoDB Atlas), OWNER_IDS.
 // Deploy: supabase functions deploy search --no-verify-jwt   (this code checks the token itself, like `ai`)
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { viaOAuthApp } from "../_shared/oauth.ts";
 import { batches, hashOf, ideaTexts } from "./ideas.mjs";
 
 const OWNERS = (Deno.env.get("OWNER_IDS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
@@ -78,6 +79,7 @@ Deno.serve(async (req) => {
   if (!token) return reply(401, { error: "sign_in" });
   const { data: who, error: bad } = await auth.auth.getUser(token);
   if (bad || !who?.user) return reply(401, { error: "bad_token" });
+  if (viaOAuthApp(token)) return reply(403, { error: "not_for_apps" });
   if (!OWNERS.includes(who.user.id)) return reply(403, { error: "not_owner" });
 
   const raw = await req.text();

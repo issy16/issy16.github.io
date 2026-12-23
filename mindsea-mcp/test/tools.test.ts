@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
-import { buildServer } from '../src/server.js';
-import { changeMap, type MapsDb, type Row } from '../src/maps.js';
-import { docFromOutline } from '../src/doc.js';
+import { buildServer } from '../src/server.ts';
+import { changeMap, type MapsDb, type Row } from '../src/maps.ts';
+import { docFromOutline } from '../src/doc.ts';
 
 /** In-memory stand-in for public.maps with the same rules: deleted rows never change, updateIf checks updated_ms. */
 function fakeDb(rows: Row[] = []) {

@@ -25,13 +25,14 @@
     put(G, st({ g1: mapOf('Trip', 10), g2: mapOf('Books', 20), g3: blank() }));
     put(A, st({ a1: mapOf('Work', 30), a2: mapOf('Home', 40) }, { syncDirty: { a2: true, gone: true }, tomb: { gone: 50 } }));
     put(B, st({ b1: mapOf('Synced', 60) }));
-    put('mindsea:tour', '{"s":"done"}'); put('mindsea:active', 'test-uid'); put('mindsea:moved', '1'); put('mindsea:tour-resume', '{}'); put(SESSION, '{"secret":1}'); put('other-app', 'x');
+    put('mindsea:tour', '{"s":"done"}'); put('mindsea:active', 'test-uid'); put('mindsea:moved', '1'); put('mindsea:tour-resume', '{}'); put('mindsea:agreed', '2026-12-20'); put(SESSION, '{"secret":1}'); put('other-app', 'x');
     let c = M.collect();
     check('2a counts maps with something in them: 2 signed-out maps + 1 unsent account change', c.n === 3, c.n);
     check('2b signed-out maps go along, blank ones are counted out', c.items[G] && Object.keys(c.items[G].maps).length === 3, c.items[G] && Object.keys(c.items[G].maps));
     check('2c an account only sends its unsent changes and deletions', c.items[A] && Object.keys(c.items[A].maps).join() === 'a2' && c.items[A].tomb.gone === 50 && c.items[A].syncDirty.a2 && c.items[A].syncDirty.gone, c.items[A]);
     check('2d an account with nothing unsent sends nothing', !(B in c.items), Object.keys(c.items));
     check('2e the sign-in session, the active account, other sites’ keys and the moved flag never go', !(SESSION in c.items) && !('mindsea:active' in c.items) && !('other-app' in c.items) && !('mindsea:moved' in c.items) && !('mindsea:tour-resume' in c.items), Object.keys(c.items));
+    check('2g the mark for agreeing to the Terms never goes: that is done again when signing in', !('mindsea:agreed' in c.items), Object.keys(c.items));
     check('2f small settings go (the tour record)', c.items['mindsea:tour'] === '{"s":"done"}', c.items['mindsea:tour']);
     const items = JSON.parse(JSON.stringify(c.items));
 
@@ -56,9 +57,9 @@
 
     // 5 settings already here stay; junk is ignored
     clear(); put('mindsea:tour', '{"s":"skipped"}');
-    M.take({ 'mindsea:tour': '{"s":"done"}', 'mindsea:active': 'evil', 'other-app': 'x', [SESSION]: 'x', 'mindsea:v1': { maps: 'nope' } });
+    M.take({ 'mindsea:tour': '{"s":"done"}', 'mindsea:active': 'evil', 'mindsea:agreed': '2026-12-20', 'other-app': 'x', [SESSION]: 'x', 'mindsea:v1': { maps: 'nope' } });
     check('5 settings here stay; sign-in, active account, other keys and broken stores are ignored',
-      get('mindsea:tour').s === 'skipped' && localStorage.getItem('mindsea:active') === null && localStorage.getItem('other-app') === null && localStorage.getItem(SESSION) === null && localStorage.getItem(G) === null,
+      get('mindsea:tour').s === 'skipped' && localStorage.getItem('mindsea:active') === null && localStorage.getItem('mindsea:agreed') === null && localStorage.getItem('other-app') === null && localStorage.getItem(SESSION) === null && localStorage.getItem(G) === null,
       Object.keys(localStorage));
 
     // 6 the map shown first

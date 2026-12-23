@@ -26,7 +26,7 @@
   // 2
   const txt = h => cards[h] && cards[h].text;
   check('2 Card texts read without the icon',
-    txt('Add a branch') === 'Press Tab, or tap + Branch.' && txt('Add a sibling') === 'Press Enter, or tap + Sibling.' && txt('Your maps') === 'All your maps are here, under Maps.',
+    txt('Add a branch') === 'Press Tab, or tap + Child.' && txt('Add a sibling') === 'Press Enter, or tap + Sibling.' && txt('Your maps') === 'All your maps are here, under Maps.',
     { branch: txt('Add a branch'), sibling: txt('Add a sibling'), maps: txt('Your maps') });
 
   // 3

@@ -47,8 +47,8 @@
     const part = q => tip && tip.querySelector(q) ? tip.querySelector(q).textContent.trim() : '';
     const card = { head: part('.tip-head'), t: part('.tip-t'), b: part('.tip-b'), preview: !!(tip && tip.querySelector('svg.tip-pv')) && tip.querySelectorAll('.pv-g').length === 3 };
     check('11 Label "AI Expand", tooltip card (AI Expand strip, preview, two lines), no native title',
-      /^AI Expand E$/i.test(label) && !!btn.querySelector(':scope > svg.spark') && !btn.hasAttribute('title') && tip && tip.getAttribute('role') === 'tooltip'
-        && card.head === 'AI Expand' && card.t === 'See where this idea could go.' && card.b === 'AI reads your map and adds new branches here.' && card.preview && inView && (fv ? tipOn : ruleOn),
+      /^AI Expand$/i.test(label) && !!btn.querySelector(':scope > svg.spark') && !btn.hasAttribute('title') && tip && tip.getAttribute('role') === 'tooltip'
+        && card.head === 'AI Expand E' && tip.querySelector('.tip-head kbd').textContent === 'E' && card.t === 'See where this idea could go.' && card.b === 'AI reads your map and adds new branches here.' && card.preview && inView && (fv ? tipOn : ruleOn),
       { label, title: btn.getAttribute('title'), card, inView, focusVisible: fv, tipOn, ruleOn });
   }
 
@@ -85,7 +85,7 @@
     }
   }
 
-  // 8 / 9 (offline): colors follow the + Branch rule. Adds through the tool runner, then undoes.
+  // 8 / 9 (offline): colors follow the + Child rule. Adds through the tool runner, then undoes.
   if (X) {
     const colorOf = k => { const el = document.querySelector(`#world .node[data-id="${k}"]`); return el && el.style.getPropertyValue('--c').trim(); };
     const strokes = () => new Set([...document.querySelectorAll('#edgesG path')].map(p => p.getAttribute('stroke')));

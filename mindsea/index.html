@@ -264,6 +264,7 @@ body.diving #grid { opacity: .25; }
 .spark { display: block; width: 10px; height: 10px; margin-right: -2px; shape-rendering: crispEdges; fill: var(--pink-ink); }
 #bExpand { position: relative; }
 .tip { position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(calc(-50% + var(--dx, 0px))); z-index: 30; width: max-content; max-width: min(300px, 92vw); overflow: hidden; background: var(--panel); border: 1.5px solid var(--pink-2); border-radius: 4px; color: var(--ink); font: 12px/1.45 var(--body); letter-spacing: 0; text-transform: none; white-space: normal; text-align: left; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity .15s, visibility .15s; }
+.tip-head kbd { margin-left: auto; font-family: var(--mono); font-size: 10px; color: var(--muted); letter-spacing: 0; text-transform: none; }
 .tip-head { display: flex; align-items: center; gap: 6px; padding: 5px 10px; background: var(--pink-3); color: var(--pink-ink); font: 11px var(--label); letter-spacing: .06em; text-transform: uppercase; }
 .tip-body { display: flex; align-items: center; gap: 10px; padding: 10px; }
 .tip-txt { display: block; }
@@ -308,12 +309,26 @@ body.diving #grid { opacity: .25; }
 #guestList { margin: 0; padding: 0 0 0 18px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
 #guestModal .hint { font-size: 12.5px; }
 #guestMsg:empty { display: none; }
-#delMapModal #delMapAsk { color: var(--ink); font-size: 15px; }
+#delMapModal #delMapAsk, #delAcctAsk { color: var(--ink); font-size: 15px; }
+#delAcctModal .mbox { max-width: 420px; }
+#delAcctMsg:empty { display: none; }
+#appsModal .mbox { max-width: 420px; }
+#appsList { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+#appsList:empty { display: none; }
+#appsList li { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; color: var(--ink); overflow-wrap: anywhere; }
+#appsMsg:empty { display: none; }
+.agree { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
+.mbox a, .mbox .linkish { color: var(--pink-ink); text-underline-offset: 3px; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; text-decoration: underline; cursor: pointer; }
+.switch { font-size: 14px; }
+#termsModal .mbox, #aiAskModal .mbox { max-width: 420px; }
+#termsAsk, #aiAsk { color: var(--ink) !important; font-size: 15px !important; }
+#termsWhat { margin: 0; padding: 0 0 0 18px; display: grid; gap: 4px; font-size: 14px; color: var(--ink); }
+#termsWhen { font-size: 12.5px !important; }
+#termsMsg:empty { display: none; }
 #moveModal .mbox { max-width: 420px; }
 #moveAsk { color: var(--ink) !important; font-size: 15px !important; overflow-wrap: anywhere; }
 #moveMsg:empty { display: none; }
-.privacy { border-top: 1px dashed var(--line); padding-top: 10px; font-size: 12.5px !important; }
-.privacy b { color: var(--ink); font-weight: 500; }
 .linkish { background: none; border: 0; padding: 0; color: var(--pink-ink); font: 13px var(--body); text-decoration: underline dotted; text-underline-offset: 3px; cursor: pointer; justify-self: start; }
 
 /* ---------- tidy menu ---------- */
@@ -356,7 +371,9 @@ body.diving #grid { opacity: .25; }
 .drawer.picking .mapbtn.picked strong::before { content: "■ "; color: var(--pink-ink); }
 .pickbar { align-items: center; }
 /* full map title for a title cut off with an ellipsis: shows at once on hover or focus (fixed, so the list's overflow can't clip it) */
-#mapTip { position: fixed; z-index: 40; max-width: min(300px, calc(100vw - 16px)); padding: 6px 9px; background: var(--panel); border: 1.5px solid var(--pink-2); border-radius: 4px; color: var(--ink); font: 600 13px/1.4 var(--mono); overflow-wrap: anywhere; pointer-events: none; box-shadow: 3px 3px 0 var(--pink-3); }
+#mapTip, #hoverTip { position: fixed; z-index: 40; max-width: min(300px, calc(100vw - 16px)); padding: 6px 9px; background: var(--panel); border: 1.5px solid var(--pink-2); border-radius: 4px; color: var(--ink); font: 600 13px/1.4 var(--mono); overflow-wrap: anywhere; pointer-events: none; box-shadow: 3px 3px 0 var(--pink-3); }
+/* the toolbar hover title is a subtitle: smaller and quieter than the button label, the size of the key badges */
+#hoverTip { padding: 3px 7px; border-color: var(--line); color: var(--muted); font: 400 10px/1.3 var(--mono); box-shadow: none; white-space: nowrap; }
 .mapcount { display: inline-flex; align-items: center; gap: 8px; }
 .mapcount .key { padding: 3px 7px; font-size: 10px; }
 .pickbar span { flex: 1; min-width: 0; font-family: var(--label); font-size: 11px; letter-spacing: .05em; text-transform: uppercase; color: var(--muted); }
@@ -543,16 +560,16 @@ body.diving #grid { opacity: .25; }
   <div class="topbar-inner">
     <div class="brand"><span class="dots"><i></i><i></i><i></i></span><b>MINDSEA</b><span class="mapname" id="mapName"></span><span class="status" aria-live="polite"><span class="tstat" id="countTxt">0 ideas</span><span class="tstat" id="saveTxt">Saved</span></span></div>
     <nav class="menu" aria-label="Map controls">
-      <button class="key" id="bMaps" type="button">Maps <kbd>M</kbd></button>
-      <button class="key search-only" id="bSearch" type="button">Search <kbd>/</kbd></button>
+      <button class="key" id="bMaps" type="button" data-tip="M" aria-keyshortcuts="M">Maps</button>
+      <button class="key search-only" id="bSearch" type="button" data-tip="/" aria-keyshortcuts="/">Search</button>
       <button class="key" id="bTidy" type="button" aria-haspopup="menu" aria-expanded="false">Tidy ▾</button>
-      <button class="key" id="bFit" type="button">Fit <kbd>0</kbd></button>
-      <button class="key on" id="bAuto" type="button" aria-pressed="true" title="Auto arrange">Auto <kbd>A</kbd></button>
-      <button class="key" id="bDive" type="button" aria-pressed="false">Dive mode <kbd>D</kbd></button>
+      <button class="key" id="bFit" type="button" data-tip="0" aria-keyshortcuts="0">Fit</button>
+      <button class="key on" id="bAuto" type="button" aria-pressed="true" aria-label="Auto arrange" data-tip="A" aria-keyshortcuts="A">Auto</button>
+      <button class="key" id="bDive" type="button" aria-pressed="false" data-tip="D" aria-keyshortcuts="D">Dive mode</button>
       <button class="key dl" id="bExport" type="button" aria-haspopup="menu" aria-expanded="false">Save as ▾</button>
       <button class="key" id="bAccount" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="Account" hidden><svg class="pico" viewBox="0 0 7 7" aria-hidden="true"><path d="M2 0h3v1h1v2h-1v1h-3v-1h-1v-2h1z M1 5h5v1h1v1h-7v-1h1z"/></svg><span class="acl">Account ▾</span></button>
-      <button class="key" id="bSync" type="button" title="Sync your maps across devices">Sign in</button>
-      <button class="key" id="bHelp" type="button" aria-label="Keyboard shortcuts">?</button>
+      <button class="key" id="bSync" type="button">Sign in</button>
+      <button class="key" id="bHelp" type="button" aria-label="Keyboard shortcuts" data-tip="?" aria-keyshortcuts="?">?</button>
     </nav>
   </div>
 </header>
@@ -564,22 +581,21 @@ body.diving #grid { opacity: .25; }
 <section class="dock panel chrome" aria-label="Node tools">
   <div class="panel-label"><span id="dockName">Click an idea to select it</span></div>
   <div class="dock-row">
-    <button class="key on" id="bChild" type="button">+ Branch <kbd>Tab</kbd></button>
+    <button class="key on" id="bChild" type="button">+ Child <kbd>Tab</kbd></button>
     <button class="key needsel" id="bSib" type="button">+ Sibling <kbd>Enter</kbd></button>
     <button class="key needsel" id="bParent" type="button">+ Parent <kbd>Shift Tab</kbd></button>
     <button class="key nosel" id="bFree" type="button">+ Free idea <kbd>N</kbd></button>
-    <button class="key needsel" id="bEdit" type="button">Edit <kbd>Space</kbd></button>
-    <button class="key needsel" id="bLink" type="button">Link <kbd>L</kbd></button>
-    <button class="key needsel" id="bFold" type="button">Fold <kbd>F</kbd></button>
-    <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand <kbd>E</kbd><span class="tip" id="expandTip" role="tooltip"><span class="tip-head"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand</span><span class="tip-body"><svg class="tip-pv" viewBox="0 0 92 64" aria-hidden="true"><rect class="pv-n" x="2" y="25" width="30" height="14" rx="3"/><path class="pv-l" d="M32 32 C44 32 44 10 56 10"/><path class="pv-l" d="M32 32 H56"/><path class="pv-l" d="M32 32 C44 32 44 54 56 54"/><rect class="pv-g" x="56" y="4" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="26" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="48" width="32" height="12" rx="3"/></svg><span class="tip-txt"><span class="tip-t">See where this idea could go.</span> <span class="tip-b">AI reads your map and adds new branches here.</span></span></span></span></button>
-    <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area <kbd>S</kbd></button>
+    <button class="key needsel" id="bLink" type="button" data-tip="L" aria-keyshortcuts="L">Link</button>
+    <button class="key needsel" id="bFold" type="button" data-tip="F" aria-keyshortcuts="F">Fold</button>
+    <button class="key needsel ai-only" id="bExpand" type="button" aria-describedby="expandTip" aria-keyshortcuts="E"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand<span class="tip" id="expandTip" role="tooltip"><span class="tip-head"><svg class="spark" viewBox="0 0 7 7" aria-hidden="true"><path d="M3 0h1v2h-1z M2 2h3v1h-3z M0 3h7v1h-7z M2 4h3v1h-3z M3 5h1v2h-1z"/></svg>AI Expand <kbd>E</kbd></span><span class="tip-body"><svg class="tip-pv" viewBox="0 0 92 64" aria-hidden="true"><rect class="pv-n" x="2" y="25" width="30" height="14" rx="3"/><path class="pv-l" d="M32 32 C44 32 44 10 56 10"/><path class="pv-l" d="M32 32 H56"/><path class="pv-l" d="M32 32 C44 32 44 54 56 54"/><rect class="pv-g" x="56" y="4" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="26" width="32" height="12" rx="3"/><rect class="pv-g" x="56" y="48" width="32" height="12" rx="3"/></svg><span class="tip-txt"><span class="tip-t">See where this idea could go.</span> <span class="tip-b">AI reads your map and adds new branches here.</span></span></span></span></button>
+    <button class="key nosel" id="bBox" type="button" aria-pressed="false">Select area</button>
     <span class="sep needsel"></span>
     <div class="swatches needsel" id="swatches" role="group" aria-label="Branch color"></div>
-    <button class="key needsel" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false">More <kbd>C</kbd></button>
+    <button class="key needsel" id="bColors" type="button" aria-haspopup="dialog" aria-expanded="false" data-tip="C" aria-keyshortcuts="C">More</button>
     <span class="sep"></span>
-    <button class="key" id="bUndo" type="button" aria-label="Undo" title="Undo (Ctrl/⌘ Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
-    <button class="key" id="bRedo" type="button" aria-label="Redo" title="Redo (Ctrl/⌘ Shift Z)"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
-    <button class="key danger needsel" id="bDel" type="button">Delete <kbd>Del</kbd></button>
+    <button class="key" id="bUndo" type="button" aria-label="Undo" data-tip="Ctrl/⌘ Z"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
+    <button class="key" id="bRedo" type="button" aria-label="Redo" data-tip="Ctrl/⌘ Shift Z"><svg class="uico" viewBox="0 0 8 7" aria-hidden="true"><path d="M2 0h1v5h-1z M1 1h1v3h-1z M0 2h1v1h-1z M3 2h4v1h-4z M7 3h1v3h-1z M3 6h4v1h-4z"/></svg></button>
+    <button class="key danger needsel" id="bDel" type="button" data-tip="Del" aria-keyshortcuts="Delete">Delete</button>
   </div>
 </section>
 
@@ -604,8 +620,7 @@ body.diving #grid { opacity: .25; }
   <button class="tm" type="button" role="menuitem" data-mode="cleanup"><b>Clean up <kbd>T</kbd></b><small>Keep your layout</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="arrange"><b>Arrange <kbd>Shift T</kbd></b><small>Apply the default layout</small></button>
   <button class="tm" type="button" role="menuitem" data-mode="sort" title="Order ideas by name, then arrange."><b>Sort A–Z</b></button>
-  <button class="tm" type="button" role="menuitem" data-mode="unfold" title="Open every folded idea."><b>Unfold all <kbd>U</kbd></b></button>
-  <button class="tm" type="button" role="menuitem" data-mode="foldall" title="Fold so only the next level shows."><b>Fold all <kbd>U</kbd></b></button>
+  <button class="tm" type="button" role="menuitem" data-mode="foldall"><b><span class="fa-label">Fold all</span> <kbd>Shift F</kbd></b></button>
 </div>
 
 <div class="colormenu panel" id="colorMenu" hidden role="dialog" aria-label="Colors">
@@ -632,10 +647,13 @@ body.diving #grid { opacity: .25; }
   <p id="acEmail"></p>
   <p id="acStatus" data-state="off"></p>
   <button class="tm" type="button" role="menuitem" data-a="guest" hidden><b id="acGuest"></b></button>
+  <button class="tm" type="button" role="menuitem" data-a="apps"><b>Connected apps</b></button>
   <button class="tm" type="button" role="menuitem" data-a="signout"><b>Sign out</b></button>
+  <button class="tm" type="button" role="menuitem" data-a="delete"><b>Delete account</b></button>
 </div>
 
 <div id="mapTip" role="tooltip" hidden></div>
+<div id="hoverTip" role="tooltip" hidden></div>
 <aside class="drawer panel" id="drawer" hidden aria-label="Your maps">
   <div class="panel-label"><span class="hot">Maps</span><span class="mapcount"><span id="mapCount"></span><button class="key" id="bPick" type="button">Select</button></span></div>
   <ul class="maplist" id="mapList"></ul>
@@ -682,13 +700,17 @@ body.diving #grid { opacity: .25; }
     <h2 id="syncTitle">Sync</h2>
 
     <div class="sstep" data-step="off">
-      <p>Sign in to keep your maps in step across your browsers and devices. Maps already in this browser stay here. After you sign in, you can add them to your account.</p>
-      <div class="row"><button class="key on" id="bGoogle" type="button">Continue with Google</button></div>
-      <p class="subhead">Or get a sign-in link by email</p>
-      <form class="row" id="emailForm">
-        <input type="email" id="syncEmail" autocomplete="email" placeholder="you@example.com" required aria-label="Email address">
-        <button class="key" type="submit">Email me a link</button>
-      </form>
+      <p id="syncLead"></p>
+      <div class="row"><button class="key on" id="bGoogle" type="button">Sign in with Google</button><button class="key" id="bNoAccount" type="button" data-close>Continue without an account</button></div>
+      <div class="sstep" id="emailSignIn" hidden>
+        <p class="subhead">Or get a sign-in link by email</p>
+        <form class="row" id="emailForm">
+          <input type="email" id="syncEmail" autocomplete="email" placeholder="you@example.com" required aria-label="Email address">
+          <button class="key" type="submit">Email me a link</button>
+        </form>
+      </div>
+      <p class="switch"><span id="syncSwitchQ"></span> <button class="linkish" id="bSwitchMode" type="button"></button></p>
+      <p class="agree">By continuing, you agree to the <a href="terms/" target="_blank" rel="noopener">Terms</a> and acknowledge the <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
     </div>
 
     <div class="sstep" data-step="on" hidden>
@@ -699,7 +721,6 @@ body.diving #grid { opacity: .25; }
     </div>
 
     <p class="syncmsg" id="syncMsg" role="status" aria-live="polite"></p>
-    <p class="privacy"><b>Privacy.</b> Your maps are stored in Mindsea’s database, linked to the account you sign in with. Through the site, only you can see them. The site owner can technically see stored data, including your maps and your email address.</p>
     <button class="key mclose" type="button" data-close>Close</button>
   </div>
 </div>
@@ -713,6 +734,29 @@ body.diving #grid { opacity: .25; }
       <button class="key on" id="bDelMapYes" type="button">Delete</button>
       <button class="key" id="bDelMapNo" type="button" data-close>Cancel</button>
     </div>
+  </div>
+</div>
+
+<div class="modal" id="delAcctModal" hidden>
+  <div class="mbox panel" role="alertdialog" aria-modal="true" aria-labelledby="delAcctTitle" aria-describedby="delAcctAsk">
+    <h2 id="delAcctTitle">Delete account</h2>
+    <p id="delAcctAsk">Delete your account and the maps synced to it?</p>
+    <p class="hint">This is final, on every device. Maps made in this browser without an account stay here.</p>
+    <div class="row">
+      <button class="key on" id="bDelAcctYes" type="button">Delete account</button>
+      <button class="key" id="bDelAcctNo" type="button" data-close>Cancel</button>
+    </div>
+    <p class="syncmsg" id="delAcctMsg" role="status" aria-live="polite"></p>
+  </div>
+</div>
+
+<div class="modal" id="appsModal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="appsTitle">
+    <h2 id="appsTitle">Connected apps</h2>
+    <p id="appsLead">AI apps you allowed to use your maps.</p>
+    <ul id="appsList"></ul>
+    <p class="syncmsg" id="appsMsg" role="status" aria-live="polite"></p>
+    <button class="key mclose" type="button" data-close>Close</button>
   </div>
 </div>
 
@@ -743,6 +787,33 @@ body.diving #grid { opacity: .25; }
   </div>
 </div>
 
+<div class="modal" id="termsModal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="termsTitle" aria-describedby="termsAsk">
+    <h2 id="termsTitle">Terms and Privacy update</h2>
+    <p id="termsAsk">We’ve updated our <a href="terms/" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a>.</p>
+    <ul id="termsWhat" hidden></ul>
+    <p id="termsAgree"></p>
+    <p id="termsWhen"></p>
+    <div class="row">
+      <button class="key on" id="bTermsYes" type="button">Accept &amp; Continue</button>
+      <button class="key" id="bTermsOut" type="button">Sign out</button>
+    </div>
+    <p class="syncmsg" id="termsMsg" role="status" aria-live="polite"></p>
+    <p class="agree" id="termsMore" hidden>Your maps stay as they are; changes wait in this browser until you accept. You can still <button class="linkish" id="bTermsSave" type="button">save all your maps</button>, <button class="linkish" id="bTermsDel" type="button">delete your account</button> or email <a href="mailto:privacy@issy16.com">privacy@issy16.com</a>.</p>
+  </div>
+</div>
+
+<div class="modal" id="aiAskModal" hidden>
+  <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="aiAskTitle" aria-describedby="aiAsk">
+    <h2 id="aiAskTitle">Send this map to AI?</h2>
+    <p id="aiAsk">AI Expand sends this map’s text to Anthropic (Claude) to suggest ideas. Don’t use it for private maps. <a href="privacy/#ai" target="_blank" rel="noopener">What is sent and kept</a></p>
+    <div class="row">
+      <button class="key on" id="bAiYes" type="button">Send and expand</button>
+      <button class="key" type="button" data-close>Cancel</button>
+    </div>
+  </div>
+</div>
+
 <div class="modal" id="searchModal" hidden>
   <div class="mbox panel" role="dialog" aria-modal="true" aria-labelledby="searchTitle">
     <h2 id="searchTitle">Search</h2>
@@ -769,7 +840,7 @@ body.diving #grid { opacity: .25; }
       <dt>Esc</dt><dd>Finish typing</dd>
       <dt>Shift + Tab</dt><dd>Insert a parent above the selected idea, or above all selected ideas on the same level</dd>
       <dt>Shift-click · long-press</dt><dd>Select several ideas at once</dd>
-      <dt>Shift + drag the sea · S</dt><dd>Select every idea inside a box; drag any selected idea to move them all</dd>
+      <dt>Shift + drag the sea</dt><dd>Select every idea inside a box; drag any selected idea to move them all</dd>
       <dt>N · double-click the sea</dt><dd>Add a free idea, a small map of its own</dd>
       <dt>L</dt><dd>Link two ideas: select one, press L, then tap the other</dd>
       <dt>Space / F2 / double-click</dt><dd>Edit the selected idea</dd>
@@ -777,11 +848,11 @@ body.diving #grid { opacity: .25; }
       <dt>Del / Backspace</dt><dd>Delete the idea and its branches</dd>
       <dt>Arrow keys</dt><dd>Move between ideas</dd>
       <dt>1 – 6 · C</dt><dd>Quick colors · Open all colors, including your own</dd>
-      <dt>U</dt><dd>Fold or unfold all: the selected branch, or the whole map</dd>
       <dt>D</dt><dd>Dive mode: focus one thought and let the rest fade</dd>
       <dt>T</dt><dd>Clean up: snap to the grid and fix overlaps, keeping your layout</dd>
       <dt>Shift + T</dt><dd>Arrange fresh. Both work around the selected idea, or the whole map when nothing is selected</dd>
       <dt>F</dt><dd>Fold or unfold the selected idea</dd>
+      <dt>Shift + F</dt><dd>Fold or unfold all: the selected branch, or the whole map</dd>
       <dt>0 · A · M</dt><dd>Fit to screen · Auto-arrange · Maps</dd>
       <dt class="search-only">/</dt><dd class="search-only">Search every map by meaning</dd>
       <dt>Ctrl/⌘ Z · Shift Z</dt><dd>Undo · Redo</dd>
@@ -798,6 +869,7 @@ body.diving #grid { opacity: .25; }
       <dt>Tap a link</dt><dd>Change its arrows, label or delete it. Double-click the line to name it</dd>
     </dl>
     <div class="row"><button class="key on" id="bTour" type="button">Take the tour</button></div>
+    <p class="agree"><a href="privacy/" target="_blank" rel="noopener">Privacy Policy</a> · <a href="terms/" target="_blank" rel="noopener">Terms</a></p>
     <button class="key mclose" type="button" data-close>Close</button>
   </div>
 </div>
@@ -964,12 +1036,12 @@ body.diving #grid { opacity: .25; }
   function doUndo() {
     if (editing && !commitEdit()) return;
     if (!undo.length) return toast('Nothing to undo');
-    redo.push(JSON.stringify(doc)); doc = JSON.parse(undo.pop()); afterHistory(); toast('Undone');
+    redo.push(JSON.stringify(doc)); doc = JSON.parse(undo.pop()); afterHistory();
   }
   function doRedo() {
     if (editing && !commitEdit()) return;
     if (!redo.length) return toast('Nothing to redo');
-    undo.push(JSON.stringify(doc)); doc = JSON.parse(redo.pop()); afterHistory(); toast('Redone');
+    undo.push(JSON.stringify(doc)); doc = JSON.parse(redo.pop()); afterHistory();
   }
   function afterHistory() { if (sel && !doc.nodes[sel]) sel = null; if (diving && !doc.nodes[diving]) diveOnto(sel || doc.root); sync(); }
 
@@ -1268,7 +1340,6 @@ body.diving #grid { opacity: .25; }
     if (!auto) { const side = Math.sign(first.x - p.x) || 1; ids.forEach(k => subtree(k).forEach(d => { N(d).x += side * 170; })); }
     doc.nodes[nid] = m;
     sel = nid; msel = new Set([nid]); sync(); startEdit(nid, true, ids[0]); ensureVisible(nid); puff(nid);
-    if (ids.length > 1) toast(`Grouped ${ids.length} ideas. Name their new parent.`);
   }
 
   function normSel() {
@@ -1291,7 +1362,6 @@ body.diving #grid { opacity: .25; }
     boxMode = on;
     $('#bBox').classList.toggle('on', on); $('#bBox').setAttribute('aria-pressed', String(on));
     document.body.classList.toggle('boxmode', on);
-    if (on) toast('Drag across the sea to select ideas. Tip: hold Shift and drag any time.');
   }
   function toggleMulti(id) {
     if (editing && !commitEdit()) return;
@@ -1315,7 +1385,7 @@ body.diving #grid { opacity: .25; }
       });
       sel = next && doc.nodes[next] ? next : null; msel = new Set();
       if (diving && !doc.nodes[diving]) diveOnto(sel || doc.root);
-      sync(); return toast(`Deleted ${ids.length} ideas. Undo brings them back.`);
+      sync(); return;
     }
     if (id === doc.root) return toast('The center stays. Rename it instead.');
     snap();
@@ -1324,9 +1394,24 @@ body.diving #grid { opacity: .25; }
     gone.forEach(k => delete doc.nodes[k]);
     if (diving && !doc.nodes[diving]) diveOnto(next || doc.root);
     sel = next; sync();
-    toast(gone.length > 1 ? `Deleted ${gone.length} ideas. Undo brings them back.` : 'Deleted');
   }
 
+  // F and the Fold button act on every selected idea that has branches: fold them all, or unfold them all when all are folded.
+  const foldTargets = () => (msel.size > 1 ? [...msel] : [sel]).filter(k => k && doc.nodes[k] && N(k).kids.length);
+  function toggleFoldSel() {
+    const ids = foldTargets();
+    if (ids.length < 2) return toggleFold(ids[0] || sel);
+    if (editing && !commitEdit()) return;
+    const opening = ids.every(k => N(k).collapsed);
+    snap(); ids.forEach(k => { N(k).collapsed = !opening; }); sync();
+    if (opening) ids.forEach(id => { const v = views[id]; subtree(id).forEach(k => { if (k !== id && views[k] && v) { views[k].x = v.x; views[k].y = v.y; } }); });
+    else {
+      // ideas now hidden inside a folded branch leave the selection
+      const vis = visibleSet(); msel = new Set([...msel].filter(k => vis.has(k)));
+      if (!msel.has(sel)) sel = [...msel].pop() || null;
+    }
+    tidy('cleanup'); scheduleSave();
+  }
   function toggleFold(id) {
     if (!id || !N(id).kids.length) return toast('Nothing to fold here yet');
     snap(); const opening = !!N(id).collapsed; N(id).collapsed = !opening; sync();
@@ -1380,7 +1465,6 @@ body.diving #grid { opacity: .25; }
     t.kids.push(id); n.parent = target; t.collapsed = false;
     if (!t.parent) { n.side = n.x >= t.x ? 1 : -1; if (target === doc.root && !n.color) n.color = nextColor(); }
     else delete n.side;
-    toast(`Attached to “${plain(t.text) || 'untitled'}”`);
     return true;
   }
 
@@ -1539,7 +1623,7 @@ body.diving #grid { opacity: .25; }
   }
   function removeLink(lid) {
     if (!lid) return;
-    snap(); doc.links = doc.links.filter(l => l.id !== lid); selLink = null; sync(); toast('Link removed');
+    snap(); doc.links = doc.links.filter(l => l.id !== lid); selLink = null; sync();
   }
   function setLinkDir(dir) { const l = linkById(selLink); if (!l || l.dir === dir) return; snap(); l.dir = dir; sync(); }
   function flipLink() { const l = linkById(selLink); if (!l) return; snap(); [l.a, l.b] = [l.b, l.a]; sync(); }
@@ -1880,7 +1964,7 @@ body.diving #grid { opacity: .25; }
     if (editing) { if (nodeEl && nodeEl.dataset.id === editing) return; if (!commitEdit()) return; }
     const labEl = e.target.closest('.llabel');
     if (labelEditing) { if (labEl && labEl.dataset.id === labelEditing) return; commitLabel(); }
-    if (linkFrom && !(nodeEl && nodeEl.dataset.id !== linkFrom)) { endLinking(); toast('Linking cancelled'); }
+    if (linkFrom && !(nodeEl && nodeEl.dataset.id !== linkFrom)) endLinking();
     touched = true;
     ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { stage.setPointerCapture(e.pointerId); } catch (err) {}
@@ -1986,7 +2070,6 @@ body.diving #grid { opacity: .25; }
       if (boxMode) setBoxMode(false);
       if (!all.size) { select(null); return; }
       selLink = null; msel = all; sel = g.hits.length ? g.hits[g.hits.length - 1] : [...all].pop(); refreshSel();
-      toast(all.size > 1 ? `${all.size} ideas selected. Drag any of them to move them together.` : '1 idea selected');
       return;
     }
     if (g.type === 'drag') {
@@ -2050,9 +2133,9 @@ body.diving #grid { opacity: .25; }
     }
     const openModal = document.querySelector('.modal:not([hidden])');
     if (openModal) {
-      if (e.key === 'Escape') { e.preventDefault(); closeModals(); return; }
+      if (e.key === 'Escape') { e.preventDefault(); if (!(openModal.id === 'termsModal' && cloud.legalHold)) closeModals(); return; }   // required Terms: Accept or Sign out
       if (e.key === 'Tab') {
-        const f = [...openModal.querySelectorAll('button, input, textarea, [tabindex]')].filter(el => !el.disabled && !el.hidden && el.offsetParent !== null);
+        const f = [...openModal.querySelectorAll('a[href], button, input, textarea, [tabindex]')].filter(el => !el.disabled && !el.hidden && el.offsetParent !== null);
         if (f.length) {
           const i = f.indexOf(document.activeElement);
           if (e.shiftKey && i <= 0) { e.preventDefault(); f[f.length - 1].focus(); }
@@ -2080,17 +2163,15 @@ body.diving #grid { opacity: .25; }
       case 'Enter': e.preventDefault(); addSibling(sel); break;
       case 'Delete': case 'Backspace': if (selLink) { e.preventDefault(); removeLink(selLink); } else if (sel) { e.preventDefault(); removeNode(sel); } break;
       case 'F2': case ' ': e.preventDefault(); if (selLink) editLabel(selLink); else startEdit(sel || doc.root); break;
-      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) { endLinking(); toast('Linking cancelled'); } else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
+      case 'Escape': if (!$('#accountMenu').hidden) closeAccountMenu(true); else if (!$('#exportMenu').hidden) closeExportMenu(); else if (!$('#colorMenu').hidden) closeColorMenu(); else if (!$('#tidyMenu').hidden) closeTidyMenu(); else if (linkFrom) endLinking(); else if (boxMode) setBoxMode(false); else if (!$('#drawer').hidden) { if (picking) setPicking(false); else closeDrawer(); } else if (diving) toggleDive(false); else select(null); break;
       case 'ArrowUp': case 'ArrowDown': case 'ArrowLeft': case 'ArrowRight': e.preventDefault(); nav(k); break;
       case 'l': case 'L': startLinking(sel); break;
-      case 's': case 'S': setBoxMode(!boxMode); break;
       case 'c': case 'C': $('#colorMenu').hidden ? openColorMenu() : closeColorMenu(); break;
-      case 'u': case 'U': toggleFoldAll(); break;
       case 'n': case 'N': addFreeCenter(); break;
       case 'd': case 'D': toggleDive(); break;
       case 't': case 'T': tidyNow(e.shiftKey ? 'arrange' : 'cleanup'); break;
       case 'e': case 'E': if (canAi()) expandIdea(sel); break;
-      case 'f': case 'F': if (sel) toggleFold(sel); else toast('Select an idea first, then press F to fold or unfold it'); break;
+      case 'f': case 'F': if (e.shiftKey) toggleFoldAll(); else if (sel) toggleFoldSel(); else toast('Select an idea first, then press F to fold or unfold it'); break;
       case '0': fit(); break;
       case 'a': case 'A': toggleAuto(); break;
       case 'm': case 'M': $('#drawer').hidden ? openDrawer() : closeDrawer(); break;
@@ -2107,11 +2188,13 @@ body.diving #grid { opacity: .25; }
     document.querySelectorAll('.dock .needsel').forEach(el => { el.hidden = !has; });
     document.querySelectorAll('.dock .nosel').forEach(el => { el.hidden = has; });
     $('#dockName').textContent = has ? (plain(N(sel).text) || 'untitled') : 'Click an idea to select it';
-    ['#bSib', '#bEdit', '#bFold', '#bDel', '#bLink'].forEach(s => $(s).disabled = !has);
+    ['#bSib', '#bFold', '#bDel', '#bLink'].forEach(s => $(s).disabled = !has);
     const sl = selLink && linkById(selLink);
     if (sl) $('#dockName').textContent = `${plain(N(sl.a).text)} ${ARROW[sl.dir]} ${plain(N(sl.b).text)}${sl.label ? ' · ' + sl.label : ''}`;
-    $('#bFold').disabled = !has || !N(sel).kids.length;
-    $('#bFold').innerHTML = (has && N(sel).collapsed ? 'Unfold' : 'Fold') + ' <kbd>F</kbd>';
+    const ft = has ? foldTargets() : [];
+    $('#bFold').disabled = !ft.length;
+    const fl = ft.length && ft.every(k => N(k).collapsed) ? 'Unfold' : 'Fold';
+    $('#bFold').textContent = fl;
     $('#bDel').disabled = !has || sel === doc.root;
     $('#bParent').disabled = !has || (msel.size < 2 && !N(sel).parent);
     if (msel.size > 1) $('#dockName').textContent = `${msel.size} ideas selected · + Parent groups them`;
@@ -2144,11 +2227,11 @@ body.diving #grid { opacity: .25; }
     }
     runLayout(mode === 'sort' ? 'arrange' : mode, hosts);
     scheduleSave(); updateDock();
-    const where = area ? `around “${plain(N(area).text) || 'untitled'}”` : 'the whole map';
-    toast({ cleanup: `Cleaned up ${where}: snapped to the grid, overlaps fixed`, arrange: `Arranged ${where}`, sort: `Sorted ${where} A–Z` }[mode]);
   }
   function openTidyMenu() {
     const m = $('#tidyMenu'), r = $('#bTidy').getBoundingClientRect();
+    // one item: Unfold all while anything in scope is folded, else Fold all (the same as Shift F)
+    m.querySelector('.fa-label').textContent = foldedIn(tidyTarget()).length ? 'Unfold all' : 'Fold all';
     m.hidden = false; $('#bTidy').classList.add('on'); $('#bTidy').setAttribute('aria-expanded', 'true');
     m.style.top = (r.bottom + 8) + 'px';
     m.style.left = clamp(r.left, 16, innerWidth - m.offsetWidth - 16) + 'px';
@@ -2196,7 +2279,6 @@ body.diving #grid { opacity: .25; }
   function removeYours(c) {
     store.custom = (Array.isArray(store.custom) ? store.custom : []).filter(x => x !== c);
     renderYours(); persistNow();
-    toast('Removed from your colors');
   }
   function openColorMenu() {
     if (!sel || !doc.nodes[sel]) return toast('Select an idea first, then pick its color');
@@ -2236,7 +2318,6 @@ body.diving #grid { opacity: .25; }
     if (!ids.length) return;
     snap(); ids.forEach(k => { delete N(k).color; }); sync();
     $('#bInherit').disabled = true;
-    toast(ids.length > 1 ? `${ids.length} ideas now follow their branch color` : 'Now follows its branch color');
   });
 
   $('#bChild').addEventListener('click', () => addChild(sel || doc.root));
@@ -2244,13 +2325,12 @@ body.diving #grid { opacity: .25; }
   $('#bParent').addEventListener('click', () => addParent(sel));
   $('#bFree').addEventListener('click', addFreeCenter);
   $('#bBox').addEventListener('click', () => setBoxMode(!boxMode));
-  $('#bLink').addEventListener('click', () => linkFrom ? (endLinking(), toast('Linking cancelled')) : startLinking(sel));
+  $('#bLink').addEventListener('click', () => linkFrom ? endLinking() : startLinking(sel));
   document.querySelectorAll('#linkBar [data-dir]').forEach(b => b.addEventListener('click', () => setLinkDir(b.dataset.dir)));
   $('#bFlip').addEventListener('click', flipLink);
   $('#bLabel').addEventListener('click', () => editLabel(selLink));
   $('#bUnlink').addEventListener('click', () => removeLink(selLink));
-  $('#bEdit').addEventListener('click', () => startEdit(sel));
-  $('#bFold').addEventListener('click', () => toggleFold(sel));
+  $('#bFold').addEventListener('click', toggleFoldSel);
   $('#bExpand').addEventListener('click', () => expandIdea(sel));
   // Keep the tooltip card inside the window: shift it sideways when the button sits near an edge.
   function placeTip() {
@@ -2267,7 +2347,7 @@ body.diving #grid { opacity: .25; }
   $('#bUndo').addEventListener('click', doUndo);
   $('#bRedo').addEventListener('click', doRedo);
   $('#bTidy').addEventListener('click', e => { e.stopPropagation(); $('#tidyMenu').hidden ? openTidyMenu() : closeTidyMenu(); });
-  document.querySelectorAll('#tidyMenu .tm').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === 'unfold') { closeTidyMenu(); unfoldAll(tidyTarget()); } else if (m === 'foldall') { closeTidyMenu(); foldAll(tidyTarget()); } else tidyNow(m); }));
+  document.querySelectorAll('#tidyMenu .tm').forEach(b => b.addEventListener('click', () => { const m = b.dataset.mode; if (m === 'foldall') { closeTidyMenu(); toggleFoldAll(); } else tidyNow(m); }));
   document.addEventListener('pointerdown', e => { if (!$('#tidyMenu').hidden && !e.target.closest('#tidyMenu, #bTidy')) closeTidyMenu(); }, true);
   $('#bFit').addEventListener('click', () => fit());
   $('#bAuto').addEventListener('click', toggleAuto);
@@ -2301,6 +2381,30 @@ body.diving #grid { opacity: .25; }
   function setPicking(on) { picking = on; pickAsk = false; picked.clear(); confirmDel = null; renderDrawer(); }
   function openDrawer() { if (editing && !commitEdit()) return; persistNow(); confirmDel = null; picking = false; pickAsk = false; picked.clear(); renderDrawer(); $('#drawer').hidden = false; $('#bMaps').classList.add('on'); if (tourStep >= 0) tourPlace(); }
   function closeDrawer() { hideMapTip(); $('#drawer').hidden = true; $('#bMaps').classList.remove('on'); if (tourStep >= 0) tourPlace(); }
+  // Hover titles for the top bar and the dock: a button's key (data-tip) shows after the pointer rests on it
+  // (or keyboard focus stays) about 1 s. Native title's delay is the browser's, so this is our own. Not on touch.
+  const HOVER_TIP_MS = 1000;
+  {
+    const tip = $('#hoverTip'); let timer = 0, cur = null;
+    const hide = () => { clearTimeout(timer); timer = 0; cur = null; tip.hidden = true; };
+    const show = b => {
+      if (!b.isConnected || !b.dataset.tip || b.offsetParent === null) return;
+      tip.textContent = b.dataset.tip; tip.hidden = false;
+      const r = b.getBoundingClientRect(), t = tip.getBoundingClientRect(), up = !!b.closest('.dock');
+      const x = Math.max(8, Math.min(r.left + r.width / 2 - t.width / 2, innerWidth - t.width - 8));
+      let y = up ? r.top - t.height - 8 : r.bottom + 8;
+      if (y < 8 || y + t.height > innerHeight - 8) y = up ? r.bottom + 8 : r.top - t.height - 8;
+      tip.style.left = Math.round(x) + 'px'; tip.style.top = Math.round(Math.max(8, y)) + 'px';
+    };
+    const arm = b => { if (b === cur) return; hide(); if (!b) return; cur = b; timer = setTimeout(() => show(b), HOVER_TIP_MS); };
+    const target = el => el && el.closest ? el.closest('.topbar [data-tip], .dock [data-tip]') : null;
+    document.addEventListener('pointerover', e => { if (e.pointerType === 'touch') return hide(); arm(target(e.target)); });
+    document.addEventListener('pointerout', e => { if (cur && !cur.contains(e.relatedTarget)) hide(); });
+    document.addEventListener('focusin', e => { const b = target(e.target); if (b && b.matches(':focus-visible')) arm(b); });
+    document.addEventListener('focusout', e => { if (cur && e.target === cur) hide(); });
+    ['pointerdown', 'keydown', 'wheel', 'scroll'].forEach(ev => addEventListener(ev, hide, true));
+    addEventListener('blur', hide);
+  }
   // a map title cut off with "…" shows in full right away on hover or keyboard focus
   function hideMapTip() { $('#mapTip').hidden = true; }
   function showMapTip(b) {
@@ -2385,12 +2489,10 @@ body.diving #grid { opacity: .25; }
     markDirty(id);
     openMap(id); closeDrawer();
     sel = doc.root; refreshSel(); startEdit(doc.root);
-    toast('New map. Name your center, then press Tab to branch out.');
   }
   function deleteMap(id) { deleteMaps([id]); }
   function deleteMaps(ids) {
     ids = ids.filter(id => store.maps[id]); if (!ids.length) return;
-    const name = ids.length === 1 ? (store.maps[ids[0]].name || 'map') : '';
     const now = Date.now(); confirmDel = null;
     for (const id of ids) { delete store.maps[id]; delete lastSaved[id]; store.tomb[id] = now; markDirty(id); }
     if (!store.maps[store.current]) {
@@ -2398,14 +2500,14 @@ body.diving #grid { opacity: .25; }
       const rest = Object.keys(store.maps).sort((a, b) => (store.maps[b].updated || 0) - (store.maps[a].updated || 0));
       if (rest.length) openMap(rest[0]); else { const nid = uid(); store.maps[nid] = blankMap(); openMap(nid); }
     }
-    persistNow(); renderDrawer(); toast(ids.length === 1 ? `Deleted “${name}”` : `Deleted ${ids.length} maps`);
+    persistNow(); renderDrawer();
   }
 
   /* ---------- logbook: export / import ---------- */
   function outline(id = doc.root, d = 0) { const n = N(id); return '  '.repeat(d) + '- ' + n.text.replace(/\n+/g, ' ') + '\n' + n.kids.map(k => outline(k, d + 1)).join(''); }
   async function copyText(s, label) {
     const ta = $('#logText'); ta.value = s;
-    try { await navigator.clipboard.writeText(s); toast(label + ' copied'); }
+    try { await navigator.clipboard.writeText(s); }
     catch (e) { ta.focus(); ta.select(); toast('Text is selected below. Press Ctrl/⌘ C to copy.'); }
   }
   $('#bCopyJson').addEventListener('click', () => copyText(JSON.stringify({ app: 'mindsea', version: 1, name: plain(N(doc.root).text), map: doc }, null, 2), 'JSON'));
@@ -2463,7 +2565,7 @@ body.diving #grid { opacity: .25; }
     if (!n) return toast('No Mindsea maps found in that backup');
     markDirty(first);   // schedules one upload for all of them
     openMap(first); closeModals();
-    toast((n === 1 ? `Opened “${store.maps[first].name}”.` : `Brought back ${n} maps. Find them all under Maps.`) + cutNote(cut));
+    if (cut) toast(cutNote(cut).trim());
   }
 
   /* ---------- save to device ---------- */
@@ -2489,24 +2591,23 @@ body.diving #grid { opacity: .25; }
     if (labelEditing) commitLabel();
     persistNow();
     if (dl) {
-      try { await dl.save({ filename, data }); toast('Saved to your device'); }
+      try { await dl.save({ filename, data }); }
       catch (e) {
         const c = e && e.code;
-        if (c === 'declined') toast('Save cancelled');
-        else if (c === 'rate_limited') toast('A save is already waiting for you. Try again in a moment.');
+        if (c === 'declined') return;   // they cancelled: nothing to say
+        if (c === 'rate_limited') toast('A save is already waiting for you. Try again in a moment.');
         else toast('Saving files is not available here. Use Maps › Import / copy › Copy JSON instead.');
       }
       return;
     }
     if (!inArtifact) {
-      // The save picker resolves only after the user presses Save, so the message waits for it.
       if (window.showSaveFilePicker) {
         try {
           const h = await window.showSaveFilePicker({ suggestedName: filename });
           const w = await h.createWritable(); await w.write(data); await w.close();
-          toast('Saved to your device'); return;
+          return;
         } catch (e) {
-          if (e && e.name === 'AbortError') { toast('Save cancelled'); return; }
+          if (e && e.name === 'AbortError') return;
           // Blocked here (e.g. inside a frame): fall back to a plain download below.
         }
       }
@@ -2682,7 +2783,7 @@ body.diving #grid { opacity: .25; }
     const id = uid(); store.maps[id] = { name: plain(d.nodes[d.root].text) || 'Imported map', created: Date.now(), updated: Date.now(), data: d };
     markDirty(id);
     openMap(id, { tidy: layout });
-    closeModals(); toast(`Opened “${store.maps[id].name}” with ${Object.keys(d.nodes).length} ideas.` + cutNote(cut));
+    closeModals(); if (cut) toast(cutNote(cut).trim());
   }
   $('#bLoadText').addEventListener('click', () => importText($('#logText').value));
   $('#fileLabel').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#fileIn').click(); } });
@@ -2758,7 +2859,7 @@ body.diving #grid { opacity: .25; }
     tourLabel();
   }
   // decided once at load, after we know whether a session is being restored or this is a guest
-  async function tourBoot(cloudReady, firstVisit) {
+  async function tourBoot(cloudReady) {
     const settled = await Promise.race([cloudReady.then(() => true, () => true), new Promise(r => setTimeout(() => r(false), 4000))]);
     await new Promise(r => setTimeout(r, 0));
     if (tourStep >= 0) return;   // they already opened it from Help
@@ -2775,7 +2876,6 @@ body.diving #grid { opacity: .25; }
     if (plan === 'show') tourStart(0);
     else if (plan === 'resume') tourStart(Math.min(resume.step | 0, TOUR.length - 1));
     else if (plan === 'offer') toast('You left the tour halfway. Press ? then Resume tour to pick it up.');
-    else if (!firstVisit) toast('Welcome back. Your sea is where you left it.');
   }
   const anim = (name, extra) => `animation-name:${name};${extra || ''}`;
   const PINK = PALETTE[0][1], CORAL = PALETTE[1][1], KELP = PALETTE[2][1];   // the first two branch colors nextColor() hands out
@@ -2808,7 +2908,7 @@ body.diving #grid { opacity: .25; }
     { head: 'Name an idea', text: 'Double-click or press Space to rename it.', html: `Double-click or press ${kb('Space')} to rename it.`, target: 'root', on: 'rename',
       demo: dn('r', `<span style="position:absolute;left:10px;top:7px;${anim('t-out')}">Central idea</span><span style="${anim('t-in')}">Trip to Japan</span>`, 76, 33, PINK, anim('t-clk'), true) +
         cursor(`left:150px;top:46px;${anim('t-cur1')}`, 'grab', '30') + `<div class="kc" style="${anim('t-key')}">Space</div>` },
-    { head: 'Add a branch', text: 'Press Tab, or tap + Branch.', html: `Press ${kb('Tab')}, or tap ${kb('+ Branch', true)}.`, target: '#bChild', on: 'branch',
+    { head: 'Add a branch', text: 'Press Tab, or tap + Child.', html: `Press ${kb('Tab')}, or tap ${kb('+ Child', true)}.`, target: '#bChild', on: 'branch',
       demo: edges(edge('r', 'f', PINK, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 35, PINK, anim('t-popr')) + `<div class="kc" style="${anim('t-key')}">Tab</div>` },
     { head: 'Add a sibling', text: 'Press Enter, or tap + Sibling.', html: `Press ${kb('Enter')}, or tap ${kb('+ Sibling')}.`, target: '#bSib', on: 'sibling',
       demo: edges(edge('r', 'f'), edge('r', 't', CORAL, anim('t-draw'))) + japan() + dn('f', 'Food', 196, 14, PINK) + dn('t', 'Temples', 196, 54, CORAL, anim('t-popd')) + `<div class="kc" style="${anim('t-key')}">Enter</div>` },
@@ -2953,7 +3053,7 @@ body.diving #grid { opacity: .25; }
   function openModalEl(s) { if (editing && !commitEdit()) return; lastFocus = document.activeElement; const m = $(s); m.hidden = false; const f = m.querySelector('button'); if (f) f.focus(); }
   function closeModals() { document.querySelectorAll('.modal').forEach(m => m.hidden = true); if (lastFocus && lastFocus.focus) lastFocus.focus(); }
   document.querySelectorAll('.modal').forEach(m => {
-    m.addEventListener('click', e => { if (e.target === m || e.target.closest('[data-close]')) closeModals(); });
+    m.addEventListener('click', e => { if ((e.target === m && !(m.id === 'termsModal' && cloud.legalHold)) || e.target.closest('[data-close]')) closeModals(); });
   });
 
   /* ---------- cloud sync (website only) ---------- */
@@ -2963,11 +3063,16 @@ body.diving #grid { opacity: .25; }
   const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
   // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
-  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null };
+  const EMAIL_SIGN_IN = false;   // turn on once custom SMTP is set up in Supabase: its own sender only reaches the project's team
+  // The dates on terms/ and privacy/ (and the number on privacy/). They must match the newest rows in public.legal_documents, which decide
+  // who is asked again: accept (Terms), acknowledge (Privacy Policy) or none (an editorial change). Publish the row and the page together.
+  const TERMS = '2026-12-20', AGREED_KEY = 'mindsea:agreed';
+  const PRIVACY = { version: '0.0.2', effective: '2026-12-21' };
+  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false, legal: null, legalHold: false };
   // AI is for the owner, and for visitors with a try-out link (Expand, and Search while tryout.search is on). The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
   const finder = { timer: null, running: false, seq: 0, left: 0 };   // search by meaning, see below
-  const tryout = { code: null, sampled: false, on: false, search: true };   // a try-out link, see below
+  const tryout = { code: null, sampled: false, aiOk: false, on: false, search: true };   // a try-out link, see below
   // tryout.search: on. Voyage may train on what it's sent, so a visitor says OK once before the first search (SEARCH_OK_KEY). `tryout` has its own switch (SEARCH_ON).
   const canAi = () => cloud.isOwner || tryout.on, viaTry = () => !cloud.isOwner && tryout.on;   // the owner never spends try-outs
   const canSearch = () => cloud.isOwner || (tryout.on && tryout.search);
@@ -2987,9 +3092,9 @@ body.diving #grid { opacity: .25; }
   const TRY_IDEAS = 300, TRY_IDEA_CHARS = 1000, TRY_CHARS = 30000, TRY_OUTLINE = 20000;   // same limits as the function
   const TRY_FULL = 'So many visitors today! The sea needs a nap. See you tomorrow ~';
   const TRY_TIRED = { expand: 'The sea is sleepy now. Come back tomorrow for more ideas ~', search: 'The little fish are tired from searching. Come back tomorrow ~' };
-  function saveTry() { try { localStorage.setItem(TRY_KEY, JSON.stringify({ code: tryout.code, sampled: tryout.sampled })); } catch (e) {} }
+  function saveTry() { try { localStorage.setItem(TRY_KEY, JSON.stringify({ code: tryout.code, sampled: tryout.sampled, aiOk: tryout.aiOk })); } catch (e) {} }
   function readTry() {
-    try { const r = JSON.parse(localStorage.getItem(TRY_KEY) || 'null'); if (r) { tryout.code = r.code || null; tryout.sampled = !!r.sampled; } } catch (e) {}
+    try { const r = JSON.parse(localStorage.getItem(TRY_KEY) || 'null'); if (r) { tryout.code = r.code || null; tryout.sampled = !!r.sampled; tryout.aiOk = !!r.aiOk; } } catch (e) {}
     const c = new URLSearchParams(location.search).get('try');
     if (c && /^[\w-]{8,64}$/.test(c)) { tryout.code = c; saveTry(); }   // kept, so it still works after a reload without it
   }
@@ -3250,7 +3355,7 @@ body.diving #grid { opacity: .25; }
       if (!labels.length) return out(tooLong.length && !skipped.length ? { error: `Each idea must be ${IDEA_MAX} characters or fewer. Nothing added.`, tooLong } : { error: 'All of those already exist in the map. Nothing added.', skipped, ...(tooLong.length ? { tooLong } : {}) }, true);
       if (!st.snapped) { if (editing) commitEdit(false, true); snap(); st.snapped = true; }
       p.collapsed = false;
-      // Same color rule as + Branch: under the center each new branch gets its own side and the least-used color;
+      // Same color rule as + Child: under the center each new branch gets its own side and the least-used color;
       // anywhere else children carry no color and inherit their branch's.
       for (const s of labels) {
         const id = addRaw(doc, p.id, s, p.id === doc.root ? { side: balanceSide(), color: nextColor() } : null);
@@ -3268,10 +3373,12 @@ body.diving #grid { opacity: .25; }
     return out('Unknown tool.', true);
   }
 
+  let aiAskFor = null;
   async function expandIdea(id) {
     if (!canAi()) return;
     if (!id || !doc.nodes[id]) return toast('Select an idea first, then press E to expand it');
     if (expanding) return toast('Still expanding…');
+    if (viaTry() && !tryout.aiOk) { aiAskFor = id; return openModalEl('#aiAskModal'); }   // visitors are told once, before anything is sent
     expanding = true; toast('Thinking…');
     const st = { doc, target: id, added: [], snapped: false, turns: 0 };
     const messages = [{ role: 'user', content: `Expand the selected node (id "${id}").` }];
@@ -3360,18 +3467,25 @@ body.diving #grid { opacity: .25; }
   }
   function syncMsg(text, warn) { const el = $('#syncMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
   function renderSyncPanel() {
-    const step = cloud.user ? 'on' : 'off';
-    document.querySelectorAll('#syncModal .sstep').forEach(el => { el.hidden = el.dataset.step !== step; });
-    $('#syncTitle').textContent = step === 'on' ? 'Sync is on' : 'Sync across devices';
+    const step = cloud.user ? 'on' : 'off'; $('#emailSignIn').hidden = !EMAIL_SIGN_IN;
+    document.querySelectorAll('#syncModal .sstep').forEach(el => { if (el.dataset.step) el.hidden = el.dataset.step !== step; });
+    const up = syncMode === 'signup';   // the same Google sign-in either way: a new Google account gets a Mindsea account
+    $('#syncTitle').textContent = step === 'on' ? 'Sync is on' : up ? 'Create an account' : 'Sign in';
+    $('#syncLead').textContent = up ? 'Save your maps to an account and open them on any device.' : 'Welcome back. Sign in to get your maps on any device.';
+    $('#bGoogle').textContent = up ? 'Sign up with Google' : 'Sign in with Google';
+    $('#syncSwitchQ').textContent = up ? 'Already have an account?' : 'New to Mindsea?';
+    $('#bSwitchMode').textContent = up ? 'Sign in' : 'Create an account';
     if (step === 'on') {
       const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
       $('#syncWho').textContent = `Signed in as ${cloud.user.email || 'you'}. ${cloud.state === 'offline' ? 'Offline right now: changes will upload when the connection is back.' : 'Your maps are in step across your devices' + (when ? ` (last checked ${when}).` : '.')}`;
     }
   }
+  let syncMode = 'signin';   // the header says Sign in, so the dialog opens there; "Create an account" is one click away
   function openSync() {
     if (editing && !commitEdit()) return;
+    syncMode = 'signin'; syncMsg('');
     renderSyncPanel(); openModalEl('#syncModal');
-    const f = $('#syncModal .sstep:not([hidden]) input[type=email]'); if (f) setTimeout(() => f.focus(), 30);
+    const f = $('#syncModal .sstep:not([hidden]) input[type=email]'); if (f && f.offsetParent) setTimeout(() => f.focus(), 30);
   }
   function busy(on, text) { document.querySelectorAll('#syncModal button, #syncModal input').forEach(el => { if (!el.hasAttribute('data-close')) el.disabled = on; }); if (text !== undefined) syncMsg(text); }
   function loadScript(src, integrity) { return new Promise((res, rej) => { const sc = document.createElement('script'); sc.src = src; sc.async = true; if (integrity) { sc.integrity = integrity; sc.crossOrigin = 'anonymous'; } sc.onload = res; sc.onerror = () => rej(new Error('load failed')); document.head.appendChild(sc); }); }
@@ -3384,7 +3498,7 @@ body.diving #grid { opacity: .25; }
     if (!code) return '';
     const desc = (h.get('error_description') || q.get('error_description') || '').replace(/\+/g, ' ');
     try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    if (/otp_expired/.test(code) || /expired|invalid/i.test(desc)) return 'This sign-in link has expired or was already used. Request a new one below.';
+    if (/otp_expired/.test(code) || /expired|invalid/i.test(desc)) return 'This sign-in link has expired or was already used. ' + (EMAIL_SIGN_IN ? 'Request a new one below.' : 'Sign in with Google instead.');
     if (code === 'access_denied') return 'Sign-in was cancelled or not allowed. Try again.';
     return 'Sign-in didn’t work. Try again.';   // never echo text from the address bar: anyone can craft that link
   }
@@ -3396,7 +3510,10 @@ body.diving #grid { opacity: .25; }
     cloud.sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } });
     cloud.sb.auth.onAuthStateChange((event, session) => { setTimeout(() => onSession(session, event), 0); });
     try { const { data } = await cloud.sb.auth.getSession(); await onSession(data && data.session, 'INITIAL'); } catch (e) {}
+    const wantIn = new URLSearchParams(location.search).has('signin');   // from oauth/consent/: sign in, then go back there
+    if (wantIn) try { history.replaceState(null, '', location.pathname); } catch (e) {}
     if (authErr && !cloud.user) { openSync(); syncMsg(authErr, true); }
+    else if (wantIn && !cloud.user) { const nid = uid(); store.maps[nid] = blankMap(); openMap(nid); openSync(); }
     document.addEventListener('visibilitychange', () => { if (!document.hidden && cloud.user && Date.now() - cloud.lastPull > 15000) pullAll(); });
     addEventListener('online', () => { if (cloud.user) { pullAll(); tourSend(cloud.user); } });
     await startTry();
@@ -3413,13 +3530,13 @@ body.diving #grid { opacity: .25; }
     try {
       if (fromGuest) { switchStore(u.id); cloud.askGuest = u.id; }
       subscribe();
+      await checkTerms();   // before the first upload: if new Terms are due, uploads wait for them
       await pullAll();
       checkAi(u.id);
-      if (event === 'SIGNED_IN') toast(`Signed in as ${u.email || 'you'}. Your maps now sync across devices.`);
     } finally { cloud.starting = false; }
   }
   function teardown() {
-    setAi(false); cloud.pulledFor = null; cloud.askGuest = null;
+    setAi(false); cloud.pulledFor = null; cloud.askGuest = null; cloud.termsDue = false; cloud.legal = null; cloud.legalHold = false;
     if (cloud.channel) { try { cloud.sb.removeChannel(cloud.channel); } catch (e) {} cloud.channel = null; }
     clearTimeout(cloud.pushT);
   }
@@ -3469,7 +3586,6 @@ body.diving #grid { opacity: .25; }
     for (const k in views) { views[k].x = N(k).x; views[k].y = N(k).y; }
     Object.assign(cam, keepCam); camGoal = null;
     persistNow({ baseline: true });   // laying it out on screen isn't an edit
-    toast('Updated with changes from another device');
   }
   function dropLocal(id, remote) {
     delete store.maps[id]; delete lastSaved[id];
@@ -3503,16 +3619,86 @@ body.diving #grid { opacity: .25; }
     for (const id of Object.keys(store.tomb)) if (!seen.has(id) && !store.maps[id]) markDirty(id, true);
     cloud.lastPull = Date.now(); cloud.pulledFor = uidNow; writeStore();
     if (!$('#drawer').hidden) renderDrawer();
-    if (cloud.askGuest === uidNow) {   // just signed in: ask once about the maps made here before
-      const open = document.querySelector('.modal:not([hidden])');
-      if (!guestMaps().length) cloud.askGuest = null;
-      else if (!editing && !labelEditing && (!open || open.id === 'syncModal')) { if (open) closeModals(); askGuest(); }   // busy: the next pull asks
-    }
+    askNext();
     await pushDirty();
+  }
+  // the questions that can follow a sign-in, one at a time and never over an edit or another popup; if busy, the next pull asks
+  function askNext() {
+    if (!cloud.user || editing || labelEditing) return;
+    const open = document.querySelector('.modal:not([hidden])'); if (open && open.id !== 'syncModal') return;
+    const guest = cloud.askGuest === cloud.user.id && cloud.pulledFor === cloud.user.id;
+    if (guest && !cloud.termsDue && !guestMaps().length) { cloud.askGuest = null; return; }
+    if (!cloud.termsDue && !guest) return;
+    if (open) closeModals();
+    if (!cloud.termsDue) return askGuest();
+    if (!cloud.legalHold) cloud.termsDue = false;   // a privacy notice is shown once a visit; required Terms come back until accepted
+    termsMsg(''); renderLegal(); openModalEl('#termsModal');
+  }
+  /* Terms and Privacy Policy. Each has its own versions in public.legal_documents; legal_pending() says what this account still has to do:
+     accept new Terms (required: uploads wait here, and the server refuses map writes until then), or acknowledge a new Privacy Policy
+     (a notice, not consent: features that need consent ask for it themselves). Editorial versions ask nobody.
+     Continuing from the sign-in dialog is agreeing: it leaves a mark in this browser, and the rows are written once the person is signed in.
+     Asked on every sign-in and restored session. Declining never touches the maps: Sign out, save them, or delete the account. */
+  function termsMsg(text, warn) { const el = $('#termsMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+  function markAgreed() { try { localStorage.setItem(AGREED_KEY, TERMS); } catch (e) {} }
+  const DOCS = { terms: ['Terms of Service', 'terms/'], privacy: ['Privacy Policy', 'privacy/'] };
+  const longDate = d => new Date(d + 'T00:00:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+  const legalRows = due => ['terms', 'privacy'].map(d => due.find(p => p.document === d)).filter(Boolean)
+    .map(p => p.document === 'terms' ? { document: 'terms', version: p.version, action: 'accepted' } : { document: 'privacy', version: p.version, doc_version: p.label || null, action: 'acknowledged' });
+  async function readPending() { const { data, error } = await cloud.sb.rpc('legal_pending'); return error || !Array.isArray(data) ? null : data; }
+  async function saveLegal(due) {   // the server adds who and when, and refuses a version that was never published
+    const { error } = await cloud.sb.from('policy_acceptances').upsert(legalRows(due), { onConflict: 'user_id,document,version', ignoreDuplicates: true });
+    if (!error) try { localStorage.removeItem(AGREED_KEY); } catch (e) {}
+    return !error;
+  }
+  function setLegal(due) {
+    cloud.legal = due && due.length ? due : null; cloud.termsDue = !!cloud.legal;
+    const was = cloud.legalHold; cloud.legalHold = !!(cloud.legal && cloud.legal.some(p => p.update_action === 'accept'));
+    if (was && !cloud.legalHold) pushDirty();   // accepted: the changes that waited go up now
+    if (!cloud.legalHold) oauthReturn();
+  }
+  async function checkTerms() {
+    const uidNow = cloud.user && cloud.user.id; if (!uidNow) return;
+    try {
+      const due = await readPending();
+      if (!due || !cloud.user || cloud.user.id !== uidNow) return;   // couldn't tell: ask nothing now; the server still refuses map writes while Terms are due
+      let mark = null; try { mark = localStorage.getItem(AGREED_KEY); } catch (e) {}
+      if (!due.length) { if (mark) try { localStorage.removeItem(AGREED_KEY); } catch (e) {} return setLegal(null); }
+      if (mark === TERMS && await saveLegal(due)) return setLegal(null);   // just agreed in the sign-in dialog
+      setLegal(due); askNext();
+      if (mark === TERMS) termsMsg('Couldn’t save your agreement. Check your connection and try again.', true);
+    } catch (e) {}
+  }
+  function renderLegal() {
+    const items = ['terms', 'privacy'].map(d => (cloud.legal || []).find(p => p.document === d)).filter(Boolean), both = items.length > 1, must = cloud.legalHold;
+    if (!items.length) return;
+    $('#termsTitle').textContent = both ? 'Terms and Privacy update' : items[0].document === 'terms' ? 'Terms of Service update' : 'Privacy Policy update';
+    const ask = $('#termsAsk'); ask.textContent = 'We’ve updated our ';
+    items.forEach((p, i) => { if (i) ask.append(' and '); const a = document.createElement('a'); a.href = DOCS[p.document][1]; a.target = '_blank'; a.rel = 'noopener'; a.textContent = DOCS[p.document][0]; ask.append(a); });
+    ask.append('.');
+    const what = $('#termsWhat');
+    what.replaceChildren(...items.filter(p => p.summary).map(p => { const li = document.createElement('li'); if (both) { const b = document.createElement('b'); b.textContent = DOCS[p.document][0] + ': '; li.append(b); } li.append(p.summary); return li; }));
+    what.hidden = !what.children.length;
+    $('#termsAgree').textContent = !must ? 'This is a notice. Acknowledging it is not consent to any new use of your data.'
+      : both ? 'By accepting, you agree to the updated Terms of Service and acknowledge the updated Privacy Policy.' : 'By accepting, you agree to the updated Terms of Service.';
+    const dates = [...new Set(items.map(p => p.version))];
+    $('#termsWhen').textContent = dates.length === 1 ? 'Effective ' + longDate(dates[0]) : items.map(p => DOCS[p.document][0] + ' effective ' + longDate(p.version)).join(' · ');
+    $('#bTermsYes').textContent = must ? 'Accept & Continue' : 'Acknowledge & Continue';
+    $('#termsMore').hidden = !must;
+  }
+  async function agreeTerms() {
+    const b = $('#bTermsYes'), due = cloud.legal; if (!due) return closeModals();
+    b.disabled = true; termsMsg('');
+    let ok = false; try { ok = await saveLegal(due); } catch (e) {} b.disabled = false;
+    if (!ok) return termsMsg('Couldn’t save that. Check your connection and try again.', true);
+    let next = null; try { next = await readPending(); } catch (e) {}
+    if (next && next.length) { setLegal(next); renderLegal(); return termsMsg('This was updated while you were reading. Here is the newest version.'); }
+    setLegal(null); closeModals(); askNext();
   }
   // resolves once every queued change has been tried; callers that must know can await it
   function pushDirty() {
     if (!cloud.user || !cloud.sb) return Promise.resolve();
+    if (cloud.legalHold) { askNext(); return Promise.resolve(); }   // new Terms are due: changes wait in this browser, and the question comes back
     if (cloud.pulledFor !== cloud.user.id) return Promise.resolve();   // never upload before this device has seen the server's copy: a stale map would overwrite a newer edit or deletion
     if (cloud.pushing) { cloud.again = true; return cloud.pushP; }
     if (saveT) persistNow();
@@ -3637,7 +3823,7 @@ body.diving #grid { opacity: .25; }
       if (!$('#drawer').hidden) renderDrawer();
       const n = ids.length, up = ids.every(id => !store.syncDirty[id]);
       if (!$('#guestModal').hidden) closeModals();
-      toast(`${n === 1 ? '1 map' : n + ' maps'} added to your account.${up ? '' : ' They’ll upload when you’re back online.'}`);
+      if (!up) toast(`${n === 1 ? 'That map' : 'Those maps'} will upload when you’re back online.`);
     } finally { b.disabled = false; }
   }
   // take away the signed-out copy of each added map that the server now has
@@ -3654,9 +3840,10 @@ body.diving #grid { opacity: .25; }
   }
 
   $('#bSync').addEventListener('click', openSync);
+  $('#bSwitchMode').addEventListener('click', () => { syncMode = syncMode === 'signup' ? 'signin' : 'signup'; syncMsg(''); renderSyncPanel(); $('#bGoogle').focus(); });
   $('#bGoogle').addEventListener('click', async () => {
     if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
-    persistNow(); tourAway(); busy(true, 'Opening Google…');
+    persistNow(); tourAway(); markAgreed(); busy(true, 'Opening Google…');
     const { error } = await cloud.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT(), queryParams: { prompt: 'select_account' } } });   // let people pick a different Google account after signing out
     if (error) { busy(false); syncMsg(error.message, true); }
     else setTimeout(() => busy(false, ''), 8000);   // in case the browser comes back here without signing in
@@ -3665,16 +3852,22 @@ body.diving #grid { opacity: .25; }
     e.preventDefault();
     if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
     const email = $('#syncEmail').value.trim();
-    tourAway(); busy(true, 'Sending…');
+    tourAway(); markAgreed(); busy(true, 'Sending…');
     const { error } = await cloud.sb.auth.signInWithOtp({ email, options: { emailRedirectTo: REDIRECT() } });
     busy(false);
     if (error) syncMsg(/rate|seconds|too many/i.test(error.message) ? 'Too many sign-in emails just now. Wait a few minutes and try again.' : error.message, true);
     else syncMsg(`Check ${email} for a sign-in link. Open it in this browser.`);
   });
   $('#bSignOut').addEventListener('click', signOut);
+  $('#bTermsYes').addEventListener('click', agreeTerms);
+  $('#bTermsOut').addEventListener('click', signOut);
+  $('#bTermsSave').addEventListener('click', () => { closeModals(); saveAll(); setTimeout(askNext, 400); });
+  $('#bTermsDel').addEventListener('click', () => { closeModals(); askDeleteAccount(); });
+  $('#bAiYes').addEventListener('click', () => { const id = aiAskFor; tryout.aiOk = true; saveTry(); closeModals(); expandIdea(id); });
   $('#bAccount').addEventListener('click', e => { e.stopPropagation(); $('#accountMenu').hidden ? openAccountMenu() : closeAccountMenu(); });
   document.addEventListener('pointerdown', e => { if (!$('#accountMenu').hidden && !e.target.closest('#accountMenu, #bAccount')) closeAccountMenu(); }, true);
-  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); b.dataset.a === 'guest' ? askGuest() : signOut(); }));
+  document.querySelectorAll('#accountMenu .tm').forEach(b => b.addEventListener('click', () => { closeAccountMenu(true); const a = b.dataset.a; a === 'guest' ? askGuest() : a === 'apps' ? openApps() : a === 'delete' ? askDeleteAccount() : signOut(); }));
+  $('#bDelAcctYes').addEventListener('click', deleteAccount);
   $('#bGuestAdd').addEventListener('click', addGuest);
   /* Signing out acts at once and leaves nothing of the account in this browser. What hasn't been uploaded yet goes up first;
      if it can't, the first click only says so and a second one within 30 seconds signs out without it. */
@@ -3703,9 +3896,76 @@ body.diving #grid { opacity: .25; }
         return toast(`${n} ${n === 1 ? 'change hasn’t' : 'changes haven’t'} synced yet. Sign out again to lose ${n === 1 ? 'it' : 'them'}.`);
       }
       teardown(); clearAccount(); setCloud('off'); tourLabel(); $('#toast').classList.remove('show'); $('#bSync').focus();
-      try { await within(cloud.sb.auth.signOut(), OUT_WAIT); } catch (e) {}
+      // 'local': only this browser. The default ('global') also ends connected AI apps' sessions (Account › Connected apps),
+      // which they can't recover from without the person connecting them again.
+      try { await within(cloud.sb.auth.signOut({ scope: 'local' }), OUT_WAIT); } catch (e) {}
       try { localStorage.removeItem(SB_SESSION); } catch (e) {}   // if that never got an answer, a reload must not sign back in
     } finally { clearTimeout(slow); cloud.leaving = false; }
+  }
+  /* Deleting the account: one confirm, then the `account` Edge Function deletes the auth user, and the database's cascades
+     remove its maps, records and sessions. This browser then forgets the account like Sign out does; maps made without an account stay. */
+  function delAcctMsg(text, warn) { const el = $('#delAcctMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+  /* Connected apps: AI apps (the hosted MCP's clients) this account allowed on oauth/consent/. Disconnect ends their access at once:
+     Supabase drops their sessions and refresh tokens, and the MCP checks every request with Supabase. */
+  function appsMsg(text, warn) { const el = $('#appsMsg'); el.textContent = text || ''; el.classList.toggle('warn', !!warn); }
+  async function openApps() {
+    if (!cloud.user || !cloud.sb) return;
+    $('#appsList').replaceChildren(); $('#appsLead').textContent = 'AI apps you allowed to use your maps.'; appsMsg('Loading…');
+    openModalEl('#appsModal');
+    let grants = null; try { const { data, error } = await cloud.sb.auth.oauth.listGrants(); if (!error && Array.isArray(data)) grants = data; } catch (e) {}
+    if (!grants) return appsMsg('Couldn’t load the list. Check your connection and try again.', true);
+    appsMsg('');
+    if (!grants.length) { $('#appsLead').textContent = 'No apps are connected to your maps.'; return; }
+    $('#appsList').replaceChildren(...grants.map(g => {
+      const li = document.createElement('li'), name = document.createElement('span'), b = document.createElement('button');
+      name.textContent = (g.client && g.client.name) || 'An app';
+      b.className = 'key'; b.type = 'button'; b.textContent = 'Disconnect';
+      b.addEventListener('click', () => disconnectApp(g.client && g.client.id, li, b));
+      li.append(name, b); return li;
+    }));
+    const f = $('#appsList button'); if (f) f.focus();
+  }
+  async function disconnectApp(clientId, li, b) {
+    if (!clientId || !cloud.sb) return;
+    b.disabled = true; appsMsg('');
+    let ok = false; try { const { error } = await cloud.sb.auth.oauth.revokeGrant({ clientId }); ok = !error; } catch (e) {}
+    if (!ok) { b.disabled = false; return appsMsg('Couldn’t disconnect it. Check your connection and try again.', true); }
+    li.remove();
+    if (!$('#appsList').children.length) { $('#appsLead').textContent = 'No apps are connected to your maps.'; $('#appsModal .mclose').focus(); }
+    else $('#appsList button').focus();
+  }
+  // After signing in from oauth/consent/ (it leaves OAUTH_RETURN), go back there once the account is ready: signed in, no Terms waiting.
+  const OAUTH_RETURN = 'mindsea:oauth';
+  const oauthNav = { go: url => location.assign(url) };   // tests swap this out
+  function oauthReturn() {
+    let id = null; try { id = sessionStorage.getItem(OAUTH_RETURN); } catch (e) {}
+    if (!id || !cloud.user || cloud.legalHold) return;
+    try { sessionStorage.removeItem(OAUTH_RETURN); } catch (e) {}
+    if (/^[A-Za-z0-9_-]{1,200}$/.test(id)) { persistNow(); oauthNav.go('oauth/consent/?authorization_id=' + encodeURIComponent(id)); }
+  }
+  function askDeleteAccount() {
+    if (!cloud.user || cloud.leaving) return;
+    delAcctMsg(''); $('#bDelAcctYes').disabled = false;
+    openModalEl('#delAcctModal'); $('#bDelAcctNo').focus();
+  }
+  async function deleteAccount() {
+    if (!cloud.user || cloud.leaving) return;
+    const uidNow = cloud.user.id, b = $('#bDelAcctYes'); b.disabled = true; delAcctMsg('');
+    let ok = false;
+    try { const { data, error } = await cloud.sb.functions.invoke('account', { body: { op: 'delete' } }); ok = !error && !!data && data.deleted === true; } catch (e) {}
+    b.disabled = false;
+    if (!ok) return delAcctMsg('Couldn’t delete the account. Check your connection and try again.', true);
+    if (!cloud.user || cloud.user.id !== uidNow) return;
+    cloud.leaving = true;
+    try {
+      if (editing) commitEdit(false, true);
+      closeModals(); teardown(); clearAccount();
+      try { localStorage.removeItem(tourKey(uidNow)); localStorage.removeItem(AGREED_KEY); } catch (e) {}
+      setCloud('off'); tourLabel();
+      try { await within(cloud.sb.auth.signOut({ scope: 'local' }), OUT_WAIT); } catch (e) {}
+      try { localStorage.removeItem(SB_SESSION); } catch (e) {}
+      toast('Account deleted.'); $('#bSync').focus();
+    } finally { cloud.leaving = false; }
   }
   // Another tab signed out and cleared the account's copy: leave it here too, or this tab would write it back. Unsent changes are kept for the next sign-in.
   addEventListener('storage', e => {
@@ -3749,7 +4009,7 @@ body.diving #grid { opacity: .25; }
   })();
   const HOME_ORIGIN = new URL(moveCfg.home).origin, OLD_ORIGIN = new URL(moveCfg.old).origin;
   const MOVE_HASH = '#mindsea-handover=', MOVE_LINK_MAX = 1e6;   // characters; browsers take links of a few MB
-  const MOVED_KEY = 'mindsea:moved', MOVE_SKIP = new Set([ACTIVE_KEY, MOVED_KEY, 'mindsea:tour-resume']);
+  const MOVED_KEY = 'mindsea:moved', MOVE_SKIP = new Set([ACTIVE_KEY, MOVED_KEY, AGREED_KEY, 'mindsea:tour-resume']);   // AGREED_KEY: agreeing to the Terms is done again when signing in there
   const isStoreKey = k => k === KEY || k.startsWith(KEY + ':u:');
   const realMaps = st => Object.values((st && st.maps) || {}).filter(m => m && m.data && m.data.nodes && !isBlank(m));
   // what this browser holds at this address: maps made while signed out, an account's changes not sent yet, and small settings
@@ -3925,8 +4185,8 @@ body.diving #grid { opacity: .25; }
   const cloudReady = initCloud();
   const moving = moveCfg.moved && location.origin === OLD_ORIGIN && location.origin !== HOME_ORIGIN;
   moveBoot();
-  if (!moving) setTimeout(() => tourBoot(cloudReady, firstVisit), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
+  if (!moving) setTimeout(() => tourBoot(cloudReady), 600);
+  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, setLegal, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount, openApps, oauthReturn, OAUTH_RETURN, oauthNav };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
   window.mindseaMove = { cfg: moveCfg, collect: moveCollect, take: moveTake, homeUrl, pack: movePack, unpack: moveUnpack };   // for tests/move.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js

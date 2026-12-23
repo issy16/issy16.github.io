@@ -65,12 +65,13 @@
     ask && $('#pickConfirm').hidden && !$('#pickBar').hidden && names.every(n => rowByName(n) && rowByName(n).classList.contains('picked')), { ask });
 
   // 6
+  $('#toast').textContent = '';
   $('#bPickDel').click(); await wait(); $('#bPickYes').click(); await wait(300);
   const s = store();
   const gone = names.every(n => !rows().some(b => b.querySelector('strong').textContent === n));
   const tombs = !!s && ids.every(id => !s.maps[id] && s.tomb[id]);
-  check('6 Delete removes the 3, tombstones them, leaves select mode, toasts, opens another map',
-    gone && tombs && !$('#drawer').classList.contains('picking') && $('#pickBar').hidden && $('#toast').textContent.includes('Deleted 3 maps') &&
+  check('6 Delete removes the 3, tombstones them, leaves select mode, no toast, opens another map',
+    gone && tombs && !$('#drawer').classList.contains('picking') && $('#pickBar').hidden && !$('#toast').textContent.includes('Deleted') &&
     !names.includes($('#mapName').textContent) && !!s.maps[s.current],
     { gone, tombs, toast: $('#toast').textContent, open: $('#mapName').textContent });
 

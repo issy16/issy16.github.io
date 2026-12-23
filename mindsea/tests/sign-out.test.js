@@ -13,9 +13,9 @@
   const saved = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); saved[k] = localStorage.getItem(k); }
   const realSb = cloud.sb, UID = 'test-uid', ACCT = 'mindsea:v1:u:' + UID, SESSION = 'sb-wrjmzbpbfstrxcveqked-auth-token';
 
-  let table = {}, down = false, outs = 0, outFails = false;
+  let table = {}, down = false, outs = 0, outFails = false, outScope;
   const fakeSb = {
-    auth: { signOut: async () => { outs++; if (outFails) throw new Error('offline'); localStorage.removeItem(SESSION); return { error: null }; } },
+    auth: { signOut: async (o) => { outs++; outScope = o && o.scope; if (outFails) throw new Error('offline'); localStorage.removeItem(SESSION); return { error: null }; } },
     functions: { invoke: async () => ({ data: null, error: {} }) }, removeChannel() {},
     from: () => {
       const q = { ids: null };
@@ -63,6 +63,7 @@
     let popped = false; const watch = new MutationObserver(() => { if (anyModal()) popped = true; }); watch.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden'] });
     await out(); watch.disconnect();
     check('2 Signed out at once: no popup, no toast, focus on Sign in', isOut() && !popped && !toastShown() && document.activeElement === $('#bSync') && outs === 1, { out: isOut(), popped, toast: toastShown(), focus: document.activeElement.id, outs });
+    check('2b Signs out this browser only, so connected AI apps stay connected', outScope === 'local', outScope);
     const g = JSON.parse(localStorage.getItem('mindsea:v1'));
     check('3 Account copy, session and active mark gone; signed-out maps as they were', !has(ACCT) && !has(SESSION) && !has('mindsea:active') && Object.keys(g.maps).join() === 'zzG' && g.maps.zzG.updated === 900 && store().current === 'zzG', { keys: Object.keys(localStorage), maps: Object.keys(g.maps) });
     await wait(700);
@@ -103,16 +104,18 @@
     const email = $('#acEmail'), items = [...menu.querySelectorAll('.tm:not([hidden])')].filter(b => b.dataset.a !== 'guest');   // the guest row: sign-in-guest.test.js
     const okOpen = !menu.hidden && acct.getAttribute('aria-expanded') === 'true' && document.activeElement === menu.querySelector('.tm:not([hidden])');
     const okEmail = email.textContent === who && email.scrollWidth <= email.clientWidth;
-    const okItems = items.map(b => b.querySelector('b').textContent.trim()).join('|') === 'Sign out' && !$('#bSyncNow') && !menu.querySelector('[data-a="sync"]');
+    const okItems = items.map(b => b.querySelector('b').textContent.trim()).join('|') === 'Connected apps|Sign out|Delete account' && !$('#bSyncNow') && !menu.querySelector('[data-a="sync"]');
     const okStatus = !!$('#acStatus').textContent.trim() && !!$('#acStatus').dataset.state;
     const mr = menu.getBoundingClientRect(), onScreen = mr.left >= 0 && mr.right <= innerWidth;
-    await key('ArrowDown'); const moved = document.activeElement === items[0];
+    const all = [...menu.querySelectorAll('.tm:not([hidden])')], from = all.indexOf(document.activeElement);
+    await key('ArrowDown'); const moved = document.activeElement === all[(from + 1) % all.length];   // the next row down
     await key('Escape');
-    check('A3 Menu: full email, status, only Sign out (no Sync now), arrows, Esc returns focus',
+    check('A3 Menu: full email, status, Connected apps, Sign out, Delete account (no Sync now), arrows, Esc returns focus',
       okOpen && okEmail && okItems && okStatus && onScreen && moved && menu.hidden && document.activeElement === acct && acct.getAttribute('aria-expanded') === 'false',
       { okOpen, okEmail, okItems, okStatus, onScreen, moved, closed: menu.hidden, focusBack: document.activeElement === acct });
     // A4
-    check('A4 Sign out item has no small text under it', !items[0].querySelector('small') && items[0].textContent.trim() === 'Sign out', items[0].textContent.trim());
+    const outItem = items.find(b => b.dataset.a === 'signout');
+    check('A4 Sign out item has no small text under it', !!outItem && !outItem.querySelector('small') && outItem.textContent.trim() === 'Sign out', outItem && outItem.textContent.trim());
     // A5
     const lbl = acct.querySelector('.acl'), ico = acct.querySelector('.pico');
     const bar = [...document.querySelectorAll('nav.menu > .key, nav.menu > * > .key')].filter(visible);

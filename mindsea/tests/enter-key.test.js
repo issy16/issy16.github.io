@@ -26,7 +26,7 @@
   const ptr = (type, x, y, el) => el.dispatchEvent(new PointerEvent(type, { pointerId: pid, pointerType: 'mouse', button: 0, buttons: type === 'pointerup' ? 0 : 1, clientX: x, clientY: y, bubbles: true, cancelable: true }));
   const tap = el => { const b = el.getBoundingClientRect(), x = b.x + b.width / 2, y = b.y + b.height / 2; pid++; ptr('pointerdown', x, y, el); ptr('pointerup', x, y, el); };
   const select = async el => { tap(el); await wait(450); };   // the wait keeps two taps from counting as a double-tap
-  const edit = async el => { await select(el); $('#bEdit').click(); await wait(); };
+  const edit = async el => { await select(el); await key(' ', {}, document.body); };   // Space edits the selected idea
   const tapSea = async () => {
     for (let y = innerHeight - 220; y > 150; y -= 20) for (let x = 40; x < innerWidth - 40; x += 20) {
       if (document.elementFromPoint(x, y) === $('#stage')) { pid++; ptr('pointerdown', x, y, $('#stage')); ptr('pointerup', x, y, $('#stage')); await wait(450); return; }

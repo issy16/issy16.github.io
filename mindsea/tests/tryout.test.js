@@ -33,7 +33,7 @@
   const visit = async code => { history.replaceState(null, '', location.pathname + (code ? '?try=' + code : '')); T.state.on = false; S.setAi(false); calls = []; T.read(); await T.start(); await wait(); };
 
   try {
-    cloud.sb = fakeSb; localStorage.removeItem('mindsea:try'); T.state.code = null; T.state.sampled = false;
+    cloud.sb = fakeSb; localStorage.removeItem('mindsea:try'); T.state.code = null; T.state.sampled = T.state.aiOk = false;
     S.switchStore('test-try'); localStorage.removeItem('mindsea:v1'); S.switchStore(null);   // as on a real first visit: one untouched blank map
     const store = S.store(), blank = store.current;
     store.maps.mine = { name: 'My own map', created: 1, updated: 2, data: { root: 'r', links: [], nodes: { r: node('r', 'My own map', null, ['a']), a: node('a', 'Secret plan', 'r') } } };
@@ -41,6 +41,14 @@
     // 1
     await visit('');
     check('1 No code: no AI, function not called', !ai() && !calls.length, calls);
+    if (document.activeElement) document.activeElement.blur(); key('/'); await wait();
+    check('1 No code: no AI Expand or Search button; / opens the shortcut list, not Search', !searchable() && getComputedStyle($('#bExpand')).display === 'none' && $('#searchModal').hidden && !$('#helpModal').hidden, { search: searchable() });
+    key('Escape'); await wait();
+    await X.expand(S.store().maps[S.store().current].data.root); await ask('sneaky');
+    check('1 No code: Expand and Search send nothing anywhere', !calls.length, calls);
+    // 1b: a signed-in account that isn't the owner, with no code, is the same
+    S.setAi(false); T.state.on = false; T.show();
+    check('1b Not the owner, no code: no AI', !ai() && !searchable(), null);
 
     // 2
     answer['tryout:check'] = () => bad(403, 'link_off');
@@ -59,10 +67,23 @@
     await visit('');
     check('4 Coming back without ?try=: still on, no second sample', ai() && calls[0].body.code === 'good-code-123' && names().filter(n => n === 'Trip to Taiwan').length === 1, names());
 
+    // 1c: sign-in doesn't change a try-out (signed in here stands for any account that isn't the owner)
+    { const n0 = names().filter(n => n === 'Trip to Taiwan').length, realUser = cloud.user;
+      cloud.user = { id: 'not-the-owner' }; T.state.sampled = false;
+      await visit('good-code-123'); await wait(300);
+      check('1c Signed in, then a code: AI and Search on, no sample added', ai() && searchable() && calls.length === 1 && calls[0].fn === 'tryout' && names().filter(n => n === 'Trip to Taiwan').length === n0, { calls, names: names() });
+      cloud.user = null; await visit(''); cloud.user = { id: 'not-the-owner' }; S.setAi(false);   // as a sign-in that isn't the owner does
+      check('1c A code, then signed in: still on', ai() && searchable(), null);
+      cloud.user = realUser; T.state.sampled = true; }
     // 5
     const food = idOf('Food'), before = kids(food);
     answer['tryout:expand'] = () => ok({ ideas: ['Mango shaved ice', 'beef noodle soup', 'Breakfast shops'] });
-    calls = []; quiet(); await X.expand(food); await wait(200);
+    calls = []; quiet(); const asking = () => !$('#aiAskModal').hidden;
+    await X.expand(food); await wait();
+    check('4b The first Expand asks, naming Anthropic, and sends nothing', asking() && !calls.length && /Anthropic/.test($('#aiAsk').textContent), calls);
+    key('Escape'); await wait();
+    check('4b Cancelling sends nothing and it asks again next time', !asking() && !calls.length && (await X.expand(food), asking()) && !calls.length, calls);
+    $('#bAiYes').click(); await wait(200);
     await wait(500);   // the save that follows
     const sent = calls[0] && calls[0].body;
     check('5 One request with only the code and outline', calls.length === 1 && calls[0].fn === 'tryout' && Object.keys(sent).sort().join() === 'code,op,outline' && /- Food   ◀ SELECTED/.test(sent.outline), calls);
@@ -70,6 +91,7 @@
     check('5 No message after a normal use', !toastShown(), toastShown());
     // 6
     key('z', { ctrlKey: true }); await wait(600);
+    check('5 The answer is remembered in this browser', JSON.parse(localStorage.getItem('mindsea:try')).aiOk === true, null);
     check('6 One undo removes them all', JSON.stringify(kids(food)) === JSON.stringify(before), kids(food));
 
     // 7a: the first Search asks first

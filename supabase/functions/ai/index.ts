@@ -6,6 +6,7 @@
 //    and lets the CORS preflight through)
 import Anthropic from "npm:@anthropic-ai/sdk";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { viaOAuthApp } from "../_shared/oauth.ts";
 
 const OWNERS = (Deno.env.get("OWNER_IDS") ?? "").split(",").map((s) => s.trim()).filter(Boolean);
 const ORIGINS = ["https://mindsea.issy16.com", "https://issy16.github.io", "http://localhost:8000", "http://127.0.0.1:8000"];
@@ -43,6 +44,7 @@ Deno.serve(async (req) => {
   const { data, error } = await supabase.auth.getUser(token);   // Auth server checks signature + expiry
   const user = data?.user;
   if (error || !user) return reply(401, { error: "bad_token" });
+  if (viaOAuthApp(token)) return reply(403, { error: "not_for_apps" });
 
   // 2. Owner only. Everyone else stops here, before any Anthropic call.
   if (!OWNERS.includes(user.id)) return reply(403, { error: "not_owner" });

@@ -22,7 +22,7 @@
   const header = () => $('#tidyMenu .panel-label').textContent.trim();
   const openTidy = async () => { $('#bTidy').click(); await wait(); };
   const closeTidy = async () => { if (!$('#tidyMenu').hidden) { $('#bTidy').click(); await wait(); } };
-  const U = () => key('u', {}, document.body);
+  const U = () => key('F', { shiftKey: true }, document.body);   // Shift+F: fold or unfold all
 
   if (!$('#tour').hidden) { $('#tourSkip').click(); await wait(); }
   if (document.body.classList.contains('diving')) await key('Escape', {}, document.body);
@@ -57,12 +57,19 @@
 
   // 5
   await U(); await wait(300);
-  check('5 A selected, U again unfolds inside A', shows('a', 'b', 'c'));
+  check('5 A selected, Shift+F again unfolds inside A', shows('a', 'b', 'c'));
 
   // 6
-  const kbds = ['unfold', 'foldall'].map(m => $(`#tidyMenu .tm[data-mode="${m}"] kbd`).textContent.trim());
-  const dt = $$('#helpModal dt').find(d => d.textContent.trim() === 'U'), dd = dt && dt.nextElementSibling.textContent.trim();
-  check('6 Both fold items show U; shortcut list U row', kbds.join() === 'U,U' && dd === 'Fold or unfold all: the selected branch, or the whole map' && !$$('#helpModal dt').some(d => d.textContent.includes('Shift + U')), { kbds, dd });
+  const items = $$('#tidyMenu .tm[data-mode="unfold"], #tidyMenu .tm[data-mode="foldall"]');
+  const label = () => $('#tidyMenu .tm[data-mode="foldall"] .fa-label').textContent.trim();
+  await openTidy(); const l1 = label(); await closeTidy();
+  await U(); await wait(300); await openTidy(); const l2 = label(); await closeTidy();
+  await U(); await wait(300);
+  const kbd = items[0] && items[0].querySelector('kbd').textContent.trim();
+  const dt = $$('#helpModal dt').find(d => d.textContent.trim() === 'Shift + F'), dd = dt && dt.nextElementSibling.textContent.trim();
+  check('6 One fold item: "Fold all" when nothing is folded, "Unfold all" when something is; shows Shift F; shortcut list Shift + F row, no U row',
+    items.length === 1 && l1 === 'Fold all' && l2 === 'Unfold all' && kbd === 'Shift F' && dd === 'Fold or unfold all: the selected branch, or the whole map' && !$$('#helpModal dt').some(d => /\bU\b/.test(d.textContent)),
+    { count: items.length, l1, l2, kbd, dd });
 
   // 7
   const ur = ['#bUndo', '#bRedo'].map(q => $(q));

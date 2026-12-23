@@ -12,7 +12,7 @@ Run [your-colors.test.js](your-colors.test.js) to check cases 1–10. Check 11 a
 | 4 | Pick 13 custom colors | List keeps the newest 12 |
 | 5 | Each saved swatch | Has a × labelled "Remove #rrggbb from your colors", hidden until hover or focus |
 | 6 | Click a saved swatch | The selected idea takes that color |
-| 7 | Click × on a saved color | Removed from the list; menu stays open; toast "Removed from your colors" |
+| 7 | Click × on a saved color | Removed from the list; menu stays open; no toast |
 | 8 | After case 7 | The idea painted with that color keeps it |
 | 9 | Remove the last saved color | YOUR COLORS heading and grid hidden |
 | 10 | Remove a color | Browser storage no longer has it (still gone after reload) |

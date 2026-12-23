@@ -57,7 +57,7 @@
   // 7
   $('#toast').textContent = '';
   await remove(hex(5));
-  check('7 × removes it; menu stays open; toast', !saved().includes(hex(5)) && saved().length === 11 && !$('#colorMenu').hidden && $('#toast').textContent === 'Removed from your colors',
+  check('7 × removes it; menu stays open; no toast', !saved().includes(hex(5)) && saved().length === 11 && !$('#colorMenu').hidden && $('#toast').textContent === '',
     { saved: saved(), menuOpen: !$('#colorMenu').hidden, toast: $('#toast').textContent });
   // 8
   check('8 The idea keeps the removed color', nodeColor() === hex(5), nodeColor());
