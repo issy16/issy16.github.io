@@ -17,8 +17,8 @@ export interface HttpOptions {
   resource: string;
   /** Supabase Auth, e.g. https://<ref>.supabase.co/auth/v1 */
   authServer: string;
-  /** Check a bearer token with Supabase Auth; null if it isn't a live session (expired, signed out, or the app's access was revoked). Throws if Auth can't be reached. */
-  verify(token: string): Promise<Caller | null>;
+  /** Check a bearer token with Supabase Auth; null if it isn't valid (expired, altered), 'disconnected' if its session is gone. Throws if Auth can't be reached. */
+  verify(token: string): Promise<Caller | 'disconnected' | null>;
   /** The maps of the person the token belongs to, read and written with that token. */
   dbFor(token: string, caller: Caller): MapsDb;
 }
@@ -51,6 +51,25 @@ export function clientIdOf(token: string): string | null {
   } catch { return null; }
 }
 
+// ChatGPT shows "Internal error" when a disconnected app gets a 401. It offers to connect again only if the tool call itself
+// answers with this sign-in request, and the tools say they need a sign-in (`signIn` in server.ts):
+// https://developers.openai.com/apps-sdk/build/auth (Triggering authentication UI). Every other client goes by the 401.
+const isChatGpt = (req: Request) => /^openai-mcp\b/i.test(req.headers.get('User-Agent') || '');
+const noMaps = async (): Promise<never> => { throw new Error('Not connected to Mindsea'); };
+const NO_DB: MapsDb = { list: noMaps, get: noMaps, insert: noMaps, updateIf: noMaps };
+
+async function serve(req: Request, db: MapsDb): Promise<Response> {
+  const server = buildServer(db, { signIn: true });
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  await server.connect(transport);
+  try {
+    return withCors(await transport.handleRequest(req));
+  } finally {
+    // the response body is complete (JSON mode), so closing now is safe
+    transport.close().catch(() => {}); server.close().catch(() => {});
+  }
+}
+
 export async function handleMcp(req: Request, o: HttpOptions): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const path = new URL(req.url).pathname;
@@ -72,24 +91,25 @@ export async function handleMcp(req: Request, o: HttpOptions): Promise<Response>
   });
   const token = /^Bearer\s+(.+)$/i.exec(req.headers.get('Authorization') || '')?.[1]?.trim();
   if (!token) return challenge();
-  let caller: Caller | null;
+  let caller: Caller | 'disconnected' | null;
   try { caller = await o.verify(token); } catch (e) {
     // the token may be fine: a 401 here would make the client throw it away and ask the person to sign in again
     console.error('token check failed:', e instanceof Error ? e.message : e);
     return json(503, { error: 'temporarily_unavailable', error_description: 'Mindsea can’t check the sign-in right now. Try again shortly.' }, { 'Retry-After': '5' });
   }
+  if (caller === 'disconnected' && req.method === 'POST' && isChatGpt(req)) {
+    // the greeting and the tool list hold nothing of the person's; a tool call gets the sign-in request and never reaches a map
+    const msg = await req.clone().json().catch(() => null);
+    if (msg?.method === 'tools/call' && msg.id != null) return json(200, { jsonrpc: '2.0', id: msg.id, result: {
+      content: [{ type: 'text', text: 'Mindsea was disconnected. Connect it again to use your maps.' }], isError: true,
+      _meta: { 'mcp/www_authenticate': [`Bearer resource_metadata="${o.resource}${METADATA_PATH}", error="invalid_token", error_description="Connect Mindsea again to use your maps"`] },
+    } });
+    if (msg && !Array.isArray(msg)) return serve(req, NO_DB);
+  }
   // only tokens issued to a connected app: the database limits those to maps, and the person can disconnect them
-  if (!caller || !caller.clientId) return challenge('invalid_token');
+  if (!caller || caller === 'disconnected' || !caller.clientId) return challenge('invalid_token');
 
   // Stateless: a fresh server per request, nothing kept between requests. GET (a server-to-client stream) isn't offered.
   if (req.method !== 'POST') return json(405, { error: 'method_not_allowed' }, { Allow: 'POST, OPTIONS' });
-  const server = buildServer(o.dbFor(token, caller));
-  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
-  await server.connect(transport);
-  try {
-    return withCors(await transport.handleRequest(req));
-  } finally {
-    // the response body is complete (JSON mode), so closing now is safe
-    transport.close().catch(() => {}); server.close().catch(() => {});
-  }
+  return serve(req, o.dbFor(token, caller));
 }

@@ -6,7 +6,7 @@ The app's token reaches only `maps` (database rules in `20261221120000_oauth_sco
 
 The Account menu lists **Connected apps** first (then Sign out, Delete account). It opens "Connected apps" with each app and a **Disconnect** button, or "No apps are connected to your maps." Disconnect removes the app's access at once; if it fails, the row stays and the box says "Couldn’t disconnect it. Check your connection and try again."
 
-Run [oauth-connect.test.js](oauth-connect.test.js) **signed out** on http://localhost:8000/mindsea/ (fake server in memory; restores storage and reloads). The MCP server's own tests: `cd mindsea-mcp && npm test` (src/http.ts and src/verify.ts: sign-in challenge, metadata, each token sees only its own maps, disconnected apps, Auth down). Live checks after deploy: `LIVE=1 node --test supabase/functions/access.live.test.mjs` (L6–L8). The database rules for app tokens, writes included: `supabase/tests/run-local.sh` (O1–O20, in a throwaway database on this computer), or on the live project `supabase db query --remote -f supabase/tests/oauth-scope.sql` (everything rolled back); this replaces H6–H7. Check H1–H10 by hand.
+Run [oauth-connect.test.js](oauth-connect.test.js) **signed out** on http://localhost:8000/mindsea/ (fake server in memory; restores storage and reloads). The MCP server's own tests: `cd mindsea-mcp && npm test` (src/http.ts and src/verify.ts: sign-in challenge, metadata, each token sees only its own maps, disconnected apps, Auth down). Live checks after deploy: `LIVE=1 node --test supabase/functions/access.live.test.mjs` (L6–L8). The database rules for app tokens, writes included: `supabase/tests/run-local.sh` (O1–O20, in a throwaway database on this computer), or on the live project `supabase db query --remote -f supabase/tests/oauth-scope.sql` (everything rolled back); this replaces H6–H7. Check H1–H11 by hand.
 
 | # | Do | Expected |
 |---|---|---|
@@ -29,3 +29,4 @@ Run [oauth-connect.test.js](oauth-connect.test.js) **signed out** on http://loca
 | H8 | Open oauth/consent/ with no or a made-up `authorization_id` | "This page opens when an app asks to connect to Mindsea…" / "This request has expired or was already used…" |
 | H9 | Leave a connected app alone for over an hour, then call a tool | Works without signing in again: the app traded its refresh token for a new sign-in |
 | H10 | Two apps connected; disconnect one | That one fails on its next call; the other, and Mindsea itself, stay signed in |
+| H11 | ChatGPT: disconnect it in Mindsea, then ask it for your maps within the hour | It offers to connect again. After an hour its sign-in has run out and it may only say "Internal error": reconnect in ChatGPT's Settings › Plugins |

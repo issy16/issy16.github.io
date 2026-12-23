@@ -115,6 +115,54 @@ test("one person's app cannot read, change, move in or delete from another perso
   await client.close();
 });
 
+const GPT = 'openai-mcp/1.0.0 (Codex)';
+const rpc = (method: string, params: object, headers: Record<string, string>, id: number | undefined = 7) => new Request(BASE, {
+  method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json, text/event-stream', Authorization: `Bearer ${ALICE}`, ...headers },
+  body: JSON.stringify({ jsonrpc: '2.0', id, method, params }),
+});
+
+test('disconnected, ChatGPT: it gets as far as the tool call, which asks to connect again; no database is touched', async () => {
+  const { opts, used } = setup();
+  opts.verify = async () => 'disconnected';
+  const via: typeof fetch = async (i, init) => { const r = new Request(i as any, init); r.headers.set('User-Agent', GPT); return handleMcp(r, opts); };
+  const client = new Client({ name: 'gpt', version: '0' });
+  await client.connect(new StreamableHTTPClientTransport(new URL(BASE), { fetch: via, requestInit: { headers: { Authorization: `Bearer ${ALICE}` } } }));
+  const { tools } = await client.listTools();
+  assert.ok(tools.length >= 8);
+  for (const t of tools) assert.deepEqual(t._meta?.securitySchemes, [{ type: 'oauth2', scopes: ['email'] }], t.name);
+  for (const t of tools) {
+    const r: any = await client.callTool({ name: t.name, arguments: { map_id: 'a1' } });
+    assert.equal(r.isError, true);
+    const [h] = r._meta['mcp/www_authenticate'];
+    assert.match(h, /^Bearer resource_metadata="https:[^"]+\/oauth-protected-resource", error="invalid_token", error_description="[^"]+"$/);
+    assert.doesNotMatch(JSON.stringify(r), /Trip|Packing/);
+  }
+  assert.equal(used.length, 0);
+  await client.close();
+});
+
+test('disconnected, every other client: still a 401', async () => {
+  const { opts, used } = setup();
+  opts.verify = async () => 'disconnected';
+  for (const ua of ['claude-code/2.1.355', 'codex-mcp-client/0.171.0', 'x openai-mcp/1.0.0', '']) {
+    const r = await handleMcp(rpc('tools/call', { name: 'list_maps', arguments: {} }, { 'User-Agent': ua }), opts);
+    assert.equal(r.status, 401, ua);
+    assert.match(r.headers.get('WWW-Authenticate') || '', /invalid_token/);
+  }
+  assert.equal(used.length, 0);
+});
+
+test('ChatGPT with an expired or missing token, a batch, or a broken body: still a 401', async () => {
+  const { opts, used } = setup();
+  opts.verify = async () => null;   // expired: ChatGPT refreshes it on a 401
+  assert.equal((await handleMcp(rpc('tools/call', { name: 'list_maps' }, { 'User-Agent': GPT }), opts)).status, 401);
+  assert.equal((await handleMcp(post({ 'User-Agent': GPT }), opts)).status, 401);
+  opts.verify = async () => 'disconnected';
+  for (const body of ['[{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"list_maps"}}]', '{'])
+    assert.equal((await handleMcp(new Request(BASE, { method: 'POST', body, headers: { Authorization: `Bearer ${ALICE}`, 'User-Agent': GPT, 'Content-Type': 'application/json' } }), opts)).status, 401);
+  assert.equal(used.length, 0);
+});
+
 test('metadata names Supabase Auth as the authorization server', async () => {
   const { opts } = setup();
   const r = await handleMcp(new Request(BASE + '/.well-known/oauth-protected-resource'), opts);
