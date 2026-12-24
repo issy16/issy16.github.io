@@ -48,3 +48,11 @@ Put the portal's token in `OPENAI_APPS_CHALLENGE` in `wrangler.jsonc`, deploy, t
 - Gateway: Cloudflare › Workers › mindsea-mcp › Logs. `rate_limited` and `upstream failed` only.
 
 Neither logs who called, tokens, or anything from a map.
+
+## Alerts
+
+`.github/workflows/mcp-live.yml` runs the live checks L6, L7 and L9 every hour, and GitHub emails the owner when they fail twice in a row. To run it now: `gh workflow run mcp-live.yml`. GitHub pauses scheduled runs after 60 days without activity in the repo.
+
+## Who issues the tokens
+
+Supabase Auth does; this Worker only passes requests on. OpenAI asks for tokens marked for this one address (`aud`), which Supabase's OAuth server doesn't do yet: https://github.com/supabase/auth/pull/2894. This Supabase project serves only Mindsea, and the function checks on every request that the token is genuine, was issued to a connected app and still has its session; the database then limits it to that person's maps. Check `aud` too once Supabase sets it.

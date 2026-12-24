@@ -1,0 +1,30 @@
+# Checks every hour that the public Mindsea MCP address is up and asks for a sign-in. GitHub emails the owner when it fails.
+# It only sends requests that must be refused: no secrets, no account, nothing from anyone's maps.
+name: Mindsea MCP is up
+on:
+  schedule:
+    - cron: "17 * * * *"   # not on the hour, when GitHub's schedule is busiest
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mcp-live
+jobs:
+  live:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: supabase/functions
+          persist-credentials: false
+      - name: Live checks L6, L7 and L9
+        env:
+          LIVE: "1"
+        run: |
+          check() {
+            node --test --test-reporter=tap --test-name-pattern='L[679] ' supabase/functions/access.live.test.mjs | tee out.txt
+            # all three must have run: a renamed check must not count as a pass
+            [ "$(grep -cE '^ok .*- L[679] ' out.txt | tr -d ' ')" = 3 ] && ! grep -q '^not ok' out.txt
+          }
+          check || { echo "Failed once; trying again in a minute"; sleep 60; check; }
