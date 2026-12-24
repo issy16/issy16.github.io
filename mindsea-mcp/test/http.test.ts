@@ -20,7 +20,7 @@ function setup() {
   const live = new Set([ALICE, BOB]);   // a revoked or expired token drops out
   const used: string[] = [];
   const dbOf = (u: string): MapsDb => ({
-    async list() { return structuredClone(rows[u]); },
+    async list() { return rows[u].map(r => ({ id: r.id, name: r.name, updated_ms: r.updated_ms, idea_count: Object.keys((r.data!.map as any).nodes).length })); },
     async get(id) { return structuredClone(rows[u].find(r => r.id === id) || null); },
     async insert(row) { rows[u].push(structuredClone(row)); },
     async updateIf(id, expected, patch) {

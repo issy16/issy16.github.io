@@ -1,0 +1,50 @@
+# mcp.mindsea.issy16.com
+
+The public address of the hosted Mindsea MCP server: `https://mcp.mindsea.issy16.com/mcp`.
+
+ChatGPT or another client → this Worker (address, OpenAI's ownership check, rate limits) → Supabase Edge Function `mcp` (sign-in check, tools) → the person's own maps.
+
+The function's direct address, `https://wrjmzbpbfstrxcveqked.supabase.co/functions/v1/mcp`, keeps working for apps connected before. It has no rate limit of its own.
+
+## Deploy
+
+In this order. The database first: the function needs `20261224120000_map_idea_count.sql` (`list_maps` fails without it). `20261224130000_map_limits.sql` is different: apply it only after the web page that handles the limits is live. See what is pending, then apply it. `db push` applies everything pending, so check that nothing else is in the list, such as a Privacy Policy version that isn't meant to go out yet:
+
+```bash
+supabase migration list --remote
+```
+
+```bash
+supabase db push --remote
+```
+
+Then the function, so it knows the public address before anyone arrives through it:
+
+```bash
+supabase functions deploy mcp --no-verify-jwt
+```
+
+Then the gateway, and the live checks:
+
+```bash
+npx wrangler@4 deploy -c mindsea-mcp/gateway/wrangler.jsonc
+```
+
+```bash
+LIVE=1 node --test supabase/functions/access.live.test.mjs
+```
+
+Cloudflare makes the DNS record and certificate for the address on the first deploy.
+
+To undo: `npx wrangler@4 rollback -c mindsea-mcp/gateway/wrangler.jsonc`.
+
+## OpenAI's ownership check
+
+Put the portal's token in `OPENAI_APPS_CHALLENGE` in `wrangler.jsonc`, deploy, then press **Verify Domain**. It is served at `/.well-known/openai-apps-challenge`.
+
+## Logs
+
+- Function: Supabase › Edge Functions › mcp › Logs. One `"event":"mcp"` line per request with the tool, whether it worked, and the time taken.
+- Gateway: Cloudflare › Workers › mindsea-mcp › Logs. `rate_limited` and `upstream failed` only.
+
+Neither logs who called, tokens, or anything from a map.

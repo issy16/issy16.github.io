@@ -82,3 +82,14 @@ test("L8 Supabase Auth refuses made-up app tokens, and made-up or missing codes 
     assert.equal((await r.json()).access_token, undefined);
   }
 });
+
+// The public address (mindsea-mcp/gateway): needs the function above and `wrangler deploy -c mindsea-mcp/gateway/wrangler.jsonc`.
+test("L9 mcp.mindsea.issy16.com: asks for a sign-in and names itself in the metadata", { skip }, async () => {
+  const PUB = "https://mcp.mindsea.issy16.com";
+  const r = await fetch(PUB + "/mcp", { method: "POST", headers: { "content-type": "application/json", accept: "application/json, text/event-stream" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list" }) });
+  assert.equal(r.status, 401);
+  assert.equal(r.headers.get("www-authenticate"), `Bearer resource_metadata="${PUB}/mcp/.well-known/oauth-protected-resource"`);
+  for (const p of ["/mcp/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource", "/.well-known/oauth-protected-resource/mcp"])
+    assert.equal((await (await fetch(PUB + p)).json()).resource, PUB + "/mcp", p);
+  assert.equal((await fetch(PUB + "/")).status, 404);
+});

@@ -1,0 +1,20 @@
+// Cloudflare Worker for https://mcp.mindsea.issy16.com (see README.md).
+{
+  "name": "mindsea-mcp",
+  "main": "worker.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,      // only the address below, so there is one to verify and to limit
+  "preview_urls": false,
+  "routes": [{ "pattern": "mcp.mindsea.issy16.com", "custom_domain": true }],
+  "vars": {
+    "UPSTREAM": "https://wrjmzbpbfstrxcveqked.supabase.co/functions/v1/mcp",
+    "OPENAI_APPS_CHALLENGE": ""      // paste the token from OpenAI's portal here, then deploy
+  },
+  // Requests per minute, counted separately in each Cloudflare location
+  "ratelimits": [
+    { "name": "PER_CONNECTION", "namespace_id": "5401", "simple": { "limit": 120, "period": 60 } },
+    { "name": "PER_ADDRESS", "namespace_id": "5402", "simple": { "limit": 1500, "period": 60 } }
+  ],
+  // Only this Worker's own log lines: the automatic ones include addresses and headers
+  "observability": { "enabled": true, "logs": { "enabled": true, "invocation_logs": false } }
+}
