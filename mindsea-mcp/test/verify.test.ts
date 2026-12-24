@@ -58,6 +58,7 @@ test('every database call sends the caller\'s own token and asks only for their 
   for (const r of seen) assert.equal(r.headers.get('Authorization'), `Bearer ${APP}`);
   const q = seen.map(r => new URL(r.url).searchParams);
   for (const p of q.slice(0, 3)) assert.equal(p.get('user_id'), 'eq.u1');
+  assert.equal(q[0].get('select'), 'id,name,updated_ms,idea_count', 'listing never asks for the content of maps');
   assert.equal(q[2].get('id'), 'eq.m1'); assert.equal(q[2].get('updated_ms'), 'eq.5'); assert.equal(q[2].get('deleted'), 'eq.false');
   assert.equal((await seen[3].json()).user_id, 'u1');
 });

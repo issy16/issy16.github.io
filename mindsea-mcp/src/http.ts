@@ -9,6 +9,7 @@
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
 import { buildServer } from './server.ts';
 import type { MapsDb } from './maps.ts';
+import { METADATA_PATH } from './address.ts';
 
 export interface Caller { userId: string; clientId: string | null }
 
@@ -23,7 +24,25 @@ export interface HttpOptions {
   dbFor(token: string, caller: Caller): MapsDb;
 }
 
-export const METADATA_PATH = '/.well-known/oauth-protected-resource';
+/** The largest request read. The biggest outline a tool takes (100,000 characters) fits several times over. */
+export const MAX_BODY = 1_000_000;
+
+/** The request with its body read into memory, or null if it is over MAX_BODY (it stops reading there). */
+async function capped(req: Request): Promise<Request | null> {
+  if (!req.body) return req;
+  const parts: Uint8Array[] = []; let size = 0;
+  const reader = req.body.getReader();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > MAX_BODY) { await reader.cancel().catch(() => {}); return null; }
+    parts.push(value);
+  }
+  const all = new Uint8Array(size); let at = 0;
+  for (const part of parts) { all.set(part, at); at += part.byteLength; }
+  return new Request(req.url, { method: req.method, headers: req.headers, body: all });
+}
 
 const CORS: Record<string, string> = {
   // Bearer tokens, no cookies: any origin may call, as with any public API. Browser-based MCP clients need this.
@@ -70,7 +89,27 @@ async function serve(req: Request, db: MapsDb): Promise<Response> {
   }
 }
 
+/** One log line per request: which tool, whether it worked, how long it took. Never who, the token, or anything from a map. */
 export async function handleMcp(req: Request, o: HttpOptions): Promise<Response> {
+  const start = Date.now(), seen: Seen = {};
+  let status = 500;
+  try {
+    const res = await answer(req, o, seen);
+    status = res.status;
+    if (seen.tool && status === 200) seen.toolFailed = (await res.clone().json().catch(() => null))?.result?.isError === true;
+    return res;
+  } catch (e) {
+    console.error('request failed:', e instanceof Error ? e.message : e);
+    return json(500, { error: 'server_error', error_description: 'Something went wrong in Mindsea. Try again shortly.' });
+  } finally {
+    if (req.method !== 'OPTIONS') console.log(JSON.stringify({ event: 'mcp', http: req.method, status, ...seen, ms: Date.now() - start }));
+  }
+}
+
+interface Seen { method?: string; tool?: string; toolFailed?: boolean }
+const label = (v: unknown) => typeof v === 'string' ? (/^[a-z_/]{1,40}$/i.test(v) ? v : 'other') : undefined;   // the client's words: only a plain name is logged
+
+async function answer(req: Request, o: HttpOptions, seen: Seen): Promise<Response> {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
   const path = new URL(req.url).pathname;
 
@@ -91,6 +130,14 @@ export async function handleMcp(req: Request, o: HttpOptions): Promise<Response>
   });
   const token = /^Bearer\s+(.+)$/i.exec(req.headers.get('Authorization') || '')?.[1]?.trim();
   if (!token) return challenge();
+  const whole = await capped(req);
+  if (!whole) return json(413, { error: 'too_large', error_description: 'That request is too big for Mindsea. Send the ideas in smaller parts.' });
+  req = whole;
+  if (req.method === 'POST') {
+    const msg = await req.clone().json().catch(() => null);
+    seen.method = Array.isArray(msg) ? 'batch' : label(msg?.method);
+    if (msg?.method === 'tools/call') seen.tool = label(msg.params?.name);
+  }
   let caller: Caller | 'disconnected' | null;
   try { caller = await o.verify(token); } catch (e) {
     // the token may be fine: a 401 here would make the client throw it away and ask the person to sign in again

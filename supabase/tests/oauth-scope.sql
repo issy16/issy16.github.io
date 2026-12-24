@@ -13,6 +13,9 @@ declare
   n int;
   m int;
   ok boolean;
+  big jsonb;
+  bigger jsonb;
+  who text;
   app  constant text := 'oauth-scope-test-app';
   sa   constant uuid := '00000000-0000-4000-8000-0000000000e1';   -- the app's session for account A
   sa2  constant uuid := '00000000-0000-4000-8000-0000000000e2';   -- a second app's session for account A
@@ -86,6 +89,55 @@ begin
   exception when insufficient_privilege then res := res || E'\n' || 'O14 an app cannot add a map to another account: pass'; end;
   begin update public.maps set user_id = b where id = 'scope-own'; res := res || E'\n' || 'O15 an app cannot move a map to another account: FAIL';
   exception when insufficient_privilege then res := res || E'\n' || 'O15 an app cannot move a map to another account: pass'; end;
+
+  -- the maps list: ideas counted in the database, only on the account's own maps
+  select count(*), coalesce(sum(public.idea_count(mp)), 0) into n, m from public.maps mp;
+  ok := n = 2 and m = 2 and public.idea_count(row('x', a, 'x', '{"map":{"nodes":[]}}'::jsonb, 0, false, now(), now())::public.maps) = 0;
+  res := res || E'\n' || format('O21 an app gets the idea count of its own account''s maps, and 0 for a broken one: %s', case when ok then 'pass' else 'FAIL' end);
+
+  -- limits, the same for apps and the page: 100 KB in a map, 30 maps in the account
+  big := jsonb_set(good, '{map,nodes,r,text}', to_jsonb(repeat('x', 102400 - octet_length(good::text) + 1)));   -- exactly 102,400 bytes
+  bigger := jsonb_set(big, '{map,nodes,r,text}', to_jsonb((big #>> '{map,nodes,r,text}') || 'x'));
+  ok := octet_length(big::text) = 102400;
+  foreach who in array array[as_app, as_own] loop
+    perform set_config('request.jwt.claims', who, true);
+    begin update public.maps set data = big where id = 'scope-own'; exception when others then ok := false; end;
+    begin update public.maps set data = bigger where id = 'scope-own'; ok := false; exception when sqlstate 'MS001' then null; end;
+    begin insert into public.maps (id, name, data) values ('scope-big', 'x', bigger); ok := false; exception when sqlstate 'MS001' then null; end;
+    begin insert into public.maps (id, name, data) values ('scope-own', 'x', bigger) on conflict (user_id, id) do update set data = excluded.data; ok := false; exception when sqlstate 'MS001' then null; end;
+    update public.maps set data = good where id = 'scope-own';
+  end loop;
+  res := res || E'\n' || format('O22 a map holds 100 KB, not a byte more, for an app and for the page: %s', case when ok then 'pass' else 'FAIL' end);
+
+  -- a map from before the limit
+  execute 'reset role'; alter table public.maps disable trigger maps_limits;
+  update public.maps set data = jsonb_set(bigger, '{map,nodes,r,text}', to_jsonb((bigger #>> '{map,nodes,r,text}') || 'xx')) where id = 'scope-own';
+  alter table public.maps enable trigger maps_limits; execute 'set local role authenticated';
+  begin
+    update public.maps set name = 'renamed' where id = 'scope-own';
+    insert into public.maps (id, name, data) values ('scope-own', 'x', bigger) on conflict (user_id, id) do update set data = excluded.data;
+    ok := true;
+  exception when others then ok := false; end;
+  res := res || E'\n' || format('O23 a map already over can be renamed and made smaller: %s', case when ok then 'pass' else 'FAIL' end);
+  update public.maps set data = good where id = 'scope-own';
+
+  perform set_config('request.jwt.claims', as_app, true);
+  begin insert into public.maps (id, name, data) select 'scope-n' || i, 'x', good from generate_series(1, 28) i; ok := (select count(*) from public.maps) = 30; exception when others then ok := false; end;
+  foreach who in array array[as_app, as_own] loop
+    perform set_config('request.jwt.claims', who, true);
+    begin insert into public.maps (id, name, data) values ('scope-n31', 'x', good); ok := false; exception when sqlstate 'MS002' then null; end;
+    begin insert into public.maps (id, name, data) values ('scope-n1', 'again', good) on conflict (user_id, id) do update set name = excluded.name; exception when others then ok := false; end;
+  end loop;
+  res := res || E'\n' || format('O24 an account holds 30 maps, not 31, for an app and for the page; the ones there still save: %s', case when ok then 'pass' else 'FAIL' end);
+
+  begin   -- the page: a deletion goes up even when full, for a map there or one that never was, and makes room
+    insert into public.maps (id, name, data, deleted) values ('scope-gone', '', '{}', true);
+    insert into public.maps (id, name, data, deleted) values ('scope-n1', '', '{}', true) on conflict (user_id, id) do update set data = excluded.data, deleted = true;
+    insert into public.maps (id, name, data) values ('scope-n32', 'x', good); ok := true;
+  exception when others then ok := false; end;
+  res := res || E'\n' || format('O25 a deletion is never refused, and makes room for a new map: %s', case when ok then 'pass' else 'FAIL' end);
+  delete from public.maps where id like 'scope-n%' or id = 'scope-gone';
+  perform set_config('request.jwt.claims', as_app, true);
 
   -- emptying a map is deleting it by another name
   ok := true;

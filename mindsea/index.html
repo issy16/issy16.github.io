@@ -910,6 +910,20 @@ body.diving #grid { opacity: .25; }
   const cleanColor = c => { const m = typeof c === 'string' && /^#([0-9a-f]{3,4}|[0-9a-f]{6}|[0-9a-f]{8})$/i.exec(c); if (!m) return null; const h = m[1].toLowerCase(); return '#' + (h.length < 6 ? [...h.slice(0, 3)].map(x => x + x).join('') : h.slice(0, 6)); };
   // An idea holds up to 200 visible characters. Imported files are cut to fit; maps already saved keep their text, and the limit applies when it's typed or changed.
   const IDEA_MAX = 200, ideaLen = s => [...(s || '')].length;
+  /* What an account keeps: 100 KB in a map, 30 maps. Enforced by the database (supabase/migrations/*_map_limits.sql); checked here first, signed in or not.
+     Adding text stops 2 KB early, so colors, links and moved ideas still save in a full map. A map can always be made smaller. */
+  const MAP_BYTES = 100 * 1024, MAP_ROOM = MAP_BYTES - 2048, MAPS_MAX = 30;
+  // a map's size as the database counts it: its JSON text with a space after every comma and colon
+  function mapBytes(d) {
+    const json = JSON.stringify({ created: 1700000000000, map: d }); let spaces = 0;
+    const walk = v => { if (!v || typeof v !== 'object') return; const kids = Object.values(v); spaces += Math.max(0, (Array.isArray(v) ? 1 : 2) * kids.length - 1); kids.forEach(walk); };
+    walk(JSON.parse(json)); return new TextEncoder().encode(json).length + spaces;
+  }
+  // an import before it's laid out: each idea still at 0, 0 gets a place, about 10 bytes more
+  const importBytes = d => mapBytes(d) + 10 * Object.values(d.nodes).filter(n => !n.x && !n.y).length;
+  const mapsKept = () => Object.values(store.maps).filter(m => !m.sample).length;   // an untouched blank never uploads
+  const mapsFull = n => n === 1 ? `You have ${mapsKept()} maps, and an account holds up to ${MAPS_MAX}. Delete one to add another.`
+    : `These ${n} maps don’t fit: you have ${mapsKept()}, and an account holds up to ${MAPS_MAX}. Delete some first.`;
   const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
   function makeDoc(text) { const id = uid(); return { root: id, nodes: { [id]: { id, text, parent: null, kids: [], x: 0, y: 0 } } }; }
@@ -985,7 +999,7 @@ body.diving #grid { opacity: .25; }
     if (u === activeUid) return;
     if (editing) commitEdit(false, true);
     persistNow();
-    activeUid = u;
+    activeUid = u; cloud.refused = {};
     try { if (u) localStorage.setItem(ACTIVE_KEY, u); else localStorage.removeItem(ACTIVE_KEY); } catch (e) {}
     for (const k in lastSaved) delete lastSaved[k];
     loadStore();
@@ -1645,9 +1659,10 @@ body.diving #grid { opacity: .25; }
     c.textContent = `${len} / ${IDEA_MAX}`; c.classList.toggle('over', len > IDEA_MAX);
   }
   // Too long to save: keep the text in the editor and ask for a shorter one.
-  function holdLongEdit(id, len) {
+  function holdLongEdit(id, len) { holdEdit(id, `Shorten this idea to ${IDEA_MAX} characters to save it (now ${len}).`); }
+  function holdEdit(id, why) {
     editCount(id);
-    toast(`Shorten this idea to ${IDEA_MAX} characters to save it (now ${len}).`);
+    toast(why);
     setTimeout(() => {
       const v = views[id]; if (editing !== id || !v || document.activeElement === v.txt) return;
       v.txt.focus({ preventScroll: true });
@@ -1665,6 +1680,13 @@ body.diving #grid { opacity: .25; }
     if (!cancel && text && text !== editOld && ideaLen(text) > IDEA_MAX) {
       if (!force) { holdLongEdit(id, ideaLen(text)); return false; }
       cancel = true; toast(`That idea was over ${IDEA_MAX} characters, so the change wasn't saved.`);
+    }
+    if (!cancel && text && text !== editOld) {   // would this text overfill the map?
+      const old = n.text; n.text = text; const now = mapBytes(doc); n.text = old;
+      if (now > MAP_ROOM && now > mapBytes(editIsNew ? JSON.parse(undo[undo.length - 1]) : doc)) {
+        if (!force) { holdEdit(id, 'This map is full (100 KB). Clear this text to leave it, then delete some ideas or start another map.'); return false; }
+        cancel = true; toast('This map is full (100 KB), so the change wasn’t saved.');
+      }
     }
     editing = null; v.txt.contentEditable = 'false'; v.el.classList.remove('editing');
     if (cancel || !text) {
@@ -2470,6 +2492,7 @@ body.diving #grid { opacity: .25; }
   }
   function newMap() {
     if (editing && !commitEdit()) return;
+    if (mapsKept() >= MAPS_MAX) return toast(mapsFull(1));
     persistNow();
     const id = uid(); store.maps[id] = { name: 'Central idea', created: Date.now(), updated: Date.now(), data: makeDoc('Central idea') };
     markDirty(id);
@@ -2479,7 +2502,7 @@ body.diving #grid { opacity: .25; }
   function deleteMap(id) { deleteMaps([id]); }
   function deleteMaps(ids) {
     ids = ids.filter(id => store.maps[id]); if (!ids.length) return;
-    const now = Date.now(); confirmDel = null;
+    const now = Date.now(); confirmDel = null; cloud.refused = {};   // there may be room now
     for (const id of ids) { delete store.maps[id]; delete lastSaved[id]; store.tomb[id] = now; markDirty(id); }
     if (!store.maps[store.current]) {
       store.current = null;
@@ -2542,9 +2565,12 @@ body.diving #grid { opacity: .25; }
   const cutNote = cut => cut ? ` ${cut} long ${cut === 1 ? 'idea was' : 'ideas were'} cut to ${IDEA_MAX} characters.` : '';
   function importMany(list) {
     let first = null, n = 0, cut = 0;
-    for (const m of list) {
-      const d = m && cleanDoc(m.map || m.data || m); if (!d) continue;
-      cut += capIdeas(d); fixTop(d);
+    const docs = list.map(m => m && cleanDoc(m.map || m.data || m)).filter(Boolean);
+    for (const d of docs) { cut += capIdeas(d); fixTop(d); }
+    const big = docs.filter(d => importBytes(d) > MAP_BYTES);   // all or nothing: half a backup is hard to tell from a whole one
+    if (big.length) return toast(`Nothing was added. “${plain(big[0].nodes[big[0].root].text)}”${big.length > 1 ? ` and ${big.length - 1} more are` : ' is'} over 100 KB, the most a map holds.`);
+    if (docs.length && mapsKept() + docs.length > MAPS_MAX) return toast(mapsFull(docs.length));
+    for (const d of docs) {
       const id = uid(); store.maps[id] = { name: plain(d.nodes[d.root].text) || 'Imported map', created: Date.now() + n, updated: Date.now() - n, data: d };
       markDirty(id, true); first = first || id; n++;
     }
@@ -2766,6 +2792,8 @@ body.diving #grid { opacity: .25; }
       if (!d) return toast('That JSON is not a Mindsea map. Check that it has "root" and "nodes".');
     } else { d = parseOutline(tt); layout = true; if (!d) return toast('No ideas found in that text'); }
     const cut = capIdeas(d); fixTop(d);
+    if (importBytes(d) > MAP_ROOM) return toast(`That map is ${Math.ceil(importBytes(d) / 1024)} KB. A map holds up to 100 KB, so split it into smaller ones.`);
+    if (mapsKept() >= MAPS_MAX) return toast(mapsFull(1));
     const id = uid(); store.maps[id] = { name: plain(d.nodes[d.root].text) || 'Imported map', created: Date.now(), updated: Date.now(), data: d };
     markDirty(id);
     openMap(id, { tidy: layout });
@@ -3053,7 +3081,7 @@ body.diving #grid { opacity: .25; }
   // who is asked again: accept (Terms), acknowledge (Privacy Policy) or none (an editorial change). Publish the row and the page together.
   const TERMS = '2026-12-20', AGREED_KEY = 'mindsea:agreed';
   const PRIVACY = { version: '0.0.3', effective: '2026-12-23' };
-  const cloud = { sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false, legal: null, legalHold: false };
+  const cloud = { refused: {}, told: {}, sb: null, user: null, state: 'off', channel: null, pushing: false, pushP: null, again: false, pushT: null, lastPull: 0, pulledFor: null, starting: false, deferred: null, isOwner: false, leaving: false, outAsked: null, termsDue: false, legal: null, legalHold: false };
   // AI is for the owner, and for visitors with a try-out link (Expand, and Search while tryout.search is on). The Edge Functions enforce it (`ai` and `search` answer 403 to
   // everyone but the owner; `tryout` counts every use); this only decides what the page shows.
   const finder = { timer: null, running: false, seq: 0, left: 0 };   // search by meaning, see below
@@ -3338,6 +3366,10 @@ body.diving #grid { opacity: .25; }
         seen.add(ideaKey(s)); labels.push(s);
       }
       if (!labels.length) return out(tooLong.length && !skipped.length ? { error: `Each idea must be ${IDEA_MAX} characters or fewer. Nothing added.`, tooLong } : { error: 'All of those already exist in the map. Nothing added.', skipped, ...(tooLong.length ? { tooLong } : {}) }, true);
+      if (mapBytes(doc) + labels.reduce((n, t) => n + mapBytes(t) + 150, 0) > MAP_ROOM) {   // about 150 bytes for an idea besides its text
+        st.full = 'This map is full (100 KB). Delete some ideas or start another map.';
+        return out('The map is full. Nothing added. Stop.', true);
+      }
       if (!st.snapped) { if (editing) commitEdit(false, true); snap(); st.snapped = true; }
       p.collapsed = false;
       // Same color rule as + Child: under the center each new branch gets its own side and the least-used color;
@@ -3400,7 +3432,7 @@ body.diving #grid { opacity: .25; }
         scheduleSave(); showArea([id, ...st.added]);
       }
       // the new ideas gliding in say it: no toast then (and clear "Thinking…"); with none added, say why
-      if (st.added.length) hideToast(); else toast(st.said || 'No new ideas this time');
+      if (st.added.length) hideToast(); else toast(st.full || st.said || 'No new ideas this time');
     } catch (e) {
       toast('AI error');
     } finally {
@@ -3427,6 +3459,8 @@ body.diving #grid { opacity: .25; }
   // Account menu: who's signed in, sync status and Sign out. On narrow screens, where the top-bar status is hidden, it's where the status lives.
   function syncStatusText() {
     const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
+    const held = cloud.user && cloud.state === 'synced' ? refusedNow().length : 0;
+    if (held) return `${held} ${held === 1 ? 'map isn’t' : 'maps aren’t'} synced: over the limit`;
     return { synced: 'Synced' + (when ? ` · checked ${when}` : ''), syncing: 'Syncing…', offline: 'Offline: changes upload when you’re back' }[cloud.state] || 'Sync';
   }
   function renderAccountMenu() {
@@ -3462,7 +3496,7 @@ body.diving #grid { opacity: .25; }
     $('#bSwitchMode').textContent = up ? 'Sign in' : 'Create an account';
     if (step === 'on') {
       const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
-      $('#syncWho').textContent = `Signed in as ${cloud.user.email || 'you'}. ${cloud.state === 'offline' ? 'Offline right now: changes will upload when the connection is back.' : 'Your maps are in step across your devices' + (when ? ` (last checked ${when}).` : '.')}`;
+      $('#syncWho').textContent = `Signed in as ${cloud.user.email || 'you'}. ${cloud.state === 'offline' ? 'Offline right now: changes will upload when the connection is back.' : refusedNow().length ? 'Some maps are over the limit and only in this browser.' : 'Your maps are in step across your devices' + (when ? ` (last checked ${when}).` : '.')}`;
     }
   }
   let syncMode = 'signin';   // the header says Sign in, so the dialog opens there; "Create an account" is one click away
@@ -3573,6 +3607,7 @@ body.diving #grid { opacity: .25; }
     persistNow({ baseline: true });   // laying it out on screen isn't an edit
   }
   function dropLocal(id, remote) {
+    cloud.refused = {};   // there may be room now
     delete store.maps[id]; delete lastSaved[id];
     if (id !== store.current) return;
     store.current = null;
@@ -3585,7 +3620,7 @@ body.diving #grid { opacity: .25; }
   async function pullAll() {
     if (!cloud.user || !cloud.sb) return;
     setCloud('syncing');
-    const uidNow = cloud.user.id;
+    const uidNow = cloud.user.id; cloud.refused = {};   // another device may have made room
     const { data: rows, error } = await cloud.sb.from('maps').select('id,name,data,updated_ms,deleted').eq('user_id', uidNow);
     if (!cloud.user || cloud.user.id !== uidNow) return;   // the account changed while this was loading
     if (error || !Array.isArray(rows)) { setCloud('offline'); if (cloud.pulledFor !== uidNow) { clearTimeout(cloud.pushT); cloud.pushT = setTimeout(pullAll, 30000); } return; }   // uploads wait for this first pull
@@ -3691,11 +3726,35 @@ body.diving #grid { opacity: .25; }
     cloud.pushP = pushLoop(cloud.user.id);
     return cloud.pushP;
   }
+  /* Upload these rows. The server refuses a map over a limit (MS001 too big, MS002 too many maps), and one refusal turns down
+     the whole batch, so then they go one by one, deletions first. A refused map stays in this browser, still marked as not
+     uploaded, and is tried again once it changes, a map is deleted, or the next check. Returns the rows the server took. */
+  async function sendRows(send) {
+    const up = rows => cloud.sb.from('maps').upsert(rows, { onConflict: 'user_id,id' }), limit = e => e.code === 'MS001' || e.code === 'MS002';
+    const { error } = await up(send);
+    if (!error) return send;
+    if (!limit(error)) throw error;
+    const took = [];
+    for (const row of send.slice().sort((a, b) => b.deleted - a.deleted)) {
+      const { error: e } = await up([row]);
+      if (!e) { took.push(row); continue; }
+      if (!limit(e)) throw e;
+      cloud.refused[row.id] = row.updated_ms;
+      if (cloud.told[row.id] === row.updated_ms) continue;   // said once per version, not at every check
+      cloud.told[row.id] = row.updated_ms;
+      const name = `“${plain(row.name) || 'Untitled map'}”`;
+      toast(e.code === 'MS001' ? `${name} is over 100 KB, so it isn’t synced. It’s only in this browser until you delete some ideas.`
+        : `${name} isn’t synced: an account holds up to ${MAPS_MAX} maps. It’s only in this browser until you delete another map.`);
+    }
+    return took;
+  }
+  const refusedNow = () => Object.keys(cloud.refused).filter(id => store.syncDirty[id] && store.maps[id] && cloud.refused[id] === store.maps[id].updated);
   async function pushLoop(uidNow) {
     try {
       do {
         cloud.again = false;
-        const ids = Object.keys(store.syncDirty);
+        const held = new Set(refusedNow());
+        const ids = Object.keys(store.syncDirty).filter(id => !held.has(id)).sort((a, b) => !!store.maps[a] - !!store.maps[b]);   // deletions first: they make room
         if (ids.length) setCloud('syncing');
         for (let i = 0; i < ids.length; i += 8) {
           const rows = [];
@@ -3726,11 +3785,10 @@ body.diving #grid { opacity: .25; }
           }
           if (!cloud.user || cloud.user.id !== uidNow) return;
           if (!send.length) continue;
-          const { error } = await cloud.sb.from('maps').upsert(send, { onConflict: 'user_id,id' });
-          if (error) throw error;
+          const took = await sendRows(send);
           indexSoon();
           if (!cloud.user || cloud.user.id !== uidNow) return;   // signed out or switched account mid-upload
-          for (const row of send) {   // only clear it if nothing changed while it was uploading
+          for (const row of took) {   // only clear it if nothing changed while it was uploading
             const m = store.maps[row.id], now = m ? m.updated : store.tomb[row.id];
             if (m) m.owner = uidNow;
             if (now === row.updated_ms) delete store.syncDirty[row.id];
@@ -3785,6 +3843,8 @@ body.diving #grid { opacity: .25; }
       if (cloud.pulledFor !== uidNow) await pullAll();   // only the server knows which ids the account already used
       if (gone()) return closeModals();
       if (cloud.pulledFor !== uidNow) return guestMsg('Couldn’t reach your account. Your maps are still in this browser. Try again later.', true);
+      const need = guestMaps().filter(([gid, m]) => !store.maps[addedAs(m) || gid]).length;
+      if (need && mapsKept() + need > MAPS_MAX) return guestMsg(`${need === 1 ? 'This map doesn’t' : `These ${need} maps don’t`} fit: your account has ${mapsKept()} and holds up to ${MAPS_MAX}. They’re still in this browser. Delete some maps, then add them from the Account menu.`, true);
       const g = readStore(KEY) || { maps: {} }, ids = [];
       for (const [gid] of guestMaps()) {
         const m = g.maps[gid], data = m && cleanDoc(JSON.parse(JSON.stringify(m.data))); if (!data) continue;
@@ -3808,7 +3868,7 @@ body.diving #grid { opacity: .25; }
       if (!$('#drawer').hidden) renderDrawer();
       const n = ids.length, up = ids.every(id => !store.syncDirty[id]);
       if (!$('#guestModal').hidden) closeModals();
-      if (!up) toast(`${n === 1 ? 'That map' : 'Those maps'} will upload when you’re back online.`);
+      if (!up && !refusedNow().length) toast(`${n === 1 ? 'That map' : 'Those maps'} will upload when you’re back online.`);
     } finally { b.disabled = false; }
   }
   // take away the signed-out copy of each added map that the server now has
@@ -4017,7 +4077,8 @@ body.diving #grid { opacity: .25; }
   readTry();
   const cloudReady = initCloud();
   setTimeout(() => tourBoot(cloudReady), 600);
-  window.mindseaSync = { cloud, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, setLegal, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount, openApps, oauthReturn, OAUTH_RETURN, oauthNav };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
+  window.mindseaLimits = { mapBytes, MAP_BYTES, MAP_ROOM, MAPS_MAX, mapsKept, newMap, importText };   // for tests/map-limits.test.js
+  window.mindseaSync = { cloud, statusText: syncStatusText, push: pushDirty, pull: pullAll, store: () => store, switchStore, setAi, index: indexMaps, guestMaps, askGuest, addGuest, signOut, setCloud, checkTerms, setLegal, TERMS, PRIVACY, AGREED_KEY, askDeleteAccount, deleteAccount, openApps, oauthReturn, OAUTH_RETURN, oauthNav };   // for tests/sync-delete.test.js, tests/sign-in-guest.test.js, tests/sign-out.test.js and tests/search.test.js
   window.mindseaTry = { state: tryout, read: readTry, start: startTry, outline: tryOutline, ideas: tryIdeas, show: showAi };   // for tests/tryout.test.js
   window.mindseaTour = { plan: tourPlan, rec: tourRec, account: tourAccount, label: tourLabel, start: tourStart, who: tourWho };   // for tests/tour-first-run.test.js
 })();

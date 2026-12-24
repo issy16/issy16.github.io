@@ -1,12 +1,21 @@
 // The Mindsea MCP tools. Built on a MapsDb so tests can run them without the network.
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import { addOutline, deleteIdea, docFromOutline, editIdea, moveIdea, outlineWithIds, hasAlpha, IDEA_MAX, PALETTE } from './doc.ts';
+import { addOutline, deleteIdea, docFromOutline, editIdea, moveIdea, outlineWithIds, hasAlpha, IDEA_MAX, MAPS_MAX, PALETTE } from './doc.ts';
 import { changeMap, createMap, listMaps, loadMap, type MapsDb } from './maps.ts';
 
 const COLORS = PALETTE.map(p => p[0]).join(', ');
 const OUTLINE_HELP = 'Indented outline, one idea per line; indent (2 spaces or a tab) to nest. Bullets like "- ", "* ", "1." are optional. ' +
-  `Each idea holds up to ${IDEA_MAX} characters; if any is longer, nothing is saved and the error lists the lines to shorten.`;
+  `Each idea holds up to ${IDEA_MAX} characters; if any is longer, nothing is saved and the error lists the lines to shorten. A map holds up to 100 KB, about 600 short ideas.`;
+
+// What each tool can do to the person's maps, stated in full because ChatGPT's review requires all three.
+// openWorld is false: the tools reach only the person's own maps, never the public internet.
+const READS = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
+const ADDS = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };      // nothing is lost: create, add, move
+const REPLACES = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };   // the old text or ideas are gone: edit, rename, delete
+
+// Size limits, well above real use. An idea's own limit (IDEA_MAX) is checked later, with a message that says what to shorten.
+const ID = z.string().min(1).max(100), SHORT = z.string().max(2000), OUTLINE = z.string().max(100_000);
 
 const text = (s: string) => ({ content: [{ type: 'text' as const, text: s }] });
 const fail = (e: unknown) => ({ content: [{ type: 'text' as const, text: e instanceof Error ? e.message : String(e) }], isError: true });
@@ -25,7 +34,7 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
     _meta,
     title: 'List maps',
     description: 'List the user\'s Mindsea maps, newest first: id, name, last update, number of ideas. The name is the first 80 characters of the center idea; get_map has all of it.',
-    annotations: { readOnlyHint: true },
+    annotations: READS,
   }, safe(async () => {
     const maps = await listMaps(db);
     if (!maps.length) return text('No maps yet.');
@@ -36,8 +45,8 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
     _meta,
     title: 'Read a map',
     description: 'Read one map. "outline" (default) gives an indented outline with each idea\'s id in [brackets]; "json" gives the stored map.',
-    inputSchema: { map_id: z.string().describe('Map id from list_maps'), format: z.enum(['outline', 'json']).optional() },
-    annotations: { readOnlyHint: true },
+    inputSchema: { map_id: ID.describe('Map id from list_maps'), format: z.enum(['outline', 'json']).optional() },
+    annotations: READS,
   }, safe(async ({ map_id, format }) => {
     const { row, doc } = await loadMap(db, map_id);
     if (format === 'json') return text(JSON.stringify({ id: row.id, name: row.name, map: doc }, null, 2));
@@ -47,8 +56,9 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
   server.registerTool('create_map', {
     _meta,
     title: 'Create a map',
-    description: `Create a new map. The title becomes the center idea. ${OUTLINE_HELP}`,
-    inputSchema: { title: z.string().min(1), outline: z.string().optional().describe('Ideas under the center, as an indented outline') },
+    description: `Create a new map. The title becomes the center idea. An account holds up to ${MAPS_MAX} maps. ${OUTLINE_HELP}`,
+    inputSchema: { title: SHORT.min(1), outline: OUTLINE.optional().describe('Ideas under the center, as an indented outline') },
+    annotations: ADDS,
   }, safe(async ({ title, outline }) => {
     const doc = docFromOutline(title, outline || '');
     const id = await createMap(db, doc);
@@ -60,10 +70,11 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
     title: 'Add ideas',
     description: `Add ideas under an existing idea. ${OUTLINE_HELP} Top-level lines go directly under parent_id.`,
     inputSchema: {
-      map_id: z.string(),
-      parent_id: z.string().optional().describe('Idea id from get_map; omit to add under the center idea'),
-      outline: z.string().min(1),
+      map_id: ID,
+      parent_id: ID.optional().describe('Idea id from get_map; omit to add under the center idea'),
+      outline: OUTLINE.min(1),
     },
+    annotations: ADDS,
   }, safe(async ({ map_id, parent_id, outline }) => {
     const { result, doc } = await changeMap(db, map_id, d => {
       const added = addOutline(d, parent_id || d.root, outline);
@@ -77,7 +88,8 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
     _meta,
     title: 'Edit an idea',
     description: `Change an idea's text and/or color. Colors: ${COLORS}, or a hex like #53d8ea (transparency is dropped); "none" removes the color. Text holds up to ${IDEA_MAX} characters.`,
-    inputSchema: { map_id: z.string(), idea_id: z.string(), text: z.string().optional(), color: z.string().optional() },
+    inputSchema: { map_id: ID, idea_id: ID, text: SHORT.optional(), color: z.string().max(40).optional() },
+    annotations: REPLACES,
   }, safe(async ({ map_id, idea_id, text: t, color }) => {
     if (t === undefined && color === undefined) throw new Error('Give text, color, or both');
     await changeMap(db, map_id, d => editIdea(d, idea_id, { text: t, color: color === undefined ? undefined : color.toLowerCase() === 'none' ? null : color }));
@@ -89,7 +101,8 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
     title: 'Rename a map',
     description: 'Rename a map. In Mindsea the name is the center idea\'s text, so this changes the center idea ' +
       `(up to ${IDEA_MAX} characters). The maps list shows the first 80.`,
-    inputSchema: { map_id: z.string(), name: z.string().min(1) },
+    inputSchema: { map_id: ID, name: SHORT.min(1) },
+    annotations: REPLACES,
   }, safe(async ({ map_id, name }) => {
     await changeMap(db, map_id, d => editIdea(d, d.root, { text: name }));
     return text('Map renamed.');
@@ -99,7 +112,8 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
     _meta,
     title: 'Move an idea',
     description: 'Move an idea (with everything under it) to a new parent idea in the same map.',
-    inputSchema: { map_id: z.string(), idea_id: z.string(), new_parent_id: z.string() },
+    inputSchema: { map_id: ID, idea_id: ID, new_parent_id: ID },
+    annotations: ADDS,
   }, safe(async ({ map_id, idea_id, new_parent_id }) => {
     const { doc } = await changeMap(db, map_id, d => moveIdea(d, idea_id, new_parent_id));
     return text(`Idea moved.\n\n${outlineWithIds(doc)}`);
@@ -109,8 +123,8 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
     _meta,
     title: 'Delete an idea',
     description: 'Delete an idea and every idea under it. The center idea can\'t be deleted. Deleting whole maps is only possible in the app.',
-    inputSchema: { map_id: z.string(), idea_id: z.string() },
-    annotations: { destructiveHint: true },
+    inputSchema: { map_id: ID, idea_id: ID },
+    annotations: REPLACES,
   }, safe(async ({ map_id, idea_id }) => {
     const { result } = await changeMap(db, map_id, d => deleteIdea(d, idea_id));
     return text(`Deleted ${result} ${result === 1 ? 'idea' : 'ideas'}.`);

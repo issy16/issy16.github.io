@@ -10,6 +10,23 @@ export interface Link { id: string; a: string; b: string; label: string; dir: 'b
 export interface Doc { root: string; nodes: Record<string, Idea>; links: Link[] }
 
 export const IDEA_MAX = 200;
+/** What an account can keep, enforced by the database (supabase/migrations/*_map_limits.sql) and the same in mindsea/index.html. */
+export const MAP_BYTES = 100 * 1024, MAPS_MAX = 30;
+/** Adding stops a little earlier, so colors, links and moved ideas still save in a full map. */
+export const MAP_ROOM = MAP_BYTES - 2048;
+/** A value's size as the database measures it: its JSON text, with a space after every comma and colon. */
+export function jsonBytes(value: unknown): number {
+  const json = JSON.stringify(value);
+  let spaces = 0;
+  const walk = (v: any) => {
+    if (!v || typeof v !== 'object') return;
+    const kids = Object.values(v);
+    spaces += Array.isArray(v) ? Math.max(0, kids.length - 1) : Math.max(0, 2 * kids.length - 1);
+    kids.forEach(walk);
+  };
+  walk(JSON.parse(json));
+  return new TextEncoder().encode(json).length + spaces;
+}
 export const PALETTE: [string, string][] = [['Pink', '#ff5c97'], ['Coral', '#ff9b6e'], ['Kelp', '#7fe3a4'], ['Sea', '#53d8ea'], ['Jelly', '#ab8dff'], ['Pearl', '#e6e3f0']];
 
 export const uid = () => Math.random().toString(36).slice(2, 10).padEnd(8, '0');

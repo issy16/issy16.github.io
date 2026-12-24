@@ -6,6 +6,7 @@
 // Deploy: supabase functions deploy mcp --no-verify-jwt   (this code checks the token itself and answers 401 the way MCP clients expect)
 import { createClient } from "@supabase/supabase-js";
 import { handleMcp } from "../../../mindsea-mcp/src/http.ts";
+import { resourceFor } from "../../../mindsea-mcp/src/address.ts";
 import { supabaseDb } from "../../../mindsea-mcp/src/maps.ts";
 import { verifyAppToken } from "../../../mindsea-mcp/src/verify.ts";
 
@@ -13,7 +14,7 @@ const URL_ = Deno.env.get("SUPABASE_URL")!, ANON = Deno.env.get("SUPABASE_ANON_K
 const noSession = { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false };
 
 Deno.serve((req) => handleMcp(req, {
-  resource: `${URL_}/functions/v1/mcp`,
+  resource: resourceFor(req, `${URL_}/functions/v1/mcp`),   // https://mcp.mindsea.issy16.com/mcp when it came through the gateway
   authServer: `${URL_}/auth/v1`,
   verify: (token) => verifyAppToken(token, { authServer: `${URL_}/auth/v1`, apiKey: ANON }),
   dbFor(token, caller) {
