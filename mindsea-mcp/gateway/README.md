@@ -43,7 +43,7 @@ To undo: `npx wrangler@4 rollback -c mindsea-mcp/gateway/wrangler.jsonc`.
 A random value, set as a secret in both places and kept nowhere else. To change it, run this from the repo root (ChatGPT and other apps get errors for the few seconds between the two):
 
 ```bash
-K=$(openssl rand -hex 32) && printf %s "$K" | npx wrangler@4 secret put MCP_GATEWAY_KEY -c mindsea-mcp/gateway/wrangler.jsonc && printf 'MCP_GATEWAY_KEY=%s\n' "$K" | supabase secrets set --env-file /dev/stdin; unset K
+K=$(openssl rand -hex 32) && printf %s "$K" | npx wrangler@4 secret put MCP_GATEWAY_KEY -c mindsea-mcp/gateway/wrangler.jsonc && printf 'MCP_GATEWAY_KEY=%s\n' "$K" | supabase secrets set --yes --env-file /dev/stdin; unset K
 ```
 
 On a new setup, set it before deploying the function.
