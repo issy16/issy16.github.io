@@ -14,7 +14,7 @@ import { METADATA_PATH } from './address.ts';
 export interface Caller { userId: string; clientId: string | null }
 
 export interface HttpOptions {
-  /** This endpoint's public URL, e.g. https://<ref>.supabase.co/functions/v1/mcp */
+  /** This endpoint's public URL, e.g. https://mcp.mindsea.issy16.com/mcp */
   resource: string;
   /** Supabase Auth, e.g. https://<ref>.supabase.co/auth/v1 */
   authServer: string;

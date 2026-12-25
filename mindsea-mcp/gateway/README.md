@@ -4,7 +4,7 @@ The public address of the hosted Mindsea MCP server: `https://mcp.mindsea.issy16
 
 ChatGPT or another client → this Worker (address, OpenAI's ownership check, rate limits) → Supabase Edge Function `mcp` (sign-in check, tools) → the person's own maps.
 
-The function's direct address, `https://wrjmzbpbfstrxcveqked.supabase.co/functions/v1/mcp`, keeps working for apps connected before. It has no rate limit of its own.
+The function's direct address, `https://wrjmzbpbfstrxcveqked.supabase.co/functions/v1/mcp`, has no rate limit, so it answers 410 and names the public one. The function knows a request came through this Worker by a secret both hold, `MCP_GATEWAY_KEY`. If either side is missing it, nothing gets in.
 
 ## Deploy
 
@@ -37,6 +37,16 @@ LIVE=1 node --test supabase/functions/access.live.test.mjs
 Cloudflare makes the DNS record and certificate for the address on the first deploy.
 
 To undo: `npx wrangler@4 rollback -c mindsea-mcp/gateway/wrangler.jsonc`.
+
+## The key
+
+A random value, set as a secret in both places and kept nowhere else. To change it, run this from the repo root (ChatGPT and other apps get errors for the few seconds between the two):
+
+```bash
+K=$(openssl rand -hex 32) && printf %s "$K" | npx wrangler@4 secret put MCP_GATEWAY_KEY -c mindsea-mcp/gateway/wrangler.jsonc && printf 'MCP_GATEWAY_KEY=%s\n' "$K" | supabase secrets set --env-file /dev/stdin; unset K
+```
+
+On a new setup, set it before deploying the function.
 
 ## OpenAI's ownership check
 

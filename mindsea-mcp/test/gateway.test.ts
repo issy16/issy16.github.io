@@ -5,10 +5,11 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StreamableHTTPClientTransport } from '@modelcontextprotocol/sdk/client/streamableHttp.js';
 import { gateway, type Env } from '../gateway/worker.ts';
 import { handleMcp, MAX_BODY } from '../src/http.ts';
-import { PUBLIC_RESOURCE, resourceFor } from '../src/address.ts';
+import { GATEWAY_KEY_HEADER, PUBLIC_RESOURCE, refuseDirect } from '../src/address.ts';
 import type { MapsDb, Row } from '../src/maps.ts';
 
 const OWN = 'https://ref.supabase.co/functions/v1/mcp', HOST = 'https://mcp.mindsea.issy16.com';
+const KEY = 'test-gateway-key';
 const TOKEN = ['e30', Buffer.from(JSON.stringify({ sub: 'alice', client_id: 'chatgpt' })).toString('base64url'), 'sig'].join('.');
 
 function setup(limits: { connection?: number; address?: number } = {}) {
@@ -20,10 +21,10 @@ function setup(limits: { connection?: number; address?: number } = {}) {
     async updateIf(id, exp, patch) { const r = rows.find(x => x.id === id); if (!r || r.updated_ms !== exp) return false; Object.assign(r, structuredClone(patch)); return true; },
   };
   const limiter = (max = Infinity) => { const n = new Map<string, number>(); return { async limit({ key }: { key: string }) { keys.push(key); n.set(key, (n.get(key) || 0) + 1); return { success: n.get(key)! <= max }; } }; };
-  const env: Env = { UPSTREAM: OWN, OPENAI_APPS_CHALLENGE: '', PER_CONNECTION: limiter(limits.connection), PER_ADDRESS: limiter(limits.address) };
+  const env: Env = { UPSTREAM: OWN, MCP_GATEWAY_KEY: KEY, OPENAI_APPS_CHALLENGE: '', PER_CONNECTION: limiter(limits.connection), PER_ADDRESS: limiter(limits.address) };
   const upstream: typeof fetch = async (i, init) => {
     const req = new Request(i as any, init); sent.push(req);
-    return handleMcp(req, { resource: resourceFor(req, OWN), authServer: 'https://ref.supabase.co/auth/v1',
+    return await refuseDirect(req, KEY) ?? handleMcp(req, { resource: PUBLIC_RESOURCE, authServer: 'https://ref.supabase.co/auth/v1',
       verify: async t => t === TOKEN ? { userId: 'alice', clientId: 'chatgpt' } : null, dbFor: () => db });
   };
   const via: typeof fetch = async (i, init) => gateway(new Request(i as any, init), env, upstream);
@@ -56,9 +57,26 @@ test('G2 no sign-in: the 401 and the metadata both name the public address, wher
   }
 });
 
-test('G3 the direct address still names itself', () => {
-  assert.equal(resourceFor(new Request(OWN), OWN), OWN);
-  assert.equal(resourceFor(new Request(OWN, { headers: { 'x-mindsea-gateway': 'https://evil.example' } }), OWN), OWN);
+test('G3 the function’s own address: 410 naming the public one, for a missing or wrong key', async () => {
+  for (const headers of [{}, signed, { ...signed, 'x-mindsea-gateway': '1' }, { ...signed, [GATEWAY_KEY_HEADER]: 'wrong' }] as Record<string, string>[]) {
+    const r = await refuseDirect(new Request(OWN, { method: 'POST', body: list, headers }), KEY);
+    assert.equal(r?.status, 410);
+    assert.ok((await r!.json()).error_description.includes(PUBLIC_RESOURCE));
+  }
+  assert.equal((await refuseDirect(new Request(`${OWN}/.well-known/oauth-protected-resource`), KEY))?.status, 410);
+  assert.equal(await refuseDirect(new Request(OWN, { headers: { [GATEWAY_KEY_HEADER]: KEY } }), KEY), null);
+});
+
+test('G11 the key missing on either side: nothing gets in, and a client can’t send its own', async t => {
+  t.mock.method(console, 'error', () => {});
+  for (const headers of [{}, { [GATEWAY_KEY_HEADER]: '' }] as Record<string, string>[])
+    for (const unset of [undefined, '']) assert.equal((await refuseDirect(new Request(OWN, { headers }), unset))?.status, 503);
+  const { via, env, sent } = setup();
+  await via(`${HOST}/mcp`, { method: 'POST', body: list, headers: { ...signed, [GATEWAY_KEY_HEADER]: 'mine' } });
+  assert.equal(sent[0].headers.get(GATEWAY_KEY_HEADER), KEY);
+  env.MCP_GATEWAY_KEY = undefined;
+  assert.equal((await via(`${HOST}/mcp`, { method: 'POST', body: list, headers: signed })).status, 502);
+  assert.equal(sent.length, 1);
 });
 
 test('G4 OpenAI’s token: exactly the token as plain text; 404 when there is none', async () => {
