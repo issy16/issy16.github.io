@@ -3,12 +3,14 @@
 //   1. OpenAI checks who owns a server by reading a token at the root of its host, and supabase.co isn't ours.
 //   2. Requests are counted here, before they cost a function call.
 // It keeps nothing and logs nothing about people or maps. Sign-in is checked by the function, on every request.
-import { GATEWAY_HEADER, METADATA_PATH } from '../src/address.ts';
+import { GATEWAY_KEY_HEADER, METADATA_PATH } from '../src/address.ts';
 
 interface Limiter { limit(o: { key: string }): Promise<{ success: boolean }> }
 export interface Env {
   /** The Edge Function, e.g. https://<ref>.supabase.co/functions/v1/mcp */
   UPSTREAM: string;
+  /** Secret, the same value as in Supabase: the function refuses requests without it. */
+  MCP_GATEWAY_KEY?: string;
   /** From OpenAI's plugin portal (Verify Domain). Public by design. Empty: 404. */
   OPENAI_APPS_CHALLENGE?: string;
   PER_CONNECTION: Limiter;
@@ -52,7 +54,12 @@ export async function gateway(req: Request, env: Env, send: typeof fetch = fetch
     }
   }
 
-  const headers = new Headers({ [GATEWAY_HEADER]: '1' });
+  if (!env.MCP_GATEWAY_KEY) {
+    console.error('MCP_GATEWAY_KEY is not set');
+    return refuse(502, 'temporarily_unavailable', 'Mindsea can’t be reached right now. Try again shortly.', { 'Retry-After': '5' });
+  }
+  // x-mindsea-gateway is what function versions before the key looked for: it lets one of them be put back
+  const headers = new Headers({ [GATEWAY_KEY_HEADER]: env.MCP_GATEWAY_KEY, 'x-mindsea-gateway': '1' });
   for (const h of PASS_ON) { const v = req.headers.get(h); if (v !== null) headers.set(h, v); }
   try {
     const hasBody = req.method !== 'GET' && req.method !== 'HEAD' && req.body;
