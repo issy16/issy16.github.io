@@ -1,6 +1,7 @@
 -- Just enough of a Supabase project for the migrations and the checks in this folder to run in a plain Postgres.
 -- Used only by run-local.sh, in a throwaway database. Never run it on a real project.
 create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+create role supabase_auth_admin nologin;   -- the role Supabase Auth uses to call hooks
 create schema auth; create schema extensions; create schema cron;
 grant usage on schema public, auth, extensions to anon, authenticated, service_role;
 alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
