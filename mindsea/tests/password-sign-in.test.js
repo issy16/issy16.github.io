@@ -20,7 +20,9 @@
       signInWithPassword: async o => {
         calls.push(o);
         if (answer === 'throw') throw new Error('offline');
-        if (answer === 'wrong') return { data: { user: null, session: null }, error: { message: 'Invalid login credentials' } };
+        if (answer === 'wrong') return { data: { user: null, session: null }, error: { message: 'Invalid login credentials', status: 400, code: 'invalid_credentials' } };
+        if (answer === '429') return { data: { user: null, session: null }, error: { message: 'Request rate limit reached', status: 429, code: 'over_request_rate_limit' } };
+        if (answer === 'net') return { data: { user: null, session: null }, error: { message: 'Failed to fetch', status: 0, name: 'AuthRetryableFetchError' } };
         const user = { id: UID, email: o.email }; return { data: { user, session: { user, access_token: 'x' } }, error: null };
       },
       signOut: async () => ({ error: null }), updateUser: async () => ({ error: null }),
@@ -72,7 +74,12 @@
     $('#pwPass').value = 'again'; answer = 'throw';
     form().requestSubmit(); await wait(150);
     const m2 = $('#syncMsg').textContent;
-    check('8 Wrong password: open, email kept, password cleared, one message', m1.email === EMAIL && m1.pass === '' && m1.msg === 'Email or password is wrong.' && m1.warn && m1.open && m1.modal && m1.focus && m2 === m1.msg && $('#pwPass').value === '' && !cloud.user, { m1, m2 });
+    check('8 Wrong password: open, email kept, password cleared, says so', m1.email === EMAIL && m1.pass === '' && m1.msg === 'Email or password is wrong.' && m1.warn && m1.open && m1.modal && m1.focus && !cloud.user, m1);
+    const other = async a => { answer = a; $('#pwPass').value = 'again'; form().requestSubmit(); await wait(150); return { msg: $('#syncMsg').textContent, warn: $('#syncMsg').classList.contains('warn'), email: $('#pwEmail').value, pass: $('#pwPass').value, open: shown(form()) }; };
+    const GEN = 'Sign-in didn’t work. Try again.', ok8 = m => m.msg === GEN && m.warn && m.email === EMAIL && m.pass === '' && m.open;
+    const r429 = await other('429'), rNet = await other('net');
+    check('8a Too many tries (429): the general message, email kept, password cleared', ok8(r429) && !cloud.user, r429);
+    check('8b Network error, returned or thrown: the general message, email kept, password cleared', ok8(rNet) && m2 === GEN && !cloud.user, { rNet, thrown: m2 });
 
     // 9
     calls = []; answer = 'ok'; sessionStorage.setItem(S.OAUTH_RETURN, 'auth_123');
