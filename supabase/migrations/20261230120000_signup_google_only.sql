@@ -20,4 +20,7 @@ as $$
   end
 $$;
 revoke all on function public.hook_signup_google_only(jsonb) from public, anon, authenticated;
+-- Supabase Auth reaches the function through schema public: without usage on it, every sign-up (Google too) fails with a 500.
+-- As in Supabase's hook setup: https://supabase.com/docs/guides/auth/auth-hooks ("grant usage on schema public to supabase_auth_admin").
+grant usage on schema public to supabase_auth_admin;
 grant execute on function public.hook_signup_google_only(jsonb) to supabase_auth_admin;

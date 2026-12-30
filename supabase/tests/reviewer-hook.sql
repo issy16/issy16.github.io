@@ -54,6 +54,8 @@ begin
   end loop;
   ok := has_function_privilege('supabase_auth_admin', 'public.hook_signup_google_only(jsonb)', 'execute');
   res := res || E'\n' || format('H10 supabase_auth_admin can call the hook: %s', case when ok then 'pass' else 'FAIL' end);
+  ok := has_schema_privilege('supabase_auth_admin', 'public', 'usage');
+  res := res || E'\n' || format('H11 supabase_auth_admin can use schema public: %s', case when ok then 'pass' else 'FAIL' end);
 
   raise exception E'reviewer hook checks (rolled back):\n%', res;
 end $$;
