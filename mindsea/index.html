@@ -699,6 +699,14 @@ body.diving #grid { opacity: .25; }
     <div class="sstep" data-step="off">
       <p id="syncLead"></p>
       <div class="row"><button class="key on" id="bGoogle" type="button">Sign in with Google</button><button class="key" id="bNoAccount" type="button" data-close>Continue without an account</button></div>
+      <div class="sstep" id="pwSignIn" hidden>
+        <button class="linkish" id="bPwToggle" type="button" aria-expanded="false" aria-controls="pwForm">Sign in with email and password <span aria-hidden="true">▾</span></button>
+        <form id="pwForm" hidden>
+          <input type="email" id="pwEmail" name="email" autocomplete="username" placeholder="you@example.com" required aria-label="Email address">
+          <input type="password" id="pwPass" name="password" autocomplete="current-password" placeholder="Password" required aria-label="Password">
+          <button class="key" type="submit">Sign in</button>
+        </form>
+      </div>
       <div class="sstep" id="emailSignIn" hidden>
         <p class="subhead">Or get a sign-in link by email</p>
         <form class="row" id="emailForm">
@@ -3077,6 +3085,7 @@ body.diving #grid { opacity: .25; }
   const SB_LIB = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.118.0/dist/umd/supabase.js';
   // if you bump the version, update this hash: openssl dgst -sha384 -binary supabase.js | openssl base64 -A
   const SB_SRI = 'sha384-TcHRA3zBbn+Lexh5n+Oil4guNPOS3rjNDpGRAN46u/s/mB2IZ50ceC6TYDU2yvgK';
+  const PASSWORD_SIGN_IN = true;   // email + password for accounts that already have a password (the app reviewer's); the Create account screen stays Google-only. false hides it
   const EMAIL_SIGN_IN = false;   // turn on once custom SMTP is set up in Supabase: its own sender only reaches the project's team
   // The dates on terms/ and privacy/ (and the number on privacy/). They must match the newest rows in public.legal_documents, which decide
   // who is asked again: accept (Terms), acknowledge (Privacy Policy) or none (an editorial change). Publish the row and the page together.
@@ -3495,6 +3504,7 @@ body.diving #grid { opacity: .25; }
     $('#bGoogle').textContent = up ? 'Sign up with Google' : 'Sign in with Google';
     $('#syncSwitchQ').textContent = up ? 'Already have an account?' : 'New to Mindsea?';
     $('#bSwitchMode').textContent = up ? 'Sign in' : 'Create an account';
+    $('#pwSignIn').hidden = !PASSWORD_SIGN_IN || up; if (up) pwOpen(false);
     if (step === 'on') {
       const when = cloud.lastPull ? new Date(cloud.lastPull).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' }) : '';
       $('#syncWho').textContent = `Signed in as ${cloud.user.email || 'you'}. ${cloud.state === 'offline' ? 'Offline right now: changes will upload when the connection is back.' : refusedNow().length ? 'Some maps are over the limit and only in this browser.' : 'Your maps are in step across your devices' + (when ? ` (last checked ${when}).` : '.')}`;
@@ -3503,7 +3513,7 @@ body.diving #grid { opacity: .25; }
   let syncMode = 'signin';   // the header says Sign in, so the dialog opens there; "Create an account" is one click away
   function openSync() {
     if (editing && !commitEdit()) return;
-    syncMode = 'signin'; syncMsg('');
+    syncMode = 'signin'; syncMsg(''); pwOpen(false);
     renderSyncPanel(); openModalEl('#syncModal');
     const f = $('#syncModal .sstep:not([hidden]) input[type=email]'); if (f && f.offsetParent) setTimeout(() => f.focus(), 30);
   }
@@ -3893,6 +3903,23 @@ body.diving #grid { opacity: .25; }
     const { error } = await cloud.sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: REDIRECT(), queryParams: { prompt: 'select_account' } } });   // let people pick a different Google account after signing out
     if (error) { busy(false); syncMsg(error.message, true); }
     else setTimeout(() => busy(false, ''), 8000);   // in case the browser comes back here without signing in
+  });
+  function pwOpen(on) {
+    $('#pwForm').hidden = !on; $('#bPwToggle').setAttribute('aria-expanded', String(on));
+    $('#bPwToggle span').textContent = on ? '▴' : '▾';
+  }
+  $('#bPwToggle').addEventListener('click', () => { const on = $('#pwForm').hidden; pwOpen(on); if (on) $('#pwEmail').focus(); });
+  $('#pwForm').addEventListener('submit', async e => {
+    e.preventDefault();
+    if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
+    const email = $('#pwEmail').value.trim(), password = $('#pwPass').value;
+    markAgreed(); busy(true, 'Signing in…');
+    let session = null;
+    try { const { data, error } = await cloud.sb.auth.signInWithPassword({ email, password }); if (!error) session = data && data.session; } catch (err) {}
+    busy(false);
+    if (!session) { $('#pwPass').value = ''; syncMsg('Email or password is wrong.', true); $('#pwPass').focus(); return; }   // one message for every failure: never says which part was wrong
+    syncMsg(''); pwOpen(false); $('#pwPass').value = ''; closeModals();
+    await onSession(session, 'SIGNED_IN');   // the auth listener runs it too; the second call does nothing. Terms, then back to oauth/consent/ if that's where the person came from
   });
   $('#emailForm').addEventListener('submit', async e => {
     e.preventDefault();
