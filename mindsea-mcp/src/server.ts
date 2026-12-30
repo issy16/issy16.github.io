@@ -10,9 +10,11 @@ const OUTLINE_HELP = 'Indented outline, one idea per line; indent (2 spaces or a
 
 // What each tool can do to the person's maps, stated in full because ChatGPT's review requires all three.
 // openWorld is false: the tools reach only the person's own maps, never the public internet.
-const READS = { readOnlyHint: true, destructiveHint: false, openWorldHint: false };
-const ADDS = { readOnlyHint: false, destructiveHint: false, openWorldHint: false };      // nothing is lost: create, add, move
-const REPLACES = { readOnlyHint: false, destructiveHint: true, openWorldHint: false };   // the old text or ideas are gone: edit, rename, delete
+// destructive is false only for purely additive writes (OpenAI's guidelines); anything that overwrites or removes is true.
+// idempotent: the same call again changes nothing more. True for reads and for edit, rename, move and delete; create and add make another copy.
+const READS = { readOnlyHint: true, destructiveHint: false, idempotentHint: true, openWorldHint: false };
+const ADDS = { readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false };   // only adds, nothing is lost: create, add
+const REPLACES = { readOnlyHint: false, destructiveHint: true, idempotentHint: true, openWorldHint: false };  // overwrites or removes: edit, rename, move (the old parent), delete
 
 // Size limits, well above real use. An idea's own limit (IDEA_MAX) is checked later, with a message that says what to shorten.
 const ID = z.string().min(1).max(100), SHORT = z.string().max(2000), OUTLINE = z.string().max(100_000);
@@ -56,7 +58,7 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
   server.registerTool('create_map', {
     _meta,
     title: 'Create a map',
-    description: `Create a new map. The title becomes the center idea. An account holds up to ${MAPS_MAX} maps. ${OUTLINE_HELP}`,
+    description: `Create a new map. The title becomes the center idea. Calling it again creates another map. An account holds up to ${MAPS_MAX} maps. ${OUTLINE_HELP}`,
     inputSchema: { title: SHORT.min(1), outline: OUTLINE.optional().describe('Ideas under the center, as an indented outline') },
     annotations: ADDS,
   }, safe(async ({ title, outline }) => {
@@ -68,7 +70,7 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
   server.registerTool('add_ideas', {
     _meta,
     title: 'Add ideas',
-    description: `Add ideas under an existing idea. ${OUTLINE_HELP} Top-level lines go directly under parent_id.`,
+    description: `Add ideas under an existing idea. ${OUTLINE_HELP} Top-level lines go directly under parent_id. Calling it again adds the ideas again.`,
     inputSchema: {
       map_id: ID,
       parent_id: ID.optional().describe('Idea id from get_map; omit to add under the center idea'),
@@ -113,7 +115,7 @@ export function buildServer(db: MapsDb, { signIn = false } = {}): McpServer {
     title: 'Move an idea',
     description: 'Move an idea (with everything under it) to a new parent idea in the same map.',
     inputSchema: { map_id: ID, idea_id: ID, new_parent_id: ID },
-    annotations: ADDS,
+    annotations: REPLACES,
   }, safe(async ({ map_id, idea_id, new_parent_id }) => {
     const { doc } = await changeMap(db, map_id, d => moveIdea(d, idea_id, new_parent_id));
     return text(`Idea moved.\n\n${outlineWithIds(doc)}`);

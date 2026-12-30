@@ -176,11 +176,34 @@ test('updated_ms always moves forward even if this clock is behind', async () =>
   assert.equal(db.rows.get('m1')!.updated_ms, 10_000_000_000_000);
 });
 
-test('every tool states all three hints ChatGPT asks for, and they match what it does', async () => {
+test('every tool states all the hints ChatGPT asks for, and they match what it does', async () => {
   const { client } = await connect(fakeDb());
-  const got = Object.fromEntries((await client.listTools()).tools.map(t => [t.name, [t.annotations?.readOnlyHint, t.annotations?.destructiveHint, t.annotations?.openWorldHint]]));
-  const reads = [true, false, false], adds = [false, false, false], replaces = [false, true, false];
-  assert.deepEqual(got, { list_maps: reads, get_map: reads, create_map: adds, add_ideas: adds, move_idea: adds, edit_idea: replaces, rename_map: replaces, delete_idea: replaces });
+  const { tools } = await client.listTools();
+  const got = Object.fromEntries(tools.map(t => [t.name, [t.annotations?.readOnlyHint, t.annotations?.destructiveHint, t.annotations?.idempotentHint, t.annotations?.openWorldHint]]));
+  // [readOnly, destructive, idempotent, openWorld]. A move overwrites the parent, so it is destructive (only purely additive writes are not).
+  const reads = [true, false, true, false], adds = [false, false, false, false], replaces = [false, true, true, false];
+  assert.deepEqual(got, { list_maps: reads, get_map: reads, create_map: adds, add_ideas: adds, move_idea: replaces, edit_idea: replaces, rename_map: replaces, delete_idea: replaces });
+  for (const t of tools) assert.ok(t.title, `${t.name} has a title`);
+  // no tool returns structuredContent, so none needs an outputSchema; if one starts to, it must declare it
+  for (const t of tools) assert.equal(t.outputSchema, undefined, `${t.name}: add structuredContent and outputSchema together`);
+});
+
+test('the tools that add say that a repeat call makes another copy', async () => {
+  const { client } = await connect(fakeDb());
+  const { tools } = await client.listTools();
+  assert.match(tools.find(t => t.name === 'create_map')!.description!, /again creates another map/);
+  assert.match(tools.find(t => t.name === 'add_ideas')!.description!, /again adds the ideas again/);
+});
+
+test('moving an idea a second time changes nothing more (idempotent)', async () => {
+  const db = fakeDb([row('m1', 'T', 'a\nb')]);
+  const { call } = await connect(db);
+  const doc = () => db.rows.get('m1')!.data!.map as any;
+  const a = Object.keys(doc().nodes).find(k => doc().nodes[k].text === 'a')!;
+  const once = async () => assert.equal((await call('move_idea', { map_id: 'm1', idea_id: a, new_parent_id: doc().root })).isError, false);
+  await once(); const after = structuredClone(doc());
+  await once(); assert.deepEqual(doc(), after);
+  assert.equal(doc().nodes[a].parent, doc().root);
 });
 
 test('oversized input is refused before anything is saved', async () => {
