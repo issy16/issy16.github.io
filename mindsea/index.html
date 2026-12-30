@@ -3914,10 +3914,14 @@ body.diving #grid { opacity: .25; }
     if (!cloud.sb) return syncMsg('Sync isn’t available right now. Check your connection and reload.', true);
     const email = $('#pwEmail').value.trim(), password = $('#pwPass').value;
     markAgreed(); busy(true, 'Signing in…');
-    let session = null;
-    try { const { data, error } = await cloud.sb.auth.signInWithPassword({ email, password }); if (!error) session = data && data.session; } catch (err) {}
+    let session = null, wrong = false;
+    try {
+      const { data, error } = await cloud.sb.auth.signInWithPassword({ email, password });
+      if (!error) session = data && data.session;
+      else wrong = error.code === 'invalid_credentials' || (!error.code && error.status === 400);   // never says which of the two was wrong
+    } catch (err) {}
     busy(false);
-    if (!session) { $('#pwPass').value = ''; syncMsg('Email or password is wrong.', true); $('#pwPass').focus(); return; }   // one message for every failure: never says which part was wrong
+    if (!session) { $('#pwPass').value = ''; syncMsg(wrong ? 'Email or password is wrong.' : 'Sign-in didn’t work. Try again.', true); $('#pwPass').focus(); return; }   // too many tries, offline, server trouble
     syncMsg(''); pwOpen(false); $('#pwPass').value = ''; closeModals();
     await onSession(session, 'SIGNED_IN');   // the auth listener runs it too; the second call does nothing. Terms, then back to oauth/consent/ if that's where the person came from
   });
