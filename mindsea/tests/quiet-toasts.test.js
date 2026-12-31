@@ -28,7 +28,7 @@
 
   // 1 (source check: the AI call needs the owner's sign-in)
   const src = await (await fetch(location.href, { cache: 'no-store' })).text();
-  check('1 Expand: no "Added n ideas" toast; the 0-ideas reason toast stays', !/toast\([^)]*`Added \$\{/.test(src) && /toast\(st\.said \|\| 'No new ideas this time'\)/.test(src));
+  check('1 Expand: no "Added n ideas" toast; the 0-ideas reason toast stays', !/toast\([^)]*`Added \$\{/.test(src) && /toast\(st\.full \|\| st\.said \|\| 'No new ideas this time'\)/.test(src));
 
   if ($('#drawer').hidden) $('#bMaps').click();
   await wait(); $('#bNewMap').click(); await wait();

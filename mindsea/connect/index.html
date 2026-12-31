@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Connect Claude, ChatGPT or another AI app to your Mindsea maps.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>Connect an AI app · Mindsea</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;600&family=Silkscreen&display=swap">
+<link rel="stylesheet" href="../policy.css">
+<style>
+/* On top of policy.css: the address box and its button, same as the app's .key buttons (index.html). */
+ol { margin: 0 0 12px; padding-left: 22px; }
+.copy { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; padding: 10px 12px; background: var(--panel); border: 1.5px solid var(--line); }
+.copy code { flex: 1; min-width: 0; font: 13px/1.5 "IBM Plex Mono", ui-monospace, monospace; overflow-wrap: anywhere; }
+.key { flex: none; font: 12px/1.2 Silkscreen, "Courier New", monospace; text-transform: uppercase; letter-spacing: .04em; color: var(--ink);
+  background: #131e38; border: 1.5px solid var(--line); border-radius: 4px; padding: 6px 10px; box-shadow: 0 2px 0 var(--line); cursor: pointer; }
+.key:hover, .key:focus-visible { background: rgba(255, 92, 151, .16); border-color: #a9396b; }
+.key:active { transform: translateY(2px); box-shadow: none; }
+.note { color: var(--muted); font-size: 14px; }
+</style>
+</head>
+<body>
+<main>
+<nav aria-label="Pages"><a href="../">Mindsea</a><a href="../privacy/">Privacy Policy</a><a href="../terms/">Terms</a></nav>
+<h1>Connect an AI app</h1>
+<p>Let Claude, ChatGPT or another AI app read and edit your maps. You need a Mindsea account.</p>
+
+<h2>Connector address</h2>
+<div class="copy"><code id="address">https://mcp.mindsea.issy16.com/mcp</code><button class="key" type="button" data-copy="address">Copy</button></div>
+
+<h2>Claude</h2>
+<ol>
+<li>On the web, open <a href="https://claude.ai/customize/connectors" target="_blank" rel="noopener">Claude’s connectors page</a>.</li>
+<li>Choose <b>Add</b>, then <b>Add custom connector</b>.</li>
+<li>Paste the address, choose <b>Continue</b>, then <b>Add</b>.</li>
+<li>Connect, sign in to Mindsea if asked, and choose <b>Allow</b>.</li>
+</ol>
+<p class="note">Claude’s Free plan allows one custom connector. On Team and Enterprise, an owner adds it first.</p>
+
+<h2>Claude Code</h2>
+<ol>
+<li>Run this in a terminal:</li>
+</ol>
+<div class="copy"><code id="command">claude mcp add --transport http --scope user mindsea https://mcp.mindsea.issy16.com/mcp</code><button class="key" type="button" data-copy="command">Copy</button></div>
+<ol start="2">
+<li>In Claude Code, type <b>/mcp</b>, pick <b>mindsea</b> and sign in.</li>
+<li>Choose <b>Allow</b>.</li>
+</ol>
+
+<h2>ChatGPT</h2>
+<ol>
+<li>On the web, open <a href="https://chatgpt.com/plugins" target="_blank" rel="noopener">ChatGPT’s plugins page</a>.</li>
+<li>Choose <b>+</b>, then <b>Add custom MCP server</b>.</li>
+<li>Paste the address (it ends in <b>/mcp</b>), choose <b>I understand and want to continue</b>, then <b>Create</b>.</li>
+<li>Sign in to Mindsea if asked, and choose <b>Allow</b>.</li>
+</ol>
+
+<h2>Other apps</h2>
+<p>Use the same address in an app that supports remote MCP servers with OAuth sign-in.</p>
+
+<h2>Try asking</h2>
+<ul>
+<li>“List my Mindsea maps.”</li>
+<li>“Turn these notes into a new Mindsea map.”</li>
+<li>“Add three ideas under Marketing in my launch map.”</li>
+</ul>
+
+<h2>What it can do</h2>
+<ul>
+<li>Read all your synced maps and create new ones.</li>
+<li>Add, change, move and delete ideas.</li>
+<li>It can’t delete maps or your account.</li>
+</ul>
+<p>What an app reads goes to that app, under its own terms. More in the <a href="../privacy/">Privacy Policy</a>.</p>
+
+<h2>Disconnect</h2>
+<p>In Mindsea, open <b>Account</b>, then <b>Connected apps</b>, and choose <b>Disconnect</b>. Access ends at once.</p>
+<p>Need help? Email <a href="mailto:privacy@issy16.com">privacy@issy16.com</a>.</p>
+<p class="note" id="copied" role="status" aria-live="polite"></p>
+</main>
+<script>
+document.querySelectorAll('[data-copy]').forEach(b => b.addEventListener('click', async () => {
+  const code = document.getElementById(b.dataset.copy), say = document.getElementById('copied');
+  let ok = false; try { await navigator.clipboard.writeText(code.textContent); ok = true; } catch (e) {}
+  if (!ok) getSelection().selectAllChildren(code);   // can't copy here: select it, ready for ⌘C / Ctrl+C
+  b.textContent = ok ? 'Copied' : 'Selected'; say.textContent = '';
+  say.textContent = ok ? 'Copied.' : 'Selected. Copy it with your keyboard.';
+  clearTimeout(b.back); b.back = setTimeout(() => { b.textContent = 'Copy'; say.textContent = ''; }, 2000);
+}));
+</script>
+</body>
+</html>
